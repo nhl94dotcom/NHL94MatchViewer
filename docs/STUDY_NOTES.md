@@ -10034,3 +10034,13 @@ Between periods the ROM itself writes a few lines about the game, from what it a
   "Nothing else changes": only showcrowd reads the frames; play isn't bit-comparable across ROMs because the game's
   random numbers come from HVcount (retail run twice: identical; NOSE4Web's checksum-check removal alone already
   changes every sample, and fewer sprites change a frame's timing).
+- **Rebuilt with frames 14-18 (2026-11-28, later; outdoor ABA3F2A1, block A8FDCE2E, three E8363A4B; NHL '95 block
+  1B684D61 unchanged).** Static: only entries' x + $4000 (outdoor 777 rink + 104 side-on, block 42, three 39), no
+  penalty-box frame touched. Played as before (8,000 frames, loud at times, pause, period end): no hidden entry drew
+  and nothing drew over a hidden place on any of the three (outdoor: 37,741 hidden in view in play, 5,466 at the pause,
+  5,195 at the period end; side-on 45 and 49 seen). The block ROMs' top stands again never came into view. NOSE4Web
+  counted 85 NHL '95 fans to my 59: they read NHL '95's piece size from the size word's low byte, which is always 0
+  (every piece 8x8); the game takes it from the high byte's low nibble (8x8 to 16x24). Reading the low byte gives
+  exactly their 85 (strict) and 70 (touching). With the real sizes, 7 kept entries on the NHL '95 block build overlap
+  hidden ones (a 16x24 piece at x 80, y 7-8 in frames 3-7; an 8x8 at x 195, y 0 in frames 9 and 11): parts of hidden
+  fans left showing. Its hidden entries never came into view in play, so that build's in-play check proves nothing.
