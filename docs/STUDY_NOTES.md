@@ -9926,3 +9926,12 @@ Between periods the ROM itself writes a few lines about the game, from what it a
     fields are at the same offsets in all seven (68 16-bit, 5 24-bit code fields, 204 RAM fields).
   - A slip of mine: the first SNES delivery's routine file was 2,367 bytes, its last template's 0 terminator cut
     (trimmed with the padding after it, also 0); the routine is 2,368 bytes (IR_End now marks it).
+  - **RAM moved (NOSE4Web, same day):** $7E:F034-$F0BF holds their injury-risk words (1 MB: $F034-$F0B3,
+    nhl94snes_2026: $F040-$F0BF), written only when that hack is on, so unseen in the measured games. The LoROM block
+    is now **$7E:EF00-$EF6B**: never written on all five LoROM ROMs (free runs $E68C-$EFFF on the 1 MB game,
+    $E7F1-$EFFF on nhl94snes_2026), clear of their $7E:E800 and of $F000 up; SA-1 stays $40:4800. Played on retail and
+    nhl94snes_2026 with it.
+  - **A second slip of mine:** the all-builds relocations.txt found the RAM fields by moving the RAM $100, which
+    changes only each address's high byte, so it gave each field's second byte. Redone with a move of $1111 (both
+    bytes change) and checked for all seven routines: relocating code (+$1000, bank $A1) and RAM (-$1111) reproduces
+    the assembled routine byte for byte. (The first SNES delivery's list, from $FF80 -> $FE00, was right.)

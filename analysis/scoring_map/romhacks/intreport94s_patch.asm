@@ -15,7 +15,7 @@ lorom
 
 !LOW ?= $0000
 !IRBANK ?= $7E
-!IRRAM ?= $F040
+!IRRAM ?= $EF00
 !TICKSTART ?= $7E35DC
 !CODE ?= $A08000
 !HOOKA ?= $9FA2E6
