@@ -9935,3 +9935,18 @@ Between periods the ROM itself writes a few lines about the game, from what it a
     changes only each address's high byte, so it gave each field's second byte. Redone with a move of $1111 (both
     bytes change) and checked for all seven routines: relocating code (+$1000, bank $A1) and RAM (-$1111) reproduces
     the assembled routine byte for byte. (The first SNES delivery's list, from $FF80 -> $FE00, was right.)
+  - **NOSE4Web's nine builds (2026-11-28):** the seven bases plus nhl94_2026 with all 66 other hacks and with the
+    season shootout; code at $9B:F6C0 ($9B:E3DC on all-hacks, on $FF fill), SA-1 RAM moved to $40:5700. Checked by
+    assembling our patch on each base at their code and RAM: all equal but **10 bytes in the routine**, the five
+    24-bit fields (lda.l IR_Titles / IR_Tmpl / IR_Ord,x) given the bank $9B but kept their $A0:8000 offsets ($8159,
+    $87D3, $839C). relocations.txt said "add to each 16-bit code field, and set the bank byte after each 24-bit field",
+    read as bank byte only; their check of moving back to $A0:8000 couldn't see it. Played: their retail build
+    freezes at the period's end (clock 0:00, no intermission). With those 10 bytes fixed every build equals our
+    assembly byte for byte (checksum too) and the forced case shows both pages on all nine. The note now says a
+    24-bit field takes both. A build check worth keeping: assemble the patch at the build's own placement and compare.
+    Extras, fixed copies, `snes_shootout_check.py --pad`: the season-shootout build's tie goes overtime, shootout
+    (VGK 4-0), back to period 3's record with the winners' goal, 3-2 final; the report "Tied 2-2 after the 3rd"
+    before overtime; the extra stats (checks, posts, ice time) the same as the 2026-11-12 run without the report;
+    the shootout's BW-RAM writes end at $40:53FE, the report's are $40:5700 up only. The all-hacks build has
+    seasonOvertime on, which NOSE4Web's own EXCLUDES keeps apart from seasonShootout: its tie played overtime until a
+    goal (2-3), no shootout, as built.
