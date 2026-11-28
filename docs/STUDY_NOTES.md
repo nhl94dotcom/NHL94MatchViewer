@@ -10005,3 +10005,10 @@ Between periods the ROM itself writes a few lines about the game, from what it a
   in the window. A fan hides with its x set to $7FFF. NHL '95: sprites too (CrowdSprites $18B628, entries y, size,
   tile, x), frames 1-11 stepped every $10 frames from CrowdFrameTbl (not by crowd level), 12-17 the penalty boxes, no
   side-on branch, no tile rewrites. Listing for NOSE4Web: mv_review next/mv_results/genesis_crowd_sprites.txt.
+- **Fans on the rink picture, measured** (for NOSE4Web's fan overlay): the rink drawn from video memory and
+  Rinktilelist's map, cropped at (Hpos + 64, 256 - Vpos) on NHL 94 and (Hpos + 64, 240 - Vpos) on NHL '95, matches the
+  screenshot; with showcrowd's placement, a CrowdSprites entry's (x, y) is its top-left pixel on the 384-wide rink
+  picture on both games (NHL '95's 16-line lower rink and its 16-line lower sprites cancel). Side-on frames: (x, y)
+  is the screen pixel (Hpos -64, Vpos 256). Sizes: bits 3-2 width - 1, bits 1-0 height - 1, tiles. Grouping: NHL 94's
+  steps (1-13) keep an 8-px grid (142 places); its loud frames and NHL '95's steps move pieces 1-7 px, so group by
+  overlapping boxes (86 and 85 groups).
