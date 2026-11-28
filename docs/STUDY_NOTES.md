@@ -9832,3 +9832,36 @@ core):
   the horn with the game's cheer about 9,300; NHL '95 siren 2,700-3,000, cheer 2,300, horn with cheer 4,100. The horn
   is about 1.7 times the siren's level. All effect slots free after the goal: NHL 94 357 frames with the siren, 241
   without it (the horn and the cheers are shorter than the siren); NHL '95 333-336 frames either way.
+
+## The intermission report: an NHL 94 hack of our own (2026-11-28, the user's idea)
+
+Between periods the ROM itself writes a few lines about the game, from what it already counts.
+`analysis/scoring_map/romhacks/intreport94.asm`, `gen_intreport_check.py build|play|skip`.
+- **Where it shows:** the intermission's ticker box (window plane, x 3, y $17, 26 x 5: a title row and two rows of 24
+  characters inside the frame), before the ticker games. Up to two pages of two lines, $C0 frames each (3.2 s real);
+  START skips the report, the ticker and the highlights (it sets sf3sbut and TickerNum -1, as the ticker's own START);
+  any other button turns the page. Not before the game (gsp 0) or in a shootout (gmode2 bit 0). Titles by the period
+  just ended: 1st / 2nd Intermission, Before Overtime, Final (gsp 4).
+- **The hook:** Intermission's `bsr.w GetShifter / move.w d1,(TickerNum).w` (8 bytes, $1315C) becomes
+  `jsr (IntReport).l / nop`; IntReport does those two steps at its end. It prints with the game's own Framer, print,
+  SetTickerAreaPosition, ClearTickerArea and waitxsr; facts and the line buffer live in a stack frame (no RAM taken).
+  1,934 bytes, put after the 1 MB fill (retail has 1,264 bytes free at $FFB10, too few). The build is retail but for
+  the hook, the dev build's checksum bytes and the routine.
+- **Facts** (each team, each with a score; the four highest shown, best first): a skater's hat trick (110) or two
+  goals (80; goalies, roster slots 0 .. GetGoalieCount - 1, skipped: their goals word is goals against); the goalie
+  who has stopped all of 8 or more shots (50 + 2 x shots, his name: the goalie slot with the most shots against);
+  outshooting by 5+ (30 + 4 x the gap, + 25 when not ahead); power play 0 for 2+ (35 + 6 x chances) or 2+ goals (75);
+  faceoffs or hits ahead by 4+ (25 + 3 x the gap); attack-zone time a minute or more and 1.5 x the other's (40);
+  2+ breakaway goals (70) or 3+ breakaways (30 + 5 x n); 2+ one-timer goals (60); a shorthanded goal (65); 2+ goals
+  in the period just ended with none against (45 + 10 x n); passing 15+ points better, 10+ tried each (10 + the gap);
+  and always the score (12: tied / leads / wins). Names: the roster String's text after its first space;
+  abbreviations: the String after the city String in the team record.
+- **Played:** a forced case (stats written: "Roberge has 2 goals / Roy stops all 9", "MTL scored 2 in the 1st / LA 0
+  for 3 on the PP") and 2 computer games, 5-minute periods, 7 period ends (one decided in regulation, so 2nd then Final;
+  one to overtime): every box's text equals the Python rules' lines from the stat blocks at that moment
+  (`want()`); one fact gives one page, then the ticker. START on page 1: straight to period 2's faceoff, no ticker or
+  highlights. The intermission highlights of other games change gsp and the team ids: a test must take a period end
+  only when gsp passes its highest so far with the game's own teams ($C6F7 / $CA5B).
+- **Notes for polish:** computer games give many breakaways (4-7 a game) and large hit gaps, so those facts come up
+  often; "stops all 15" at Final reads better as a shutout; a tied Final says nothing of the tie unless little else
+  stands out.
