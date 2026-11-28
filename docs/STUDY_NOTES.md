@@ -10012,3 +10012,10 @@ Between periods the ROM itself writes a few lines about the game, from what it a
   is the screen pixel (Hpos -64, Vpos 256). Sizes: bits 3-2 width - 1, bits 1-0 height - 1, tiles. Grouping: NHL 94's
   steps (1-13) keep an 8-px grid (142 places); its loud frames and NHL '95's steps move pieces 1-7 px, so group by
   overlapping boxes (86 and 85 groups).
+- **NOSE4Web's v2 builds (2026-11-28)**: the seven SNES builds equal our patch assembled at their placement ($9B:F695,
+  RAM $7E:EF00 / $40:5700) byte for byte, checksum included; the season-shootout build differs only in its 235
+  shootout bytes. Genesis: the 1,986-byte routine unchanged at $FFAC6 (retail, the v1 layout: the boot checksum call
+  NOPed, the routine over its code) and $1EE57A (CDL 12, every hack), the hook pointing at it. Played: playoff games
+  with two overtimes on the Genesis, SNES retail and nhl94_2026 builds ("after the 2nd", "after the 3rd", "after
+  overtime", Final); Genesis computer games give the same facts as our build ("MTL scored 2 in the 2nd"); CDL two
+  intermissions as the rules; the season shootout: the same changed words, checks, posts and ice time as the v1 run.
