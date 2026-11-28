@@ -9900,3 +9900,29 @@ Between periods the ROM itself writes a few lines about the game, from what it a
     is live during the report (DOWN, DOWN, A opened Game Stats; START from it back to the menu, the ticker on);
     START (Resume) during page 1: play goes on, and the next intermission shows a fresh report. Not tried: the SA-1
     / 2 MB builds (their RAM is in BW-RAM), playoffs, the attract demo.
+- **Every SNES build (2026-11-28, NOSE4Web's request: a RAM block clear of theirs, and the 32-team builds).**
+  `romhacks/intreport94s_patch.asm`: the routine as a standalone asar patch, every game address a setting (-D):
+  LOW (0, or $6000 on SA-1), IRBANK / IRRAM (its $6C bytes), TICKSTART, CODE, HOOKA / HOOKB and the game's routines;
+  on retail it gives the disassembly build's bytes exactly. `snes_intreport_settings.py ROM` finds the settings in a
+  ROM's own bytes: `snes_code_find.py` decodes retail's code (or the NHL94SNES-SA1 repository's current 2 MB build's,
+  whose names differ: IntermissionTick, InitTicker, GoalieCount, GetPlayerRecord) with absolute and long addresses
+  masked and finds it once in the target; LOW from IntermissionTick's demoflag operand, TICKSTART its lda.l, HOOKA
+  the jsl InitTicker inside Intermission, NewTicker3Pos by its records and 26 spaces, the team bank from the team
+  list. The builds: retail, Classic, 2-on-2 and pond hockey have retail's addresses; nhl94snes_2026.sfc (2 MB LoROM,
+  map $30) retail's RAM, its own code addresses; nhl94_2026.sfc and nhl94snes_SA1.sfc are SA-1 (map $23; NOSE4Web had
+  nhl94_2026 as the LoROM one): low variables at retail + $6000 (BW-RAM block 3, bank $40 or a system bank),
+  tickerstart $40:35DC; their read operands in Intermission and IntermissionTick all differ from retail's by exactly
+  that.
+  - Free RAM, measured on the 7 exact ROMs (`snes_ram_use_check.py game`, whole computer games with every pause
+    screen): never written $7E:F033-$FFFF (1 MB) / $7E:F03F-$FFFF (2 MB LoROM; also on SA-1's WRAM), and on SA-1
+    BW-RAM $40:46F4-$60FF ($46F4-$47F3 the moved text map's end). NOSE4Web's areas: $7E:F100-$FFF7 and $40:5500 on.
+    So $7E:F040-$F0AB on the five LoROM ROMs, $40:4800-$486B on SA-1 (with the data bank $40, the game's moved low
+    variables and the routine's own read by .w alike).
+  - Played: the forced case on all 7 (the 32-team builds' own players: "Unger Sorum has 2 goals / Bussi stops all
+    9", "CAR scored 2 in the 1st / VGK 0 for 3 on the PP"); whole games on nhl94_2026, nhl94snes_2026,
+    nhl94snes_SA1 and Classic (14 period ends, overtime and a 0-0 tie among them) every box as the rules from the
+    stats (`splay`, SA-1 aware: writes through BW-RAM, the team bank from the team list); on nhl94_2026 the menu
+    during the report and START, then a fresh report. Assembled for each ROM at $A0:8000, the routine's relocation
+    fields are at the same offsets in all seven (68 16-bit, 5 24-bit code fields, 204 RAM fields).
+  - A slip of mine: the first SNES delivery's routine file was 2,367 bytes, its last template's 0 terminator cut
+    (trimmed with the padding after it, also 0); the routine is 2,368 bytes (IR_End now marks it).

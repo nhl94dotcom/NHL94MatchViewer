@@ -1002,3 +1002,4 @@ IR_Tmpl:
 .15:	db 1," leads ",2," ",3,"-",4,0
 .16:	db "Tied ",3,"-",4," after the ",8,0
 .17:	db 1," wins ",3,"-",4,0
+IR_End:								; the routine's end (its length: IR_End - IR_Start)

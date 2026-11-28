@@ -13,6 +13,7 @@ play ROM OUT [GAMES]: computer games (a period end: gsp past its highest so far 
 skip ROM OUT: one period, then START on the report's first page: the ticker and highlights must not follow
   (sf3sbut, TickerNum -1), the game goes on to period 2."""
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -335,8 +336,9 @@ def snes_build(out_rom, org=0xA08000, ram=0xFF80):
     rom = (b / "output" / "retail" / "nhl94snes.sfc").read_bytes()
     shutil.copy(b / "output" / "retail" / "nhl94snes.sfc", out_rom)
     at = ((org >> 16) & 0x7F) * 0x8000 + (org & 0x7FFF)
-    end = max(i for i in range(at, len(rom)) if rom[i] not in (0x00, 0xFF)) + 1
-    return rom[at:end]
+    sym = (b / "output" / "retail" / "obj" / "nhl94snes.sym").read_text(errors="replace")
+    end = int(re.search(r"([0-9A-Fa-f]{2}):([0-9A-Fa-f]{4}) IR_End", sym).group(2), 16)
+    return rom[at:at + end - (org & 0xFFFF)]                             # to IR_End (the last template's 0 included)
 
 
 def snes_reloc(out):
@@ -361,21 +363,54 @@ def snes_reloc(out):
     print("\n".join(lines[:2]), len(rc), "code bytes,", len(rr), "RAM bytes", flush=True)
 
 
-def snes_stats(e, t):
+def snes_mem(s):
+    """(read word, write word, write byte) for the game's low RAM: on an SA-1 build through its BW-RAM (the moved
+    blocks of faceoff_fix_test.Snes.MOVED), else work RAM."""
+    import ctypes as C
+    from faceoff_fix_test import Snes as FS
+    from snes_rink_import_check import is_sa1
+    e = s.e
+    if not is_sa1(s.rom):
+        return e.w, e.setw, e.setb
+    bw = (C.c_ubyte * e.lib.retro_get_memory_size(0)).from_address(e.lib.retro_get_memory_data(0))
+
+    def loc(a):
+        for lo, hi, to in FS.MOVED:
+            if lo <= a < hi:
+                return to + a - lo
+        return None
+
+    def setw(a, v):
+        o = loc(a)
+        if o is None:
+            return e.setw(a, v)
+        bw[o], bw[o + 1] = v & 0xFF, (v >> 8) & 0xFF
+
+    def setb(a, v):
+        o = loc(a)
+        if o is None:
+            return e.setb(a, v)
+        bw[o] = v & 0xFF
+    return e.w, setw, setb
+
+
+def snes_stats(e, t, rd=None):
     """SNES team t (0 home, 1 away): the stats the report reads, keys as stats()'s (home / away word pairs)."""
+    rd = rd or e.w
     o = 2 * t
-    w = lambda a: e.w(a + o)
+    w = lambda a: rd(a + o)
     return dict(shots=sum(w(0x176A + 4 * p) for p in range(4)), ppg=w(0x1742), ppopp=w(0x1746), zone=w(0x1752),
                 score=w(0x178E), fo=w(0x1792), chk=w(0x17B6), passt=w(0x17BE), passc=w(0x17BA),
                 perg=[w(0x177E + 4 * p) for p in range(4)], shg=w(0x1762), brk=w(0x17C2), brkg=w(0x17C6),
-                otg=w(0x17DA), goals=[e.b(0x18EE + 26 * t + i) for i in range(26)],
-                pshots=[e.b(0x1956 + 26 * t + i) for i in range(26)])
+                otg=w(0x17DA), goals=[rd(0x18EE + 26 * t + i) & 0xFF for i in range(26)],
+                pshots=[rd(0x1956 + 26 * t + i) & 0xFF for i in range(26)])
 
 
-def snes_goalies(e, rom, t):
-    """GetGoalieCount: the team record (tmdata $1CDC, bank $9C), GoalieOdds at +10, its word's nibbles (xba)."""
+def snes_goalies(e, rom, t, bank=0x9C):
+    """GetGoalieCount: the team record (tmdata $1CDC, in the team list's bank), GoalieOdds at +10, its word's nibbles
+    (xba)."""
     lo = lambda a: ((a >> 16) & 0x7F) * 0x8000 + (a & 0x7FFF)
-    rec = 0x9C0000 | e.w(0x1CDC + 2 * t)
+    rec = (bank << 16) | e.w(0x1CDC + 2 * t)
     off = int.from_bytes(rom[lo(rec) + 10:lo(rec) + 12], "little")
     w = int.from_bytes(rom[lo(rec + off):lo(rec + off) + 2], "little")
     w = ((w & 0xFF) << 8) | (w >> 8)
@@ -392,14 +427,18 @@ def splay(rom, out, games=1, play_frames=6000):
     2 s; at each period end the stats, the lines want() expects, the screen every 20 frames for 900 (the report's
     pages are $150 frames each), then START (Resume) and on, to the Final."""
     from snes_rink_import_check import Snes
+    sys.path.insert(0, str(HERE.parents[1] / "tools" / "systems"))
+    import snes_layout
     out.mkdir(parents=True, exist_ok=True)
     data = Path(rom).read_bytes()
+    bank = snes_layout.layout(data).team_list >> 16
     res = open(out / "results.jsonl", "a")
     for n in range(games):
         s = Snes(rom)
         e = s.e
+        rd, setw, _ = snes_mem(s)
         s.to_setup()
-        e.setw(0x34C4, 2)
+        setw(0x34C4, 2)
         e.run(30)
         if not s.into_play():
             print("never reached play", flush=True)
@@ -408,14 +447,14 @@ def splay(rom, out, games=1, play_frames=6000):
         top = 0
         for _ in range(6):
             e.run(play_frames)
-            e.setw(0x1632, 2)
+            setw(0x1632, 2)
             f = 0
             while e.w(0x1630) <= top and f < 6000:
                 e.run(1)
                 f += 1
             top = gsp = e.w(0x1630)
-            T = [snes_stats(e, 0), snes_stats(e, 1)]
-            gl = [snes_goalies(e, data, 0), snes_goalies(e, data, 1)]
+            T = [snes_stats(e, 0, rd), snes_stats(e, 1, rd)]
+            gl = [snes_goalies(e, data, 0, bank), snes_goalies(e, data, 1, bank)]
             lines = want(T, gsp, gl)
             tag = f"g{n:02d}_p{gsp}"
             shots = []
@@ -429,7 +468,7 @@ def splay(rom, out, games=1, play_frames=6000):
             res.write(json.dumps(dict(game=n, gsp=gsp, home=T[0], away=T[1], goalies=gl, want=lines)) + "\n")
             res.flush()
             print(tag, "score", T[0]["score"], T[1]["score"], "shots", T[0]["shots"], T[1]["shots"], "->", lines,
-                  "IR_PAGE", e.w(0xFF80), flush=True)
+                  flush=True)
             if gsp >= 4:
                 break
             for _ in range(10):                   # Resume: START until play goes on
