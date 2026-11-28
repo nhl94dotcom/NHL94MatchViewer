@@ -75,19 +75,22 @@ record or check and what it will settle. Newest at the bottom of each section.
 
 ## To pass on to the disassembly maintainers (if you like)
 
-Found in the 2026-10-21 review and studies (all seven still in the code 2026-11-08, paths current): comments that say something different from the code they sit on (the code
-and our recordings agree with each other; the comments are the slips).
+Found in the 2026-10-21 review and studies: comments that say something different from the code they sit on (the code
+and our recordings agree with each other; the comments are the slips). Checked again 2026-11-28 against the copies of
+2026-11-24: item 2 is fixed; the other nine are still there (the Genesis files are now under `src/engine/`).
 1. **NHL94Genesis, collide94.asm, the breakaway roll in checkagr:** the comment says "d0 = 3..5"; the code loads 8, 7,
    4 or 3 by the fouled player's distance from the goal line (over 117, 59-117, 45-58, closer).
-2. **NHL94SNES, routines/collide/puckgoalie.asm, the hold test:** the comment says the catch limit is
-   random((2 + shotspd) x 512) + $C00; the code adds $2000 (`adc.w #$2000`).
+2. ~~**NHL94SNES, routines/collide/puckgoalie.asm, the hold test:** the comment says the catch limit is
+   random((2 + shotspd) x 512) + $C00; the code adds $2000 (`adc.w #$2000`).~~ Fixed by 2026-11-24 (the comment now
+   says + $2000, "93S used $C00").
 3. **NHL94SNES, routines/collide/setplayer.asm, the third-period bonus:** the comment says no bonus in the first half
    of the period; the code skips the bonus when (period length / 2 - seconds left) is positive, i.e. in the second
    half, so the bonus is on while more than half the third period is left (the game's clock counts down). Our
    recordings show the same.
 4. **NHL94SNES, routines/logic/assignments/assgoalie.asm, the computer goalie's poke roll:** the comment says "1 in 6"; the code
-   takes a RandomWord under $0A00, 1 in 25.6. In the same routine, the person's goalie test `bit.w #$4000` on JoyPad is
-   commented "B held?"; $4000 is Y (B is $8000), and the pad test above it, $0040, is X.
+   takes a RandomWord under $0A00, 1 in 25.6. In the same routine, the person's goalie test `bit.w #$4000` on PadRaw1 is
+   commented "B held?"; $4000 is Y (B is $8000). The new-press test after it, `bit.w #$0040`, is now commented
+   "Y pressed?"; $0040 is X.
 5. **NHL94Genesis, logic94.asm, CPgoalie:** "exit if behind by more than 2" sits on `cmp #2` / `bne`, which exits for
    anything but exactly 2: a code bug (the SNES port tests one or two behind), not only a comment slip.
 6. **NHL94Genesis, logic94.asm, PuckIChk `.set`:** "puck within the crease width: icing goes on to the goal line

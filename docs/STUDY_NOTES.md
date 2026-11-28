@@ -9403,6 +9403,14 @@ Each played against retail (or a control with the build's checksum changes) in t
     faceoff's and plane B equals the map: no corruption.
   - **Not compared.** The games ran apart from the first faceoff, so there's no pixel-for-pixel screenshot comparison.
     The maps use tiles up to 410 in play and 429 reverse, against NOSE4Web's "380 of 399 / 398 of 398".
+  - **The counts, settled (2026-11-28, from the editor's import code and both ROMs).** The room is the rink's tiles
+    less the ones it pins: the last 24 (the centre-ice logo, 6 x 4 cells at rows 44-47, columns 21-26, in both maps:
+    430-453 in play, 428-451 reverse, so the reverse logo is 24 tiles, not the 22 above, which counted from 430) and
+    those shown in its kept areas (the replay icon, columns 32-39 rows 85-88, both maps; columns 13-18 rows 91-94 in
+    play): 454 - 24 - 31 = 399, 452 - 24 - 30 = 398. "Used" counts the different squares in the other cells, a square
+    and its flips once, a square equal to a pinned one not at all: retail 379 in play and 398 reverse, the build 380
+    and 398, exactly the editor's numbers. Tile numbers run higher because retail's play map never shows tiles
+    410-429 (20 spare tiles, counted in the room) and rows 85-112's tiles are numbered after the rink's.
 - **Pre-game songs** (nhl94_pregame DFAB3CDF, NHL_95_pregame 4A8C9D24; `gen_pregame_song_check.py`): Game Setup's
   team words set; the matchup screen held 110 s, then into play; driver slots and audio every frame.
   - **NHL '94:**
