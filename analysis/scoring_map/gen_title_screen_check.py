@@ -249,7 +249,10 @@ def main():
                 if run0 == 600:
                     return True
         return False
-    played = watch(0x5460 + 12000, (lambda: e.b(0xFFF7) == 0) if ver == "94" else None)
+    # in play: NHL '94 screen $FFF7 = 0; NHL '95 gmode $BEF0 = 0 with the clock $C022 started (its demo comes after
+    # $E10 idle frames, then the matchup screen and the rest, in play about 11,600 frames after Game Setup shows)
+    in_play = (lambda: e.b(0xFFF7) == 0) if ver == "94" else (lambda: e.w(0xFFBEF0) == 0 and 0 < e.w(0xFFC022) < 600)
+    played = watch(0x5460 + 12000, in_play)
     e.screenshot(out / "demo.png")
     e.run(4, hold=["A"])
     watch(1500)

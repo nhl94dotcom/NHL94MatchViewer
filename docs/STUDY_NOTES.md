@@ -9494,8 +9494,13 @@ Game Setup background) and asked what the screens use, before sending test ROMs.
     shows the lettering's row 3 (equal to the picture's except colours 6, E00 shown as A00, and 15).
   - The title comes back only through Begin (power-on, reset): a soft reset gave the same VRAM, colours, registers
     and screen at the same frame. NHL '94's demo (after $5460 frames on Game Setup) played and a press ended it
-    into Game Setup (ExitToOpening jumps to Opening2), the title's handler never seen. NHL '95 gave no demo in 33,000
-    idle frames on Game Setup (the player cards kept cycling); its ExitToOpening also goes to Opening2.
+    into Game Setup (ExitToOpening jumps to Opening2), the title's handler never seen. NHL '95's ExitToOpening also
+    goes to Opening2. (The first run said NHL '95 gave no demo in 33,000 idle frames; the script only looked for
+    play on NHL '94. Played again 2026-11-28, retail NHL_95.bin left alone after the title: ReadSetupPads waits
+    $E10 frames (1 min real; NHL '94 $5460, 6 min), then Game Setup's .23 clears demoflag, picks teams
+    (RandomSetupTeams; Vancouver at the Rangers here) and goes on to the Scouting Report and the screens after it,
+    each waiting out its own timer: about 5,700 frames after the demo starts the clock is set (gmode $0100), and play
+    runs from about 11,600 frames after Game Setup showed (3 min 13 s real). `gen_title_screen_check.py` now tests NHL '95 for play.)
 - **SNES Game Setup background** (`analysis/scoring_map/snes_setup_back_check.py ROM OUT`: the screen walked,
   idle, every line's choices stepped and back, 223 samples; video and colour memory, maps, and BG2 poked to find
   where it shows). Retail, the SA-1 original and nhl94_2026 (32 teams) are alike:
@@ -9673,6 +9678,9 @@ rink colour set to magenta in a copy of the state, the changed pixels split by t
   $5DDF (retail) and $5E4F (2026) at pause item 4: 34 and 27 tiles below the sprites (at the 95-tile limit 2026 would
   end at $5FFF exactly). A forced home goal on both heavy builds: no new tiles for the goal display, the faceoff after
   as the base but the edit, VRAM $5B9F / $5CCF through it.
+  - Seen 2026-11-28 (retail and NHL94_rink_heavy.smc): two skaters and the puck held each frame at the bottom end
+    boards (y -280, Xpos $0D55 / Ypos $0DB7, the puck object 14): on both ROMs the glass's posts and rail draw over
+    the skaters, as the unchanged priority bits say (glass_bottom_zoom.png in the review folder's mv_results).
 - **NHL '95 crowd colours v2** (NHL_95_crowd_v2.bin 9BD314A2; `crowd_colours_check.py`, Genesis path). The hook is
   well formed: the rink palette copy as before, then `move.w ($BF54).w,d0; lsl.w #3,d0; lea $1A731E(pc),a0` and four
   14-byte blocks writing palfadenew line 1 colours 14, 9, 8 and 6 from 28 teams x 4 words; only the checksum word and
@@ -9732,6 +9740,12 @@ intermission and a penalty's side-on view.
   on the pause, penalty and intermission boards the base's but the panel; the replay icon and rows 0-84 as the base
   after a replay; the crowd animates on the boards as on the base (in bursts; on 2026 neither ROM animated on the
   penalty board within 300 frames).
+  - Settled 2026-11-28: the 2026 crowd does animate on a penalty's board. Base nhl94_2026.sfc and retail, penalties
+    on, computer games, every board that went away on its own (170-330 frames; boards that wait for a press, the
+    intermission's, pressed through and left out) watched every 10 frames: crowd tiles 1-65 were rewritten in 7-21
+    samples on each of 3 penalties on each ROM (CwdExciteLvl 42-65 on 2026, 17-181 on retail). With a period of 5
+    minutes, 2026's first side-on board of a game is usually the intermission's, which waits; the 300-frame watch's
+    board there was likely not a penalty's.
 
 ## NOSE4Web's NHL 94 rink themes, and no fans in the stands (2026-11-27; nhl94_theme_outdoor.bin 4AE8ACE0, nhl94_theme_empty.bin 7C3AF3C0)
 
