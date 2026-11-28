@@ -10044,3 +10044,9 @@ Between periods the ROM itself writes a few lines about the game, from what it a
   exactly their 85 (strict) and 70 (touching). With the real sizes, 7 kept entries on the NHL '95 block build overlap
   hidden ones (a 16x24 piece at x 80, y 7-8 in frames 3-7; an 8x8 at x 195, y 0 in frames 9 and 11): parts of hidden
   fans left showing. Its hidden entries never came into view in play, so that build's in-play check proves nothing.
+- **NHL '95 block rebuilt (F1E9CBDF), NOSE4Web now reading the size from the high byte (59 fans).** Static: only x +
+  $4000 on 74 entries (frames 1-11, none of 12-17), and with the real sizes no kept entry overlaps a hidden one or
+  the block (x 96-191, y 0-15). Played with the top stands in view: Vpos held at $F0 (the camera's own top clamp in
+  the scroll code) for alternate 500-frame stretches, the expected sprites taken from the held camera: 99.8% agreement
+  (retail the same), 9,496 hidden entries in view, none drawn, nothing drawn over a hidden place; the screenshot shows
+  the block bare.
