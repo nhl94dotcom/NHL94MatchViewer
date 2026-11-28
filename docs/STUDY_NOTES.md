@@ -9865,3 +9865,19 @@ Between periods the ROM itself writes a few lines about the game, from what it a
 - **Notes for polish:** computer games give many breakaways (4-7 a game) and large hit gaps, so those facts come up
   often; "stops all 15" at Final reads better as a shutout; a tied Final says nothing of the tie unless little else
   stands out.
+- **NOSE4Web's build, played (2026-11-28; "Intermission report", Statistics group, off by default):**
+  nhl94_intreport_nose.bin 4E201C60 (retail + the report at $FFAC6, the ROM 2 MB) and cdl12_intreport_all_hacks.bin
+  A5025AE4 (CDL Season 12 with every NOSE4Web hack, 3 MB, the report at $1EE57A). Both: the hook `4E B9 <code> 4E 71`,
+  our 1,934 bytes unchanged, the eight retail routines' first bytes as retail's; below 1 MB the retail-based ROM
+  differs from retail only at the hook, the checksum bytes and call, and $FFAC0-$FFFFF (where the code starts).
+  - Reports: the retail-based ROM's 2 computer games are ours exactly (7 period ends, the same lines); CDL 12's game
+    (its periods 45,611 frames, so 2 period ends in the run) e.g. "Ronning has 2 goals / SJS scored shorthanded",
+    "SJS outshooting CGS 14-8 / CGS 0 for 2 on the PP": every box as the rules from the stat blocks. START on page 1:
+    on to period 2, no ticker or highlights, both ROMs.
+  - The other hacks' intermission pieces (CDL 12): a control with the hook's 8 bytes put back plays the same game to
+    the period end; with the pads on their teams, the menu's pages opened from the same frame (`pages`): Game
+    Statistics (Give/Takeaways row) top and scrolled, Player Stats in every category (Giveaways, Takeaways, Blocked
+    Shots, Time On Ice ...), Scoring and Penalty Summaries: 26 screens, every pixel equal; only the report box differs.
+    Opened 100 frames in (during the report) or 500 (after it): the same. The menu takes DOWN and C whether the
+    ticker or the report is up (waitxsr's early return only turns the report's page); START is Resume. With no pad
+    on a team, the intermission goes straight on to the next period.

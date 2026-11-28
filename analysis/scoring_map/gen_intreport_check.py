@@ -217,8 +217,93 @@ def play(rom, out, games=1, skip=False):
             print("after START: gsp", e.w(GSP), "clock", e.w(CLOCK), flush=True)
 
 
+def control(rom, out_rom):
+    """A scratch copy with Intermission's original 8 bytes back (the report never runs; the game is the same)."""
+    b = bytearray(Path(rom).read_bytes())
+    assert b[0x1315C:0x1315E] == b"\x4e\xb9", "no report hook at $1315C"
+    b[0x1315C:0x13164] = bytes.fromhex("6100512C31C1CF2C")
+    Path(out_rom).write_bytes(bytes(b))
+
+
+def pages(rom, out, wait=500, items=4):
+    """The first period of computer game 0; at its end the pads put back on their teams (with none, the game goes
+    straight on to the next period); WAIT frames into the intermission a saved state, then from it each menu item
+    1..items opened (DOWN x k, C: the menu takes them while the ticker runs; START is Resume): its page at the top,
+    after DOWN held 300 frames and after RIGHT held 300 frames (OUT/item{k}_*.png). During the report DOWN and C turn
+    its pages instead (waitxsr takes them), so WAIT 100 shows that and WAIT 500 (the report over) the pages."""
+    out.mkdir(parents=True, exist_ok=True)
+    e = Emu(rom)
+    G.to_setup(e, Path(rom).parent)
+    e.setw(PERLEN, 0)
+    e.setw(OPTPEN, 2)
+    e.setw(OPTLINE, 1)
+    if not G.into_play(e):
+        raise SystemExit("never reached play")
+    e.setl(SEED, 0x2545F491)
+    pads = (e.w(CONT1), e.w(CONT2))                      # put back at the period end: the menu wants a pad on a team
+    frame, still, last, g0 = 0, 0, None, e.w(GSP)
+    while e.w(GSP) == g0 and frame < 60 * 60 * 20:
+        if frame % 60 == 0:
+            e.setw(CONT1, 0)
+            e.setw(CONT2, 0)
+            for k in range(12):
+                e.setb(BASE + SZ * k + 0x62, e.b(BASE + SZ * k + 0x62) & ~8)
+            c = e.w(CLOCK)
+            still = still + 1 if c == last else 0
+            last = c
+        e.run(1, hold=["START"] if still >= 8 and frame % 60 < 2 else [])
+        frame += 1
+    print(Path(rom).name, "period 1 over at frame", frame, "score", e.w(H + 0xC), e.w(A + 0xC), flush=True)
+    e.setw(CONT1, pads[0])
+    e.setw(CONT2, pads[1])
+    e.run(wait)
+    e.screenshot(out / "intermission.png")
+    st = e.serialize()
+    for k in range(1, items + 1):
+        e.unserialize(st)
+        for _ in range(k):
+            e.run(4, hold=["DOWN"])
+            e.run(20)
+        e.run(4, hold=["C"])
+        e.run(240)
+        e.screenshot(out / f"item{k}_top.png")
+        e.run(300, hold=["DOWN"])
+        e.run(30)
+        e.screenshot(out / f"item{k}_down.png")
+        e.run(300, hold=["RIGHT"])
+        e.run(30)
+        e.screenshot(out / f"item{k}_right.png")
+        if k == 2:                                       # Player Stats: each category in turn (RIGHT once each)
+            e.run(300, hold=["UP"])
+            for c in range(14):
+                e.run(4, hold=["RIGHT"])
+                e.run(40)
+                e.screenshot(out / f"item2_cat{c:02d}.png")
+
+
+def pages_compare(da, db):
+    import numpy as np
+    from PIL import Image
+    for p in sorted(Path(da).glob("*.png")):
+        a = np.asarray(Image.open(p).convert("RGB")).astype(int)
+        b = np.asarray(Image.open(Path(db) / p.name).convert("RGB")).astype(int)
+        d = (np.abs(a - b).sum(2) > 0)
+        ys, xs = np.nonzero(d)
+        print(f"{p.name:22s} differing pixels {int(d.sum()):6d}" +
+              (f"  box x {xs.min()}-{xs.max()} y {ys.min()}-{ys.max()}" if d.any() else ""))
+
+
 def main():
     a = sys.argv[1:]
+    if a[0] == "control":
+        control(a[1], a[2])
+        return
+    if a[0] == "pages":
+        pages(a[1], Path(a[2]), int(a[3]) if len(a) > 3 else 500)
+        return
+    if a[0] == "pages-compare":
+        pages_compare(a[1], a[2])
+        return
     if a[0] == "build":
         build(a[1])
     elif a[0] == "play":
