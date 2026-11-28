@@ -10019,3 +10019,18 @@ Between periods the ROM itself writes a few lines about the game, from what it a
   with two overtimes on the Genesis, SNES retail and nhl94_2026 builds ("after the 2nd", "after the 3rd", "after
   overtime", Final); Genesis computer games give the same facts as our build ("MTL scored 2 in the 2nd"); CDL two
   intermissions as the rules; the season shootout: the same changed words, checks, posts and ice time as the v1 run.
+- **NOSE4Web's per-fan hiding, played (2026-11-28)** (nhl94_fans_outdoor FC1B679D, nhl94_fans_block 40059D92,
+  NHL_95_fans_block 1B684D61, nhl94_fans_three 4FCD19C3; hidden entry x + $4000). Static: only CrowdSprites entries'
+  x words changed (477 / 25 / 60 / 26, all + $4000), besides the rink edits and NOSE4Web's checksum-check removal.
+  Played: every frame the sprite table's crowd sprites against showcrowd worked out from the ROM (from the
+  start-of-frame state: the table is built from it; 99% agreement on retail, the same on the builds), the crowd made
+  loud at times, a pause (side view) and a period end: the hidden entries never drew (outdoor: 10,480 in view in play,
+  2,422 at the pause, 0 drawn). **A mistake of mine they inherited:** NHL 94's frames 14-18 (side-on 45-49) and
+  NHL '95's frames 3-5 are crowd steps with 69-80 entries each; my decoder skipped frames over 64 entries, so the
+  listing and the group counts left them out and NOSE4Web's NHL 94 builds never touch them: they still draw over
+  hidden fans (outdoor 20,430 sprite-frames in play, three 198; static: 322 / 17 / 13 entries, and all 41 side-on
+  45-49 entries on the outdoor). NOSE4Web's NHL '95 build hid frames 3-5 too: nothing drawn over its hidden fans.
+  Corrected listing; with those frames, overlapping boxes make 102 rink fans and 8 side-on on NHL 94, 59 on NHL '95.
+  "Nothing else changes": only showcrowd reads the frames; play isn't bit-comparable across ROMs because the game's
+  random numbers come from HVcount (retail run twice: identical; NOSE4Web's checksum-check removal alone already
+  changes every sample, and fewer sprites change a frame's timing).
