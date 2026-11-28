@@ -9950,3 +9950,33 @@ Between periods the ROM itself writes a few lines about the game, from what it a
     the shootout's BW-RAM writes end at $40:53FE, the report's are $40:5700 up only. The all-hacks build has
     seasonOvertime on, which NOSE4Web's own EXCLUDES keeps apart from seasonShootout: its tie played overtime until a
     goal (2-3), no shootout, as built.
+
+## NOSE4Web's four small checks (2026-11-28)
+
+- **Intermission report in the playoffs** (`gen_intreport_check.py playoff | splayoff`: play mode 2, periods cut short,
+  ties forced at the ends of period 3 and the first overtime, a lead in the second; nhl94_intreport_nose.bin 4E201C60,
+  NHL94_intreport_nose.sfc 89D12D73). Both systems: the report at every intermission and the Final, titles 1st
+  Intermission, 2nd Intermission, Before Overtime, Before Overtime again before the second overtime (gsp stays 3
+  through every playoff overtime on both), Final. The one oddity is ours: between overtimes the tie line reads "Tied
+  0-0 after the 3rd" (the period word comes from gsp, which can't tell the 3rd from an overtime). Genesis harness
+  note: the intermission highlights load other games' state (gsp, clock, score), so the loop reads and writes only
+  while the team ids $C6F7 / $CA5B are ours, and START only off the play screen ($FFF7 0), else it pauses the game.
+- **Goal sounds, the crowd boo** (nhl94_goal_boo.bin A2F5CD23, `gen_goal_sounds_check.py OUT ROM`): 16 goals, 4 home
+  teams, both nets: home goals the siren, songs and song picks as the control; visitors' goals the boo ($C). The game
+  itself already starts the boo at every visitors' goal (the control: boo, then the siren), so the build's goal
+  sound is that boo started again a moment later: 111 frames (1.85 s real) against the siren's 357, as loud for the
+  first 0.8 s (real), then fading where the siren carried on.
+- **SNES stamped crowd** (NHL94_stamped_crowd.sfc 6C1C1741: retail NHL94.smc, 14 bytes in its first MB, grown to 2
+  MB): the six squares in rinkmapbuf as described, tiles 20 / 21 / 22 / 66 / 79 / 87 in palette row 1, the row the
+  crowd's own squares of those tiles use everywhere on retail. Drawn from rinkmapbuf, VRAM and CGRAM in play: crowd
+  colours. Animation: showcrowd starts each crowd group at random (1 in 64 a frame once Crowdlevel $7E:35E0 is up to
+  the group's level) and rewrites that group's tile pictures in VRAM, so any square naming tiles 20-22 animates with
+  it; with Crowdlevel held high, 30 samples: tiles 20-22 cycled through 3 pictures on retail and the build alike;
+  66 / 79 / 87 never change (not animated tiles). The square at x 232, y 24 kept the board cell's horizontal flip
+  (tile 66 drawn mirrored).
+- **The 1996 World Cup report** (wcoh1996_intreport.smc CCA6B9BD): built on the older World Cup ROM (216B4903): it
+  equals that ROM plus our patch (hooks, routine at $9B:F552, RAM $40:5700, checksum). The league plays the update
+  (2E8759F1), which has its own code at $9B:FD74-$FE9x (hooks at 9 sites, fight-related, BW-RAM $40:55E8-$55EB and
+  $40:5840-$5847) and 2:00 fights ($578A / $57AA): $9B:F552 + 2,368 runs into that code. On the update, $9B:CDFE-$FD73
+  is free; our patch at $9B:F000 with RAM $40:5700 changes nothing else. Forced case on both: "Messier has 2 goals /
+  Joseph stops all 9", "CAN scored 2 in the 1st / USA 0 for 3 on the PP", then the ticker.

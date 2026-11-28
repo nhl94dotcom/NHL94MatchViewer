@@ -478,8 +478,106 @@ def splay(rom, out, games=1, play_frames=6000):
             lowload.breathe()
 
 
+def playoff(rom, out, snes=False, ends=5, play_frames=600):
+    """A playoff game (play mode 2, set once in play): each period played PLAY_FRAMES frames, its clock set to 2 s and
+    played to its end; the score tied before the ends of period 3 and the first overtime (playoffs have no ties: a
+    second overtime follows), a home lead set in the overtime after that (the game ends). After each end the screen
+    every 20 frames for 900 frames (OUT/eN_kk.png), then Resume (START until play runs again). Prints the period
+    (gsp) and play mode before and after each end. Genesis: the pads off the teams as play() does; SNES: through
+    snes_mem (SA-1 too)."""
+    out.mkdir(parents=True, exist_ok=True)
+    if snes:
+        from snes_rink_import_check import Snes
+        s = Snes(rom)
+        e = s.e
+        rd, setw, _ = snes_mem(s)
+        s.to_setup()
+        setw(0x34C4, 2)
+        e.run(30)
+        if not s.into_play():
+            print("never reached play", flush=True)
+            return
+        mode_a, gsp_a, clock_a, hg, ag = 0x34BC, 0x1630, 0x1632, 0x178E, 0x1790
+
+        def resume():
+            for _ in range(12):
+                s.press("START", 120)
+                if not rd(0x1A10):
+                    return
+    else:
+        e = Emu(rom)
+        rd, setw = e.w, e.setw
+        G.to_setup(e, Path(rom).parent)
+        e.setw(PERLEN, 0)
+        e.setw(OPTPEN, 2)
+        e.setw(OPTLINE, 1)
+        if not G.into_play(e):
+            print("never reached play", flush=True)
+            return
+        mode_a, gsp_a, clock_a, hg, ag = 0xD048, GSP, CLOCK, H + 0x0C, A + 0x0C
+
+        ids = (e.b(0xC6F7), e.b(0xCA5B))          # our game's teams: the intermission highlights load other games'
+
+        def ours():
+            return (e.b(0xC6F7), e.b(0xCA5B)) == ids
+
+        def resume():                             # START only off our play screen ($FFF7 0 is play): in play it pauses
+            last = None
+            for f in range(6000):
+                live = e.b(0xFFFFF7) == 0 and ours()
+                if f % 60 == 0:
+                    c = rd(clock_a)
+                    if live and last is not None and c != last:
+                        return
+                    last = c if live else None
+                e.run(1, hold=["START"] if not live and f % 90 < 2 else [])
+
+    if snes:
+        def ours():
+            return True
+
+    def pads_off():
+        if not snes:
+            e.setw(CONT1, 0)
+            e.setw(CONT2, 0)
+            for k in range(12):
+                e.setb(BASE + SZ * k + 0x62, e.b(BASE + SZ * k + 0x62) & ~8)
+
+    setw(mode_a, 2)
+    for n in range(ends):
+        for _ in range(play_frames // 60):
+            pads_off()
+            e.run(60)
+        g0 = rd(gsp_a)
+        if n in (2, 3):
+            v = max(rd(hg), rd(ag))
+            setw(hg, v)
+            setw(ag, v)
+        elif n > 3:
+            setw(hg, rd(ag) + 1)
+        setw(clock_a, 2)
+        f = 0
+        while f < 1200 and not (rd(clock_a) == 0 and f > 200):
+            pads_off()
+            e.run(1)
+            f += 1
+        print(f"end {n}: gsp {g0}, play mode {rd(mode_a)}, score {rd(hg)}-{rd(ag)} at the end", flush=True)
+        e.run(120)
+        for k in range(45):
+            e.run(20)
+            e.screenshot(out / f"e{n}_{k:02d}.png")
+        if n > 3:
+            break
+        resume()
+        print(f"   resumed: gsp {rd(gsp_a)}, clock {rd(clock_a)}", flush=True)
+        lowload.breathe()
+
+
 def main():
     a = sys.argv[1:]
+    if a[0] in ("playoff", "splayoff"):
+        playoff(a[1], Path(a[2]), snes=a[0] == "splayoff")
+        return
     if a[0] == "sreloc":
         snes_reloc(Path(a[1]))
         return

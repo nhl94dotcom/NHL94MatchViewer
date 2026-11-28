@@ -20,7 +20,7 @@ into the net the shooter attacks once he has it: the sound against the team cred
 `shootout` (NHL '95): Shootout mode (gen95_shootout_mode_check, every attempt forced in): each goal's sound against the
 team credited.
 
-python gen_goal_sounds_check.py OUT ROM94_BUILD ROM95_BUILD [TEAMS]        (TEAMS default 0,1,2,3)
+python gen_goal_sounds_check.py OUT ROM94_BUILD ROM95_BUILD [TEAMS]        (TEAMS default 0,1,2,3; one ROM alone works)
 python gen_goal_sounds_check.py ps OUT ROM94_BUILD [N]
 python gen_goal_sounds_check.py shootout OUT ROM95_BUILD"""
 import json
@@ -281,7 +281,7 @@ def play(rom, out, tag, teams):
     (out / f"{tag}.json").write_text(json.dumps(res, indent=1))
 
 
-GOALSOUNDS = {0: "siren", 4: "horn", 0xB: "cheer"}
+GOALSOUNDS = {0: "siren", 4: "horn", 0xB: "cheer", 0xC: "boo"}
 DRIVER95 = {0: 0x26, 4: 0x16, 0xB: 0x10}           # NHL '95's SfxTable: the driver sound each effect plays
 
 
@@ -311,7 +311,7 @@ def compare(out, build_rom, tag_c, tag_b, teams):
     C = json.loads((out / f"{tag_c}.json").read_text())
     B = json.loads((out / f"{tag_b}.json").read_text())
     lines = []
-    names = {0: "siren", 4: "horn", 0xB: "cheer", -1: "nothing"}
+    names = {0: "siren", 4: "horn", 0xB: "cheer", 0xC: "boo", -1: "nothing"}
     for c, b in zip(C, B):
         if not (c["goal"] and b["goal"]):
             lines.append(f"FAIL  period {b['period']} team {b['team']} net {b['net']}: no goal ({c['goal']}, {b['goal']})")
@@ -467,8 +467,9 @@ def main():
         return
     import subprocess
     out = Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True)
-    teams = sys.argv[4] if len(sys.argv) > 4 else "0,1,2,3"
-    for rom in sys.argv[2:4]:
+    roms = [a for a in sys.argv[2:4] if Path(a).suffix.lower() in (".bin", ".md", ".gen")]
+    teams = next((a for a in sys.argv[3:5] if "," in a or a.isdigit()), "0,1,2,3")
+    for rom in roms:
         sysm = G95 if Path(rom).stat().st_size > 0x100000 else G94
         ctl = control(rom, sysm, out)
         procs = [subprocess.Popen([sys.executable, __file__, "--play", str(p), str(out), t, teams])
