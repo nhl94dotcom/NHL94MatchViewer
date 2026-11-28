@@ -9980,3 +9980,28 @@ Between periods the ROM itself writes a few lines about the game, from what it a
   $40:5840-$5847) and 2:00 fights ($578A / $57AA): $9B:F552 + 2,368 runs into that code. On the update, $9B:CDFE-$FD73
   is free; our patch at $9B:F000 with RAM $40:5700 changes nothing else. Forced case on both: "Messier has 2 goals /
   Joseph stops all 9", "CAN scored 2 in the 1st / USA 0 for 3 on the PP", then the ticker.
+
+## Intermission report version 2, and NOSE4Web's crowd questions (2026-11-28)
+
+- **The period word** (both systems): 'the 1st', 'the 2nd', 'the 3rd' or 'overtime' (templates "scored N in <p>",
+  "Tied a-b after <p>"). gsp stays 3 through every playoff overtime (Genesis PeriodOver: gsp 4 put back to 3 in the
+  playoffs; the SNES's lastperiod would tell, the Genesis keeps no count), so the 3rd counts as overtime when either
+  team's overtime slot (tmPerShots / tmPerGoals word 3: Genesis +$350 / +$348, SNES $176A+12/14, $177E+12/14) has a
+  shot or a goal: empty after the 3rd, filled once an overtime is played. An overtime with no shot at all still
+  reads 'the 3rd' (seen in a 600-frame test period; with a shot it reads 'overtime'). Played: playoff games on both
+  (`playoff` / `splayoff`, IR_OT_SHOT=1 puts one shot in an empty overtime slot for the test).
+- **A bug of ours, Genesis:** the per-period fact read tmPerGoals as bytes from $343 (the Python mirror too, so the
+  checks agreed): period 1 right, period 2 never, the 3rd from period 2's goals. The game counts words at tmPerGoals
+  + 2 x gsp (collide94). Fixed in both; a computer game now shows "MTL scored 2 in the 2nd" as want() says. The SNES
+  read words already. Routines: Genesis 1,986 bytes, SNES 2,411 (relocation fields moved, counts the same; IR_Tick
+  still at +$40); mv_review intreport_v2_genesis and intreport_snes_v2.
+- **SNES crowd painted over** (NHL94_crowd_painted_over.sfc 2374D32D): the 64 cells of x 0-127, y 0-31 name tiles 66
+  and 128 (no crowd tile 1-65), the same entries and pictures in all 30 samples with Crowdlevel held high, one grey;
+  52 of the crowd tiles 1-65 animated meanwhile and the rest of the top stands changed in every sample.
+- **Genesis fans** (NHL 94 showcrowd): sprite frames from CrowdSprites ($A4B54; table at $A5A9E, 64 words): frames
+  1-13 the crowd's steps (Crowdframe+1, chosen by updatecrowdf from updatecrowdf_cd0 by crowd level), 19-25 a random
+  loud extra (Crowdframe, Crowdlevel over $118), 26-31 the penalty boxes (PBnum's nibbles), the side-on scoreboard the
+  same frame + 31. Each entry: x, y, tile, attribute + size; drawn at screen x = x - Hpos - 64, y = y + Vpos - 256 when
+  in the window. A fan hides with its x set to $7FFF. NHL '95: sprites too (CrowdSprites $18B628, entries y, size,
+  tile, x), frames 1-11 stepped every $10 frames from CrowdFrameTbl (not by crowd level), 12-17 the penalty boxes, no
+  side-on branch, no tile rewrites. Listing for NOSE4Web: mv_review next/mv_results/genesis_crowd_sprites.txt.

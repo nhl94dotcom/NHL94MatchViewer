@@ -13,6 +13,7 @@ play ROM OUT [GAMES]: computer games (a period end: gsp past its highest so far 
 skip ROM OUT: one period, then START on the report's first page: the ticker and highlights must not follow
   (sf3sbut, TickerNum -1), the game goes on to period 2."""
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -71,7 +72,7 @@ def stats(e, base):
     w = lambda o: e.w(base + o)
     b = lambda o: e.b(base + o)
     return dict(shots=w(0), ppg=w(2), ppopp=w(4), zone=w(0xA), score=w(0xC), fo=w(0xE), chk=w(0x10), passt=w(0x12),
-                passc=w(0x14), perg=[b(0x343 + p) for p in range(4)], shg=w(0x356), brk=w(0x358), brkg=w(0x35A),
+                passc=w(0x14), perg=[w(0x342 + 2 * p) for p in range(4)], shg=w(0x356), brk=w(0x358), brkg=w(0x35A),
                 otg=w(0x35E), goals=[b(0xB4 + i) for i in range(26)], pshots=[b(0xE8 + i) for i in range(26)])
 
 
@@ -549,6 +550,10 @@ def playoff(rom, out, snes=False, ends=5, play_frames=600):
             pads_off()
             e.run(60)
         g0 = rd(gsp_a)
+        if n == 3 and os.environ.get("IR_OT_SHOT"):     # a test: one home shot in the overtime slot if it has none
+            sa = 0x176A + 12 if snes else H + 0x350
+            if not rd(sa) and not rd(sa + (2 if snes else A - H)):
+                setw(sa, 1)
         if n in (2, 3):
             v = max(rd(hg), rd(ag))
             setw(hg, v)
@@ -561,7 +566,10 @@ def playoff(rom, out, snes=False, ends=5, play_frames=600):
             pads_off()
             e.run(1)
             f += 1
-        print(f"end {n}: gsp {g0}, play mode {rd(mode_a)}, score {rd(hg)}-{rd(ag)} at the end", flush=True)
+        ot = ([rd(0x176A + 12), rd(0x176A + 14), rd(0x177E + 12), rd(0x177E + 14)] if snes else
+              [rd(H + 0x350), rd(A + 0x350), rd(H + 0x348), rd(A + 0x348)])
+        print(f"end {n}: gsp {g0}, play mode {rd(mode_a)}, score {rd(hg)}-{rd(ag)} at the end; overtime slot shots "
+              f"{ot[0]}/{ot[1]} goals {ot[2]}/{ot[3]}", flush=True)
         e.run(120)
         for k in range(45):
             e.run(20)
@@ -576,7 +584,7 @@ def playoff(rom, out, snes=False, ends=5, play_frames=600):
 def main():
     a = sys.argv[1:]
     if a[0] in ("playoff", "splayoff"):
-        playoff(a[1], Path(a[2]), snes=a[0] == "splayoff")
+        playoff(a[1], Path(a[2]), snes=a[0] == "splayoff", play_frames=int(a[3]) if len(a) > 3 else 600)
         return
     if a[0] == "sreloc":
         snes_reloc(Path(a[1]))

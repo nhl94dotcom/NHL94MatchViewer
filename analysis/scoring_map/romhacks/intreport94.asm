@@ -24,7 +24,8 @@ IR_FO		equ	$0E
 IR_CHK		equ	$10
 IR_PASST	equ	$12
 IR_PASSC	equ	$14
-IR_PERG		equ	$343
+IR_PERG		equ	$342						;tmPerGoals: a word per period (2026-11-28: was read as bytes from $343)
+IR_PERS		equ	$34A						;tmPerShots: a word per period, the 4th overtime
 IR_SHG		equ	$356
 IR_BRK		equ	$358
 IR_BRKG		equ	$35A
@@ -366,13 +367,13 @@ IR_Collect
 	subq.w	#1,d1
 	cmpi.w	#3,d1
 	bcc.w	.pass
+	add.w	d1,d1					;a word per period (tmPerGoals + 2 x gsp, as the game counts them)
 	lea	IR_PERG(a2),a0
-	moveq	#0,d3
-	move.b	0(a0,d1.w),d3
+	move.w	0(a0,d1.w),d3
 	cmpi.w	#2,d3
 	bcs.w	.pass
 	lea	IR_PERG(a1),a0
-	tst.b	0(a0,d1.w)
+	tst.w	0(a0,d1.w)
 	bne.w	.pass
 	move.w	d3,d0
 	mulu.w	#10,d0
@@ -427,7 +428,7 @@ IR_Collect
 
 ; print fact a0 on the row at printx / printy: the template's bytes, its codes filled in, cut at IR_WIDTH
 ; codes: 1 team, 2 other team, 3 arg1, 4 arg2, 5 the team's player arg2's last name, 6 arg1 as m:ss, 7 arg2 as
-; m:ss, 8 the period just ended (1st, 2nd, 3rd, OT)
+; m:ss, 8 the period just ended (the 1st, the 2nd, the 3rd, overtime)
 IR_Line
 	movem.l	d0-d6/a0-a4,-(sp)
 	movea.l	a0,a4
@@ -486,14 +487,25 @@ IR_Line
 	bls.w	.c8a
 	moveq	#3,d0
 .c8a
-	lsl.w	#2,d0
+	cmpi.w	#2,d0					;"the 3rd": but overtime if its slot has a shot or a goal (a playoff
+	bne.w	.c8c					;game keeps gsp 3 through every overtime; after the 3rd the slot is empty)
+	movea.l	#tmstruct,a1
+	move.w	IR_PERS+6(a1),d1
+	or.w	IR_PERG+6(a1),d1
+	or.w	IR_PERS+6+tmsize(a1),d1
+	or.w	IR_PERG+6+tmsize(a1),d1
+	beq.w	.c8c
+	moveq	#3,d0
+.c8c
+	mulu.w	#9,d0
 	lea	IR_Ord(pc),a1
 	adda.w	d0,a1
-	moveq	#2,d1
 .c8b
 	move.b	(a1)+,d0
+	beq.w	.c8x
 	bsr.w	IR_Put
-	dbf	d1,.c8b
+	bra.w	.c8b
+.c8x
 	rts
 .end
 	lea	IR_LBUF+2(a5),a1		;length word: the characters plus the word itself, made even
@@ -511,7 +523,7 @@ IR_Line
 	movem.l	(sp)+,d0-d6/a0-a4
 	rts
 
-IR_Ord	dc.b	'1st 2nd 3rd OT  '
+IR_Ord	dc.b	'the 1st',0,0,'the 2nd',0,0,'the 3rd',0,0,'overtime',0
 
 ; one character d0 to (a3)+ if there is room
 IR_Put
@@ -630,9 +642,9 @@ IR_Tmpl
 .10	dc.b	1,' has had ',3,' breakaways',0
 .11	dc.b	1,': ',3,' one-timer goals',0
 .12	dc.b	1,' scored shorthanded',0
-.13	dc.b	1,' scored ',3,' in the ',8,0
+.13	dc.b	1,' scored ',3,' in ',8,0
 .14	dc.b	1,' passing ',3,'%, ',2,' ',4,'%',0
 .15	dc.b	1,' leads ',2,' ',3,'-',4,0
-.16	dc.b	'Tied ',3,'-',4,' after the ',8,0
+.16	dc.b	'Tied ',3,'-',4,' after ',8,0
 .17	dc.b	1,' wins ',3,'-',4,0
 	even

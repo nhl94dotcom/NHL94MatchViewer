@@ -563,20 +563,37 @@ IR_Line:
 	bcc +
 	lda.w #$0003
 +:
+	cmp.w #$0002					; "the 3rd": but overtime if its slot has a shot or a goal (a playoff game
+	bne .c8a						; keeps gsp 3 through every overtime; after the 3rd the slot is empty)
+	lda.w tmPerShots+12
+	ora.w tmPerShots+14
+	ora.w tmPerGoals+12
+	ora.w tmPerGoals+14
+	beq .c8t
+	lda.w #$0003
+	bra .c8a
+.c8t:
+	lda.w #$0002
+.c8a:
+	pha								; x 9: the entries are 9 bytes
 	asl a
 	asl a
+	asl a
+	clc
+	adc $01,s
 	tax
-	ldy.w #$0003
--:
+	pla
+.c8b:
 	lda.l IR_Ord,x
 	and.w #$00FF
+	beq .c8x
 	jsr IR_Put
 	inx
-	dey
-	bne -
+	bra .c8b
+.c8x:
 	rts
 
-IR_Ord:	db "1st 2nd 3rd OT  "
+IR_Ord:	db "the 1st",0,0,"the 2nd",0,0,"the 3rd",0,0,"overtime",0
 
 ; ---------------------------------------------------------------------------------------------------------------
 ; keep the fact F_S / F_TM / IR_T / F_A1 / F_A2 if it is among the four best so far
@@ -1080,9 +1097,9 @@ IR_Tmpl:
 .10:	db 1," has had ",3," breakaways",0
 .11:	db 1,": ",3," one-timer goals",0
 .12:	db 1," scored shorthanded",0
-.13:	db 1," scored ",3," in the ",8,0
+.13:	db 1," scored ",3," in ",8,0
 .14:	db 1," passing ",3,"%, ",2," ",4,"%",0
 .15:	db 1," leads ",2," ",3,"-",4,0
-.16:	db "Tied ",3,"-",4," after the ",8,0
+.16:	db "Tied ",3,"-",4," after ",8,0
 .17:	db 1," wins ",3,"-",4,0
 IR_End:								; the routine's end (its length: IR_End - IR_Start)
