@@ -9881,3 +9881,22 @@ Between periods the ROM itself writes a few lines about the game, from what it a
     Opened 100 frames in (during the report) or 500 (after it): the same. The menu takes DOWN and C whether the
     ticker or the report is up (waitxsr's early return only turns the report's page); START is Resume. With no pad
     on a team, the intermission goes straight on to the next period.
+- **The SNES version (2026-11-28; `romhacks/intreport94s.asm`, `gen_intreport_check.py sreloc|splay`).** The same
+  facts, scores and wording, 26 characters a line (the SNES box is 28 x 5 at (2, $17)). The SNES intermission runs
+  the pause menu frame by frame and its ticker on a timer (Intermission_tick from SelectPauseController: a game every
+  $150 frames, tickervc), so the report is two ticker pages: Intermission's `jsl Intermission_ticker` ($9F:A2E6) ->
+  `jsl IR_Start` (page 1, tickervc = Vcount, or the ticker as before when there is nothing to say: gsp 0,
+  shootoutmode); Intermission_tick's `lda demoflag / beq done` ($9F:A393, 5 bytes) -> `jml IR_Tick / nop`, which
+  turns the page after $150 frames and after the last calls Intermission_ticker and saves tickerstart as
+  Intermission does (the ticker and highlights then as retail); it leaves everything to the original unless
+  InIntermission (the attract demo also sets demoflag). The facts are recomputed for each page (the stats don't
+  change), the best four kept as found. 2,367 bytes at $A0:8000 (the disassembly's build pads to 2 MB, header $0B),
+  $6C bytes of RAM at $7E:FF80 for now (retail never writes $7E:F033-$FFFF; NOSE4Web's areas are in it). Not
+  position-independent (jsr, long table reads): `sreloc` assembles it with the code at $A1:9000 and the RAM at
+  $7E:FE00 and lists the fields by difference (68 16-bit and 5 24-bit code fields, 204 RAM fields); relocating the
+  bytes equals assembling there, and the moved ROM plays the same report.
+  - Played (retail NHL94.smc): the forced case gives the Genesis lines exactly; 2 games, every period end (7, one
+    to overtime) as the rules from the stats (pad 1's skater idle, so lopsided stats); `m:ss` zone times. The menu
+    is live during the report (DOWN, DOWN, A opened Game Stats; START from it back to the menu, the ticker on);
+    START (Resume) during page 1: play goes on, and the next intermission shows a fresh report. Not tried: the SA-1
+    / 2 MB builds (their RAM is in BW-RAM), playoffs, the attract demo.

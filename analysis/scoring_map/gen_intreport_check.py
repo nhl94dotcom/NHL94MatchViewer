@@ -293,8 +293,160 @@ def pages_compare(da, db):
               (f"  box x {xs.min()}-{xs.max()} y {ys.min()}-{ys.max()}" if d.any() else ""))
 
 
+SNES_DISASM = Path.home() / "NHL94_disasm" / "NHL94SNES"
+SASM = HERE / "romhacks" / "intreport94s.asm"
+
+
+def snes_build(out_rom, org=0xA08000, ram=0xFF80):
+    """The SNES disassembly copied, the report's bank file at ORG (after the 1 MB: asar's build pads to 2 MB), its RAM
+    at $7E:RAM, Intermission's jsl Intermission_ticker -> jsl IR_Start and Intermission_tick's first test -> jml
+    IR_Tick / nop. Returns the routine's bytes (ORG to the end of what was written)."""
+    b = WORK / "intreport" / "s94"
+    if b.exists():
+        shutil.rmtree(b)
+    b.mkdir(parents=True)
+    arch = subprocess.run(["git", "archive", "HEAD"], cwd=SNES_DISASM, capture_output=True, check=True).stdout
+    subprocess.run(["tar", "-x", "-C", str(b)], input=arch, check=True)
+    (b / "tools" / "bin").mkdir(parents=True, exist_ok=True)
+    shutil.copy(SNES_DISASM / "tools" / "bin" / "asar.exe", b / "tools" / "bin" / "asar.exe")
+    shutil.copy(SNES_DISASM / "nhl94retail.sfc", b / "nhl94retail.sfc")
+    s = SASM.read_text(encoding="utf-8")
+    assert s.count("IR_RAM		=	$FF80") == 1
+    (b / "src" / "routines" / "intreport94s.asm").write_text(s.replace("IR_RAM		=	$FF80", f"IR_RAM		=	${ram:04X}"),
+                                                             encoding="utf-8")
+
+    def rep(p, x, y):
+        p = b / p
+        t = p.read_text(encoding="utf-8")
+        assert t.count(x) == 1, (p, x)
+        p.write_text(t.replace(x, y), encoding="utf-8")
+    rep("src/routines/scoreboard/ticker/Intermission.asm", "\tjsl.l Intermission_ticker\t\t; start the score ticker",
+        "\tjsl.l IR_Start\t\t\t\t\t; Match Viewer: the intermission report, then the ticker")
+    rep("src/routines/scoreboard/ticker/Intermission_tick.asm",
+        "\tlda.w demoflag\t\t\t\t\t; demo mode (intermission)?\n\tbeq IntermissionTick_done\t\t; no: leave\n",
+        "\tjml.l IR_Tick\t\t\t\t\t; Match Viewer: the report's pages (does the demoflag test)\n\tnop\n"
+        "Intermission_tick_resume:\n")
+    rep("src/nhl94snes.asm", 'incsrc "banks/b9F_flow_hud.asm"',
+        'incsrc "banks/b9F_flow_hud.asm"\nincsrc "banks/bA0_intreport.asm"')
+    (b / "src" / "banks" / "bA0_intreport.asm").write_text(
+        f'; Match Viewer\'s intermission report (after the retail 1 MB)\n\norg ${org:06X}\n'
+        'incsrc "../routines/intreport94s.asm"\n', encoding="utf-8")
+    subprocess.run(["node", "tools/build.js", "retail"], cwd=b)          # its verify step fails: the ROM differs
+    rom = (b / "output" / "retail" / "nhl94snes.sfc").read_bytes()
+    shutil.copy(b / "output" / "retail" / "nhl94snes.sfc", out_rom)
+    at = ((org >> 16) & 0x7F) * 0x8000 + (org & 0x7FFF)
+    end = max(i for i in range(at, len(rom)) if rom[i] not in (0x00, 0xFF)) + 1
+    return rom[at:end]
+
+
+def snes_reloc(out):
+    """The routine built three ways (code at $A0:8000 or $A1:9000, RAM at $FF80 or $FE00): the bytes that move with
+    the code address (16-bit offsets in the bank, 24-bit long addresses) and with the RAM base, by difference."""
+    out.mkdir(parents=True, exist_ok=True)
+    base = snes_build(out / "nhl94snes_intreport.sfc")
+    code = snes_build(out / "_code.sfc", org=0xA19000)
+    ram = snes_build(out / "_ram.sfc", ram=0xFE00)
+    assert len(base) == len(code) == len(ram)
+    (out / "intreport_routine_A08000.bin").write_bytes(base)
+    rc = [i for i in range(len(base)) if base[i] != code[i]]
+    rr = [i for i in range(len(base)) if base[i] != ram[i]]
+    lines = [f"routine {len(base)} bytes, assembled at $A0:8000 with RAM at $7E:FF80 (IR_RAM)",
+             "code relocations (offset in the routine: the field's bytes there, little-endian):"]
+    for i in rc:
+        lines.append(f"  +${i:04X}: {base[i]:02X} -> {code[i]:02X}")
+    lines.append("RAM relocations (16-bit addresses in bank $7E, IR_RAM + n):")
+    for i in rr:
+        lines.append(f"  +${i:04X}: {base[i]:02X} -> {ram[i]:02X}")
+    (out / "relocations.txt").write_text("\n".join(lines) + "\n")
+    print("\n".join(lines[:2]), len(rc), "code bytes,", len(rr), "RAM bytes", flush=True)
+
+
+def snes_stats(e, t):
+    """SNES team t (0 home, 1 away): the stats the report reads, keys as stats()'s (home / away word pairs)."""
+    o = 2 * t
+    w = lambda a: e.w(a + o)
+    return dict(shots=sum(w(0x176A + 4 * p) for p in range(4)), ppg=w(0x1742), ppopp=w(0x1746), zone=w(0x1752),
+                score=w(0x178E), fo=w(0x1792), chk=w(0x17B6), passt=w(0x17BE), passc=w(0x17BA),
+                perg=[w(0x177E + 4 * p) for p in range(4)], shg=w(0x1762), brk=w(0x17C2), brkg=w(0x17C6),
+                otg=w(0x17DA), goals=[e.b(0x18EE + 26 * t + i) for i in range(26)],
+                pshots=[e.b(0x1956 + 26 * t + i) for i in range(26)])
+
+
+def snes_goalies(e, rom, t):
+    """GetGoalieCount: the team record (tmdata $1CDC, bank $9C), GoalieOdds at +10, its word's nibbles (xba)."""
+    lo = lambda a: ((a >> 16) & 0x7F) * 0x8000 + (a & 0x7FFF)
+    rec = 0x9C0000 | e.w(0x1CDC + 2 * t)
+    off = int.from_bytes(rom[lo(rec) + 10:lo(rec) + 12], "little")
+    w = int.from_bytes(rom[lo(rec + off):lo(rec + off) + 2], "little")
+    w = ((w & 0xFF) << 8) | (w >> 8)
+    n = 0
+    while True:
+        n += 1
+        w = (w << 4) & 0xFFFF
+        if not w:
+            return n
+
+
+def splay(rom, out, games=1, play_frames=6000):
+    """SNES: from Game Setup (penalties on) into play; each period played PLAY_FRAMES frames, then its clock set to
+    2 s; at each period end the stats, the lines want() expects, the screen every 20 frames for 900 (the report's
+    pages are $150 frames each), then START (Resume) and on, to the Final."""
+    from snes_rink_import_check import Snes
+    out.mkdir(parents=True, exist_ok=True)
+    data = Path(rom).read_bytes()
+    res = open(out / "results.jsonl", "a")
+    for n in range(games):
+        s = Snes(rom)
+        e = s.e
+        s.to_setup()
+        e.setw(0x34C4, 2)
+        e.run(30)
+        if not s.into_play():
+            print("never reached play", flush=True)
+            continue
+        e.run(300 * n)                            # games differ by when the run starts
+        top = 0
+        for _ in range(6):
+            e.run(play_frames)
+            e.setw(0x1632, 2)
+            f = 0
+            while e.w(0x1630) <= top and f < 6000:
+                e.run(1)
+                f += 1
+            top = gsp = e.w(0x1630)
+            T = [snes_stats(e, 0), snes_stats(e, 1)]
+            gl = [snes_goalies(e, data, 0), snes_goalies(e, data, 1)]
+            lines = want(T, gsp, gl)
+            tag = f"g{n:02d}_p{gsp}"
+            shots = []
+            for k in range(45):
+                e.run(20)
+                p = out / f"{tag}_{k:02d}.png"
+                e.screenshot(p)
+                shots.append(p)
+            for k, b in ((8, 1), (25, 2)):        # page 1 and page 2
+                box(shots[k], out / f"{tag}_box{b}.png")
+            res.write(json.dumps(dict(game=n, gsp=gsp, home=T[0], away=T[1], goalies=gl, want=lines)) + "\n")
+            res.flush()
+            print(tag, "score", T[0]["score"], T[1]["score"], "shots", T[0]["shots"], T[1]["shots"], "->", lines,
+                  "IR_PAGE", e.w(0xFF80), flush=True)
+            if gsp >= 4:
+                break
+            for _ in range(10):                   # Resume: START until play goes on
+                s.press("START", 120)
+                if not e.w(0x1A10):
+                    break
+            lowload.breathe()
+
+
 def main():
     a = sys.argv[1:]
+    if a[0] == "sreloc":
+        snes_reloc(Path(a[1]))
+        return
+    if a[0] == "splay":
+        splay(a[1], Path(a[2]), int(a[3]) if len(a) > 3 else 1)
+        return
     if a[0] == "control":
         control(a[1], a[2])
         return
