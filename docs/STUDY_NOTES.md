@@ -10240,3 +10240,26 @@ Between periods the ROM itself writes a few lines about the game, from what it a
   palette line) cover the bench all the time: 6,470 sprite pieces in 9,745 home-bench samples, 92% of their pixels
   over bench pixels, so behind high-priority cells they'd mostly vanish. (gen_crowd_off_check's crowd_count, 118,
   stops short of that set: crowdvrcset to spritechars is 168 tiles, and its sprites use tiles up to 650.)
+  Correction, the same day: tiles 601-650 are not the crowd's but the arena animations' (arenaanimchars; CrowdSprites
+  has 118 tiles): animations 6 and 7, one sprite set (NHLPALogoMap+$32DA = $ED1B0, 50 tiles; 6 loops at faceoffs
+  dropped left of centre (RandomFaceoffAnim: fox <= -$40, foy <= $C0) until the drop, 7 plays three times when a
+  player falls into the left boards by the benches (FallDown)), pieces in line 2 at the home bench (x 32-49, y
+  375-456) and line 3 at the visitors' (y 239-304). AddArenaAnimSprite draws them in live play only: never in a
+  replay or the reverse angle.
+- **Leaving out NHL 94's title lettering** (NOSE4Web, 2026-11-29). The lettering "NHL HOCKEY 94" is TitleImg alone
+  ($5394E: 151 tiles, a 30 x 6 map at column 1, row 14, priority plane B cells, palette line 3 from its own
+  palette); the slide-in is plane B's line scroll (above). In retail the block is $FF1C8-$FF1F3 (jsr printz with
+  CC_Font2Pri,1,$E; movea.l #TitleImg; ...; jsr dobitmap with d5 = 8): a `bra.w` there to $FF1F4 (60 00 00 2A at
+  $FF1C8) leaves it out. Played against its control with gen_title_screen_check (and compare): the title from frame
+  907 to 3428 in both, Game Setup, the demo and a reset at the same frames; registers, line scroll, the shield, the
+  NHLPA logo and the credits' font (now from tile 605, dobitmap's d4 no longer advanced) pass; only the lettering
+  and palette row 3 change (row 3 keeps the shield picture's palette, loaded earlier with d5 = 8 too; nothing
+  on the title draws in row 3 then). A replacement through the same block: any tile count up to $4FF - 94 - 604
+  (581) keeps the font below plane B ($A000); its map must stay in rows 0-21 to slide (line scroll stops after line
+  177) and within 32 columns; its palette goes into row 3, which nothing else on the title uses.
+- **The bench's top face after the copy** (glhl_benches_restored.bin): drawn from the ROMs, both benches' top players
+  lie wholly inside the copied rows (30-41, 47-58) on both rinks, in the team lines, as retail; the rows above
+  (26-29, 42-46: the league's grey bar) are GLHL_1_1's own and hold no face. GLHL_1_1 itself shows the top faces in
+  rink colours. The arena animation set differs from retail by 21 pixels (index 13 -> 2), the same in both league
+  ROMs; its pieces are drawn in team lines and never in the reverse angle, so they can't be the reverse-angle face.
+
