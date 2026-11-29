@@ -10294,3 +10294,42 @@ Between periods the ROM itself writes a few lines about the game, from what it a
   the camera shows rows 0-84 but one sample at the switch into the reverse angle (screen byte 100, the plane not yet
   redrawn).
 
+
+## The overnight runs of 2026-11-28 (written up 2026-11-29)
+
+- **SNES one-timers on the SA-1 build against retail** (`ot_xg_check_snes.py 2 4`, 480 minutes each: 412 set-ups x 2
+  timings x 4 moments x 9 aims, 4 tries a strike; retail at the model's step 2, nhl94_SA1_Original at step 1; runs
+  ot_retail_long, ot_sa1_long). Asked by the FIN-RUS set of 2026-11-28, whose five 24-35 ft Finnish goals (0.38 xG)
+  past a moving computer goalie looked like the SA-1 build letting long shots in. It doesn't: on the 24,120 strikes
+  both runs played (96,480 tries each), goals / tries, then the model's rate:
+
+  | Distance, goalie | Retail game | Retail model | SA-1 game | SA-1 model | SA-1 game / model |
+  |---|---|---|---|---|---|
+  | under 24 ft | 26.1% | 28.2% | 23.8% | 25.2% | 0.95 |
+  | 24-40 ft | 6.2% | 7.5% | 4.9% | 6.5% | 0.75 |
+  | 24-40 ft, goalie moving | 6.0% | 8.0% | 4.4% | 6.3% | 0.70 |
+  | over 40 ft | 1.6% | 1.8% | 0.8% | 1.4% | 0.56 |
+  | all | 6.6% | 7.5% | 5.5% | 6.6% | 0.83 |
+
+  (moving: the goalie's speed over 0.5 units a frame at the strike, on the SA-1 run.) The SA-1 game lets in fewer
+  long one-timers than retail, the same way chunk 2 (2026-11-10) found it harder to score on at 60; the model already
+  rates SA-1 strikes lower but not by enough past 24 ft (it is high by a quarter at 24-40 ft, by nearly half past 40).
+  These are one-timers from set-ups, not wrist shots (two of the five Finnish goals were wrist shots), but nothing
+  here says the SA-1 goalie is weaker on long shots: the five goals stay luck, and if anything SA-1 xG on long
+  one-timers is a little generous. Not changed: the recorded SA-1 games are too few (10) to refit on, and the error
+  runs only in the shooter's favour.
+- **Bot sweep around version 68** (`bot_sweep.py runs/sweep68 40 8`, NHL94_SWEEP_VERSION=68, checks out of the score):
+  40 settings x 8 games against the computer, the best 3 then 16 more games. Version 68's own setting (C timing 17,
+  receiver out 100, offer 0.1, goalie drawn 0, CB 0.3, shoot 0.4) scored 4.20; the best confirmed setting, **C timing
+  23 and receiver out 120** with the rest unchanged, scored 1.91 on the same 8 seeds and 2.43 over 24 games (24 wins,
+  2.8-0.4 a game). It shoots less (21.4 a game against 25.8) and spends less time in the attacking zone (379 s
+  against 415), both nearer the experts' 13.7 and 337. The two other confirmed settings: (23, 120, 0.1, 0, 0.4, 0.2)
+  2.72 and (17, 85, 0.15, 0, 0.3, 0.3) 2.96. Two 8-game settings scored lower (2.29, 2.41) but weren't confirmed. What
+  no setting reaches: shots (about 21 against 13.7), pass completion (about 50% against 65%) and penalty minutes
+  (4-5 against 2.4); the sweep's six knobs don't move them, so the next gain is in the bot's play, not its numbers.
+  Not adopted yet as version 69 (the user's call). Table: runs/sweep68/report.md.
+- **Visitors' penalty shots, NHL 94 goal sounds** (`gen_goal_sounds_check.py ps`, 40 trials, the build against its
+  control with the siren put back, odd trials a visitors' penalty shot): 24 penalty-shot goals, all as intended. 18
+  home goals (9 for home team 0, horn and cheer against the control's siren and cheer; 9 for team 3, the siren in
+  both) and 6 visitors' goals (3 each for teams 0 and 3: the visitors' cheer and the crowd's boo against the
+  control's siren and boo). 15 trials gave no award and one no attempt.
