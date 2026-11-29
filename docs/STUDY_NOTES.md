@@ -10093,3 +10093,12 @@ Between periods the ROM itself writes a few lines about the game, from what it a
   always light grey, away 12 the team's colour).
 - Constant in all 28 teams' home and away palettes: 0 $EE8, 1 $222, 2 $000, 6 $88C, 7 $66A, 14 $48C, 15 $A84 ($0BGR).
   The skaters' sprites on lines 2 / 3 use every index, but repainting bench tile pixels doesn't touch them.
+- **SNES** (retail): the benches are BG2 cells on colour rows 2 (home, rows 47-58) and 3 (visitors, rows 30-41),
+  columns 4-5, 23 tiles used nowhere else; the rows are the team palettes (HOME_PALETTES / AWAY_PALETTES). The floor
+  is index 2 (the whole ground around the seated players), $0000 in every team on the builds with retail's layout;
+  sticks and the bottom door block 14; jerseys 11-13. Constant there: 0, 2, 7, 14, 15 (2026 builds also 1).
+- **NHL '95** (retail): bench cells columns 1-2, rows 30-41 (visitors, line 3) and 45-56 (home, line 2), 9 tiles
+  used nowhere else. The floor is index 1: $222 in 26 teams, $000 in the All-Stars East / West. Constant in all 28
+  teams, home and away: 5, 6, 7, 8, 14, 15.
+- League Genesis ROMs: several give index 2 another value for one or two teams' home palette (2on2 $200, IDL5 $222,
+  NHL2008 / capitalism2 / juiced $400, Franchise 2002 $422), the only way the NHL 94 floor itself differs.
