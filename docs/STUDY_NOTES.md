@@ -10204,3 +10204,11 @@ Between periods the ROM itself writes a few lines about the game, from what it a
   0-9: 0-2, 3-2, 9-2, 1-4, 5-6, 7-8) at play and in the replay's reverse angle against GLHL_1_1: outside the
   benches 0 pixels differ, the bench pixels are retail's, colour memory identical. GLHL_1_1 shows the benches in
   the rink's yellow and black; the build shows each team's colours, the home team on the same side as in retail.
+- **A see-through bench floor, and the other layer** (NOSE4Web's question). In play (retail, read from the core's
+  VDP registers): the rink is plane B ($C000), plane A ($E000) holds the score box, clock and pop-up boxes, the window
+  is off, the backdrop is line 0 colour 0 = $EE8. The ice itself is see-through: 131,623 of the play rink's 261,120
+  pixels in rows 0-84 (132,936 on the reverse) are colour 0, so they show the backdrop. A see-through floor pixel
+  would show the ice colour, and the backdrop can't be given another colour without recolouring the ice. Plane A
+  never scrolls in play (scroll 0, 0 over 3,000 frames, while plane B's moves 10-1013 down and 901+ across), so art
+  put there stays put on screen as the rink moves. The only layer that follows the rink besides plane B is the
+  sprites (as showcrowd does), which needs code.
