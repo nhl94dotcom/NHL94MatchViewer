@@ -10174,3 +10174,10 @@ Between periods the ROM itself writes a few lines about the game, from what it a
   again whenever those frames are up: the first NHL 94 fan builds hid nothing in 14-18. The rebuilt builds (outdoor
   ABA3F2A1, block A8FDCE2E, three E8363A4B) hide entries in 14-18 and 19-25 too, and no shown loud-frame piece
   overlaps a hidden one. NHL '95 has no loud frames: CrowdFrameTbl's fixed cycle of frames 1-12 every $10 frames.
+- **The shared-colour version** (nhl94_bench_shared.bin 34CDD587; NOSE4Web's editor now keeps a bench cell on its
+  team line when everything painted is a colour every team shares): the map is retail's; only rink tiles 263, 269
+  and 271 change (19 bytes), used only by those 16 cells. Played on the same four pairs against its control, video
+  memory read at the faceoff, after a forced goal, in period 2 and after the instant replay: exactly the 154 strip
+  pixels change, index 2 -> 7 on both lines, nothing else; plane B as the map in every check; colour 7 is $66A on
+  both lines in every pair (one after-replay read caught the screen fade, the control's colours identical). The
+  seated players keep their team colours. On screen $66A is the skin's shadow colour: a pinkish brown strip.
