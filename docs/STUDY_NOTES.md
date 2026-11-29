@@ -10332,7 +10332,8 @@ Between periods the ROM itself writes a few lines about the game, from what it a
   2.72 and (17, 85, 0.15, 0, 0.3, 0.3) 2.96. Two 8-game settings scored lower (2.29, 2.41) but weren't confirmed. What
   no setting reaches: shots (about 21 against 13.7), pass completion (about 50% against 65%) and penalty minutes
   (4-5 against 2.4); the sweep's six knobs don't move them, so the next gain is in the bot's play, not its numbers.
-  Not adopted yet as version 69 (the user's call). Table: runs/sweep68/report.md.
+  Adopted 2026-11-29 as **version 72** (bot.SWEEP68; 69-71 were already 68's experiments), `bot_run.py`'s and
+  `bot_live.py`'s default; one smoke game played (3-0, 16 shots). Table: runs/sweep68/report.md.
 - **Visitors' penalty shots, NHL 94 goal sounds** (`gen_goal_sounds_check.py ps`, 40 trials, the build against its
   control with the siren put back, odd trials a visitors' penalty shot): 24 penalty-shot goals, all as intended. 18
   home goals (9 for home team 0, horn and cheer against the control's siren and cheer; 9 for team 3, the siren in

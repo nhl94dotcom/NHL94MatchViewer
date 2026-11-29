@@ -55,7 +55,7 @@ whenever a teammate is open across the slot (a safer open_mate) and with fewer C
 47 with 32's slot pass back and open_mate on people's one-timer spots and coverage (PEOPLE48). 49 is 48 without 32's
 slot pass (48: 9.1 one-timer tries a game, 1.2 goals; experts 5.0 / 1.8): the one-timer only from people_carry's offer.
 50 is 49 offering it less often and only with the goalie drawn toward the passer's side (PEOPLE50).
-51 is 50 with the overnight sweep's best settings (bot_sweep.py, sweep1, 2026-11-12: SWEEP1); the default.
+51 is 50 with the overnight sweep's best settings (bot_sweep.py, sweep1, 2026-11-12: SWEEP1).
 52 is 51 ramming the carrier on some approaches (no gap, no C: people's plain-contact knockdowns) and hitting off
 the puck from farther and more often (DEF52; check_profile.py): fewer checks (16.5 a game against 51's 20.4).
 53 is 51 with people's pokes: one B press per approach at a slow carrier coming at it (DEF53; knockdown_approach.py).
@@ -72,6 +72,8 @@ with a big one.
 cross-crease (PLAYS60).
 61 is 60 with the cross-crease run as people skate it: set up wide near the dot, then across at a steady distance
 out (CROSS61; the trace of 60's: it drove at the net, crossed slowly and lost the puck in the crease, 24 of 26).
+72 is 68 with the second sweep's best settings (bot_sweep.py, sweep68, 2026-11-28: SWEEP68, the one-timer's C later and
+its receiver farther out); the default since 2026-11-29 (69-71 were 68's experiments, not adopted).
 62 is 61 after the user's games against it (2026-11-12): the goalie passes out at once to an open teammate, no
 retreat out of the attacking zone, and strong shooters cutting across the slot slap at the far post (PLAY62).
 Without the puck: at a faceoff mash B with the d-pad toward his own net; otherwise skate at the carrier from his
@@ -268,6 +270,9 @@ def dir_to(dx, dy):
 # a CB check on 0.3 of the bursts, a shot from 0.4 of the holds in the attacking zone. An env override of any of these
 # (bot_sweep.env_for's names) is kept.
 SWEEP1 = {"arrive": 17, "out": 100, "offer": 0.1, "drawn": 0, "cb": 0.3, "shoot": 0.4}
+# sweep68 (2026-11-28, bot_sweep.py with NHL94_SWEEP_VERSION=68, checks out of the score): the best confirmed setting,
+# the one-timer's C 23 frames before the pass arrives and the receiver up to 120 out; version 72 plays it.
+SWEEP68 = dict(SWEEP1, arrive=23, out=120)
 
 
 # version 52 (check_profile.py, 2026-11-12: coaches rated 80%+ knock down 17.3 a game with the skater they control,
@@ -462,46 +467,48 @@ if __import__("os").environ.get("NHL94_PLAY62"):
     PLAY62.update(__import__("json").loads(__import__("os").environ["NHL94_PLAY62"]))
 
 
-def use_sweep1():
+def use_sweep1(sw=None):
+    """A sweep's settings over the module's (env overrides still win): sweep1's (51-71), sweep68's (72)."""
     global ARRIVE
+    sw = sw or SWEEP1
     env = __import__("os").environ
     if not env.get("NHL94_ARRIVE"):
-        ARRIVE = SWEEP1["arrive"]
+        ARRIVE = sw["arrive"]
     if not env.get("NHL94_PEOPLE48"):
-        PEOPLE48["out"] = (PEOPLE48["out"][0], SWEEP1["out"])
+        PEOPLE48["out"] = (PEOPLE48["out"][0], sw["out"])
     if not env.get("NHL94_PEOPLE50"):
-        PEOPLE50.update(offer=SWEEP1["offer"], drawn=SWEEP1["drawn"])
+        PEOPLE50.update(offer=sw["offer"], drawn=sw["drawn"])
     if not env.get("NHL94_DEF47"):
-        DEF47["cb"] = SWEEP1["cb"]
+        DEF47["cb"] = sw["cb"]
     if not env.get("NHL94_PEOPLE41"):
-        PEOPLE41["shoot"] = SWEEP1["shoot"]
+        PEOPLE41["shoot"] = sw["shoot"]
 
 
 class Bot:
     def __init__(self, team=0, version=32):
-        self.rng = __import__("random").Random(7919 * team + (51 if version in (52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71) else version))   # version 40's draws
+        self.rng = __import__("random").Random(7919 * team + (51 if version in (52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72) else version))   # version 40's draws
         self.v52 = version == 52
-        self.v53 = version in (53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71)
-        self.v54 = version in (54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71)
-        self.v55 = version in (55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71)
-        self.v56 = version in (56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71)
-        self.v57 = version in (57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71)
-        self.v58 = version in (58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71)
-        self.v59 = version in (59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71)
-        self.v60 = version in (60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71)
-        self.v61 = version in (61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71)
-        self.v62 = version in (62, 63, 64, 65, 66, 67, 68, 69, 70, 71)
-        self.v63 = version in (63, 64, 65, 66, 67, 68, 69, 70, 71)
+        self.v53 = version in (53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72)
+        self.v54 = version in (54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72)
+        self.v55 = version in (55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72)
+        self.v56 = version in (56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72)
+        self.v57 = version in (57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72)
+        self.v58 = version in (58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72)
+        self.v59 = version in (59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72)
+        self.v60 = version in (60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72)
+        self.v61 = version in (61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72)
+        self.v62 = version in (62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72)
+        self.v63 = version in (63, 64, 65, 66, 67, 68, 69, 70, 71, 72)
         self.v64 = version == 64
         self.v65 = version == 65
         self.v66 = version == 66
-        self.v67 = version in (67, 68, 69, 70, 71)
-        self.v68 = version in (68, 69, 70, 71)
+        self.v67 = version in (67, 68, 69, 70, 71, 72)
+        self.v68 = version in (68, 69, 70, 71, 72)
         self.v69 = version == 69
         self.v71 = version == 71            # 71: 68 taking the puck to the low wing (LOW71) before the one-timer pass
         self.v70 = version == 70            # 70: 68 with the one-timer pass only when it goes WIDE70 across
-        if version in (51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71):                     # 51: 50 with sweep1's settings (env overrides still win); 52: DEF52
-            use_sweep1()
+        if version in (51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72):                     # 51: 50 with sweep1's settings (env overrides still win); 52: DEF52
+            use_sweep1(SWEEP68 if version == 72 else SWEEP1)     # 72: 68 with sweep68's best
             version = 50
         self.version = version                      # 1: the deke, slapshot and close-in shot only (bot1);
         self.struck = -999
