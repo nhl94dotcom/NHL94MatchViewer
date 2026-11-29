@@ -10181,3 +10181,18 @@ Between periods the ROM itself writes a few lines about the game, from what it a
   pixels change, index 2 -> 7 on both lines, nothing else; plane B as the map in every check; colour 7 is $66A on
   both lines in every pair (one after-replay read caught the screen fade, the control's colours identical). The
   seated players keep their team colours. On screen $66A is the skin's shadow colour: a pinkish brown strip.
+- **A flipped reverse rink** (nhl94_reverse_flipped.bin 78B7B401: retail with the play rink flipped left to right and
+  imported as the reverse angle's rink; the editor reads a bench square in the other team's line when it matches it
+  exactly). Against retail, drawn from the ROMs: the play rink is unchanged; the reverse rink differs in 12,095
+  pixels, all on rink lines 0 and 1 (flipped markings and text); its 76 team-line cells sit where retail's do and
+  match them pixel for pixel, line included. Played on four pairs (MTL-LA, CGY-SJ, TB-QUE, HFD-BUF) into the instant
+  replay's reverse angle: plane B as the reverse map, the team-line cells' 4,864 pixels identical to retail's in
+  colour, lines 2-3 of the colour memory as in play. Both benches show the right team, as in the play view.
+- **Is a team colour free for a grey floor?** No. A census of lines 2-3 every 4th frame from power-on to the game's
+  end screens (three pairs: the sprites on screen and the cells of planes A, B and the window) finds every index 1-15
+  drawn by the skater sprites in play on both lines. The least drawn, on both lines and in every pair, is index 6
+  ($88C in every team's palette): with it set to magenta for all teams (a scratch copy, four pairs played) it is the
+  highlight of every skater's and seated player's face, and it is in some team art (the outline of Montreal's
+  centre-ice logo). 10-100 pixels a frame in play. Next least: 1 ($222) and 5. Setting 6 to grey turns every face
+  grey. Scripts in the session's scratch (rev_check, census, shots); results in
+  `%USERPROFILE%\NHL94_scoring_map\reverse_flipped` and `palette_census`.
