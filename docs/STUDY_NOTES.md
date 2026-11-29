@@ -10224,3 +10224,19 @@ Between periods the ROM itself writes a few lines about the game, from what it a
   (23 samples): the game drops sprites now, away from the benches. The list's total reaches 63: with four more it
   passes 64 in 26 samples of 60,000, all in two whistle stops with the camera parked by both benches (61-63
   sprites), so the floor sprites must go last in the list and be left out when there's no room.
+- **The priority-bit floor: free VRAM and side effects** (NOSE4Web's plan: bench cells high priority, low-priority
+  floor sprites behind them; retail). Tiles: a pattern written into candidate ranges through the core's state, then
+  each case run from the same moment (play with faceoffs and a goal; a penalty's side-on view, also paused there;
+  both replay angles; all 14 pause items opened, paged and left; the period end; the census's own sequence).
+  $5F8-$5FF (NOSE4Web's guess) is rewritten in play (160 of 256 bytes) and on screen ($5F8-$5FC). $7C0-$7C7 ($F800)
+  and $7E1-$7E8 survive everything but the pause menu's stats screens (items 3-10, 12, 13: H40, never put back).
+  **$680-$687 ($D000-$D0FF) survives every case** but the period end, where all of VRAM is cleared and StartPer
+  runs setupice again (setupice: StartGame and StartPer only; the reverse angle and the stats screens' return go
+  through ReloadRinkGraphics, which doesn't touch $D000). Plane A: every non-blank cell (score box, clock, pop-ups)
+  is high priority in all five runs, so high-priority bench cells never cover it. Sprites over the bench boxes (x
+  32-47, y 240-335 / 376-471; four games of 30,000 frames plus the census phases): game sprites (from spritechars)
+  134 hidden pixels in play and 126 in replays, all 8x8 / 8x16 pieces; but the crowd's sprites (CrowdSprites,
+  tiles crowdvrcset $1E3 to spritechars $28B; the bench's animated players among them, tiles 601-650, in the team's
+  palette line) cover the bench all the time: 6,470 sprite pieces in 9,745 home-bench samples, 92% of their pixels
+  over bench pixels, so behind high-priority cells they'd mostly vanish. (gen_crowd_off_check's crowd_count, 118,
+  stops short of that set: the game draws 168 tiles' worth.)
