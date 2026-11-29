@@ -10102,3 +10102,10 @@ Between periods the ROM itself writes a few lines about the game, from what it a
   teams, home and away: 5, 6, 7, 8, 14, 15.
 - League Genesis ROMs: several give index 2 another value for one or two teams' home palette (2on2 $200, IDL5 $222,
   NHL2008 / capitalism2 / juiced $400, Franchise 2002 $422), the only way the NHL 94 floor itself differs.
+- **NOSE4Web's bench edge build** (nhl94_bench_edge.bin 964C5FA2: column 4 x 0-1 on the rink, column 43 x 6-7 on the
+  reverse rink, colours 8 / 9 / 11 / 12 -> 1). Four pairs picked through Game Setup (MTL-LA, CGY-SJ, TB-QUE,
+  HFD-BUF), the whole rink as (line, index) per pixel from video memory and the ROM's maps, against retail: in play
+  and in the instant replay's reverse angle exactly 294 pixels differ, all at those columns, all 8 / 9 / 11 / 12 ->
+  1 ($222 on both benches, 147 each); the planes match the maps. But a close look shows those 2 columns are the
+  seated players' own jersey backs, not a strip behind them: each player loses 2 pixels of jersey to a dark-grey bar
+  (plain on light jerseys). My earlier wording ("a strip along the players' backs") undersold that.
