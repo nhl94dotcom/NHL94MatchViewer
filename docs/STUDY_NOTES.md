@@ -10339,3 +10339,14 @@ Between periods the ROM itself writes a few lines about the game, from what it a
   home goals (9 for home team 0, horn and cheer against the control's siren and cheer; 9 for team 3, the siren in
   both) and 6 visitors' goals (3 each for teams 0 and 3: the visitors' cheer and the crowd's boo against the
   control's siren and boo). 15 trials gave no award and one no attempt.
+- **The floor's tiles on EVO v0.4.0** (NHL 94 [h] EVO v0.4.0 - 2026 10 28.bin, 7C011438, 4 MB; NOSE4Web's question:
+  does EVO write $680-$693, $D000-$D27F?). It doesn't. At the start of play the range is all zero on EVO (retail
+  holds unused data there). A pattern planted in all 640 bytes 600 frames into play, then each case run from that
+  state (every 2nd frame compared; the same script on retail beside it): play with faceoffs and a goal, a penalty's
+  side-on view, both replay angles, all 14 pause items opened, paged and left, the period end: on both ROMs only
+  the period end changes it (cleared). Planted again at period 2's start, it survives 4,000 frames. Through EVO's
+  period end into period 2 the range stays zero, so nothing of EVO's lands there. No plane, window, sprite or
+  scroll table overlaps it in any sample (EVO's are at retail's addresses). The three VDP commands aimed into the
+  range in the ROM are retail's own, at the same addresses. But EVO plays in H40 (320 pixels, its 0.2.1 notes:
+  the viewport widened from 256) where the floor code clips sprites at screen x 256 and was written for H32's
+  camera: on EVO the floor itself is untested.
