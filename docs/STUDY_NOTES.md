@@ -10212,3 +10212,15 @@ Between periods the ROM itself writes a few lines about the game, from what it a
   never scrolls in play (scroll 0, 0 over 3,000 frames, while plane B's moves 10-1013 down and 901+ across), so art
   put there stays put on screen as the rink moves. The only layer that follows the rink besides plane B is the
   sprites (as showcrowd does), which needs code.
+- **Sprites for a grey bench floor, measured first** (NOSE4Web; nothing built). The game runs H32: 64 sprites, 16
+  and 256 pixels a line. Each bench's floor strip is 7 x 58 pixels (play rink x 41-47, y 266-323 and 402-459), so
+  two 8 x 32 sprites a bench; the benches are 78 lines apart, so a floor adds at most one sprite to any line. Four
+  computer games (MTL-LA, CGY-SJ, TB-QUE, HFD-BUF; 30,000 frames each, every 2nd frame): the sprite table per
+  scanline, each floor box placed on screen from plane B's scroll (the 256s from the camera at $BD18: top = 256 -
+  camera; screen x = map x + plane B's horizontal scroll), checked against screenshots (exact on still frames, a
+  frame behind when the camera moves). With the clock running (31,920 samples): the home floor on screen 24.6% of
+  the time, the visitors' 5.1% (both 4.7%); the most sprites already on a floor line 12 (home) and 9 (visitors), 168
+  pixels at most: never at 16, so one more never drops anything there. Elsewhere on screen lines already reach 19
+  (23 samples): the game drops sprites now, away from the benches. The list's total reaches 63: with four more it
+  passes 64 in 26 samples of 60,000, all in two whistle stops with the camera parked by both benches (61-63
+  sprites), so the floor sprites must go last in the list and be left out when there's no room.
