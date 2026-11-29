@@ -10292,7 +10292,12 @@ Between periods the ROM itself writes a few lines about the game, from what it a
   reverse angle), none on a drawn pixel or outside, gaps only in 63-sprite faceoff close-ups. The reverse map's rows
   85-112 show only as the replay icon (rows 85-88, columns 32-39, ShowReplayIcon onto plane A in a reverse replay);
   the camera shows rows 0-84 but one sample at the switch into the reverse angle (screen byte 100, the plane not yet
-  redrawn).
+  redrawn). Then (two more games, two forced penalties each, then replays after the camera sat by the boxes): the
+  side-on view (sflags bit 7, 198-1,383 frames a penalty) draws no floor sprites; the floor tiles and the boxes'
+  tiles are the ROM's before, during and after it; floor sprites over a plane that isn't the rink came only on black
+  frames (the cut to or from the side-on view, the replay's switches). The boxes', benches' and ad's tiles differed
+  from the reverse rink's on one frame only, the switch into the reverse angle (sflags4 bit 4 set before the reverse
+  tiles are loaded; the screen black); the floor was missing on that frame too.
 
 
 ## The overnight runs of 2026-11-28 (written up 2026-11-29)
