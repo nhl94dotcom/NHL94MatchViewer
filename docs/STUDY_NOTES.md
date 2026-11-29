@@ -10257,6 +10257,22 @@ Between periods the ROM itself writes a few lines about the game, from what it a
   on the title draws in row 3 then). A replacement through the same block: any tile count up to $4FF - 94 - 604
   (581) keeps the font below plane B ($A000); its map must stay in rows 0-21 to slide (line scroll stops after line
   177) and within 32 columns; its palette goes into row 3, which nothing else on the title uses.
+- **NOSE4Web's grey bench floor, played** (nhl94_grey_floor_test.bin 04763CAD: retail plus jsr $FFAC6 for Crowd_Noise
+  at $15F00 (Crowd_Noise, then up to 6 floor sprites a rink last in the list, stopping at d6 = $40, none on the
+  side-on view, the reverse list in the reverse angle) and jsr $FFB46 in setupice at $16AFA (20 floor tiles to
+  $D000, tiles $680-$693)). setvideo saves every register and uses only a5 / a6 after the call. Every 2nd frame of
+  three games (12,000 frames of play each, a goal, the pause menu, both replay angles, the period end, period 2):
+  the floor sprites put back on the rink through plane B's scroll, pixel by pixel. In play, after goals, paused,
+  in the reverse angle and in period 2 every floor pixel (over 1.6 million) lies on a see-through pixel of a bench
+  square in the expected floor, none over a drawn pixel or outside; the expected floor on screen is covered but
+  for frames whose list already holds 63 sprites (93 + 32 pixels in play and period 2; in the faceoff close-up,
+  whose big sprites fill the list, 6.7% of the floor's pixels). In the normal replay angle the floor was misplaced
+  for the 2 frames of the switch into the reverse angle and about 40 frames of leaving the replay (Hpos / Vpos
+  jump before plane B follows): the screen is black or fading in then, and screenshots show nothing there. Tiles
+  $680-$693 on retail survive every case (play, the side-on view, both replay angles, all 14 pause items) but the
+  period end, where VRAM is cleared and setupice writes them again (the build's are the ROM's from period 2 on).
+  Game frames per emulator frame in play as the control (0.972-0.974 against 0.972). Not checked: the side-on view
+  on the build.
 - **The bench's top face after the copy** (glhl_benches_restored.bin): drawn from the ROMs, both benches' top players
   lie wholly inside the copied rows (30-41, 47-58) on both rinks, in the team lines, as retail; the rows above
   (26-29, 42-46: the league's grey bar) are GLHL_1_1's own and hold no face. GLHL_1_1 itself shows the top faces in
