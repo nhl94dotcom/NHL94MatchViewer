@@ -10239,4 +10239,4 @@ Between periods the ROM itself writes a few lines about the game, from what it a
   tiles crowdvrcset $1E3 to spritechars $28B; the bench's animated players among them, tiles 601-650, in the team's
   palette line) cover the bench all the time: 6,470 sprite pieces in 9,745 home-bench samples, 92% of their pixels
   over bench pixels, so behind high-priority cells they'd mostly vanish. (gen_crowd_off_check's crowd_count, 118,
-  stops short of that set: the game draws 168 tiles' worth.)
+  stops short of that set: crowdvrcset to spritechars is 168 tiles, and its sprites use tiles up to 650.)
