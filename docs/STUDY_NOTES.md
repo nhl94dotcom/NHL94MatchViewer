@@ -10082,3 +10082,14 @@ Between periods the ROM itself writes a few lines about the game, from what it a
   checked first.
 - **The fan listing** for NOSE4Web said NHL '95's size is in "the word at +2" (it's the byte at +2, the word's high
   byte) and its grouping paragraph still gave 86 / 85: both corrected.
+
+## The bench floor's colour, NHL 94 Genesis (2026-11-28, NOSE4Web's question)
+
+- The benches are 37 rink-map tiles used nowhere else: visitors rows 30-41, home rows 44-58, columns 4-5, on the
+  team lines (3 visitors, 2 home). Retail, each index marked magenta in turn (mv_review bench_floor/mv_results):
+  the floor at the seated players' feet is index 2 with 1 and 15 at its edge and dots; the bottom door block 14;
+  the players: 3-5 pants, 6-7 skin, 8-10 and 11-13 jersey; a 2-pixel strip along the players' backs (column 4,
+  x 0-1) is 12 with 8 / 9 / 11 on its outer edge: the part that changes colour from bench to bench (home 12 is
+  always light grey, away 12 the team's colour).
+- Constant in all 28 teams' home and away palettes: 0 $EE8, 1 $222, 2 $000, 6 $88C, 7 $66A, 14 $48C, 15 $A84 ($0BGR).
+  The skaters' sprites on lines 2 / 3 use every index, but repainting bench tile pixels doesn't touch them.
