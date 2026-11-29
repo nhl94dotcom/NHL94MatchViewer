@@ -10146,3 +10146,31 @@ Between periods the ROM itself writes a few lines about the game, from what it a
   in all 249 checks; the reverse-angle screenshots identical; the others differ only by the square (64 px on one
   pause screen, backdrop $EEE before) and the one merged pixel, $EEE to $EEC, where it is in view. (The run's logo line
   fails only because no `teams` runs were made; the build's changed bytes are all in the rink data.)
+
+## NOSE4Web's bench paint, played, and the NHL 94 crowd at goals (2026-11-29; nhl94_bench_paint.bin 8399A43A)
+
+- **The build**: retail with the boot checksum call NOPed (its routine at $FFAC0 cleared), the rink's tiles and map
+  changed: the 16 cells of column 5, rows 33-40 (visitors) and 50-57 (home), on rink line 0. Control: the build with
+  retail's rink data put back (so both power on alike). Four pairs picked through Game Setup (MTL-LA, CGY-SJ, TB-QUE,
+  HFD-BUF as h11-a10, h3-a19, h21-a18, h9-a2), whole computer games (`gen_rink_import_check.py run`; 216-459 plane
+  checks a game: every 300 frames of play and every return to play, the replay and its reverse angle, intermissions,
+  one overtime; 4-4 and 1-1 games had goals) and a goal watcher (one pair: four goals forced at both nets in periods 1
+  and 2, plane B and CRAM every 6 frames for 1,500 frames after each, then the replay). Both ROMs stayed in step.
+- **The game never rewrites the palette bits**: plane B's cells always equal the ROM map's words (0 cells off the map
+  in 1,420 full-game checks and 1,120 goal-watch samples, build and control); updatescroll copies map words as they
+  are. Line 0 colour 5 is $AAA throughout play except frames 360-408 after each goal, the fade to the faceoff (the
+  control's line 0 goes through the same values).
+- **What changes on screen** (video memory, (line, index) per pixel): exactly the 1,024 pixels of those 16 cells. The
+  154 shadow pixels (index 2 in pixel rows 2-3) are light grey $AAA in every pair, as intended. But the cells also hold
+  the right half of the seated players, and every pixel was moved to its nearest line-0 colour for the editor's one
+  pairing, so 470-540 more pixels a pair change: home jersey 11 / 12 / 13 -> $AAA / $EEE / $444, visitors 11 / 12 / 13
+  -> $222 / $222 / $000, pants 3 -> $000, trim 4 / 5 / 8-10 -> $222 (visitors 8 / 9 $2AC, 10 $CCC), and the colours
+  constant in every team move slightly (skin $88C -> $88E, $66A -> $64C; $A84 -> $C86). Those halves now look the
+  same for every team (mv_results benches_control_vs_build_4_pairs.png). The reverse-angle rink is unchanged.
+- **Crowd at goals (NHL 94)**: fans are sprites drawn each frame by showcrowd straight from CrowdSprites in ROM;
+  nothing writes or resets the entries. A goal raises Crowdlevel: updatecrowdf then steps through the loud rows'
+  frames 14-18 and, over $118, adds a random extra frame 19-25 (the jumping fans); as the level decays (by the next
+  faceoff) the steps go back to frames 1-13. A fan hidden (x + $4000) in some frames but not in the loud ones shows
+  again whenever those frames are up: the first NHL 94 fan builds hid nothing in 14-18. The rebuilt builds (outdoor
+  ABA3F2A1, block A8FDCE2E, three E8363A4B) hide entries in 14-18 and 19-25 too, and no shown loud-frame piece
+  overlaps a hidden one. NHL '95 has no loud frames: CrowdFrameTbl's fixed cycle of frames 1-12 every $10 frames.
