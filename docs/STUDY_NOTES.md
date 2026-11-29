@@ -10109,3 +10109,11 @@ Between periods the ROM itself writes a few lines about the game, from what it a
   1 ($222 on both benches, 147 each); the planes match the maps. But a close look shows those 2 columns are the
   seated players' own jersey backs, not a strip behind them: each player loses 2 pixels of jersey to a dark-grey bar
   (plain on light jerseys). My earlier wording ("a strip along the players' backs") undersold that.
+- **Correction: the NHL 94 bench floor is the backdrop.** My bench renders drew transparent pixels (index 0) black;
+  on screen plane B's transparent pixels show the backdrop (VDP register 7 = line 0 colour 0, $EE8, the ice's light
+  cyan). Screenshots of the benches in play show the floor light cyan on both benches, and index 2 as black wedges
+  (shadows) at each seated player's legs: 145 index-2 against 253 transparent pixels a bench. NOSE4Web's floor-14
+  build (nhl94_bench_floor_14.bin 1AB3BBEF): exactly the 290 index-2 pixels of each rink (column 5 / reverse 42) are
+  now 14 on five team pairs, in play and the reverse angle, nothing else (the centre-ice logo's index-2 pixels
+  untouched); on screen the shadows turn orange-brown and the floor stays light cyan. SNES (index 2) and NHL '95
+  (index 1) benches have no transparent pixels: their readings stand.
