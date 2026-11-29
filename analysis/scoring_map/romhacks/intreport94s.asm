@@ -15,9 +15,11 @@
 ; Facts as on the Genesis (scores, rules and wording); the top four are kept as they are found (a new fact goes
 ; after any of the same score). Recomputed for each page: the stats don't change during the intermission.
 ;
-; RAM (the prototype's: $7E:FF80-$FFEB, in the block a retail game never writes; NOSE4Web to place it):
+; RAM: $7E:EF00-$EF6B, never written on the five LoROM ROMs measured and clear of NOSE4Web's hacks (their area is
+; $7E:F100-$FFF7; the prototype's $FF80 sat inside it). SA-1 builds: BW-RAM (intreport94s_patch.asm takes the block as
+; a setting; NOSE4Web's SA-1 builds use $40:5700).
 
-IR_RAM		=	$FF80					; 108 bytes of bank $7E, IR_RAM to IR_RAM+$6B
+IR_RAM		=	$EF00					; 108 bytes of bank $7E, IR_RAM to IR_RAM+$6B
 IR_PAGE		=	IR_RAM+$00					; next page to show (0: no report running)
 IR_NP		=	IR_RAM+$02					; pages
 IR_TOP		=	IR_RAM+$04					; 4 facts x 10 bytes: score, template, team (0/2), arg1, arg2
@@ -474,23 +476,7 @@ IR_Line:
 	lda.b (tmp0),y
 	jmp IR_Time
 .c8:
-	lda.w gsp
-	dec a
-	cmp.w #$0003
-	bcc +
-	lda.w #$0003
-+:
-	cmp.w #$0002					; "the 3rd": but overtime if its slot has a shot or a goal (a playoff game
-	bne .c8a						; keeps gsp 3 through every overtime; after the 3rd the slot is empty)
-	lda.w tmPerShots+12
-	ora.w tmPerShots+14
-	ora.w tmPerGoals+12
-	ora.w tmPerGoals+14
-	beq .c8t
-	lda.w #$0003
-	bra .c8a
-.c8t:
-	lda.w #$0002
+	jsr IR_PerIdx
 .c8a:
 	pha								; x 9: the entries are 9 bytes
 	asl a
@@ -514,6 +500,26 @@ IR_Ord:	db "the 1st",0,0,"the 2nd",0,0,"the 3rd",0,0,"overtime",0
 
 ; ---------------------------------------------------------------------------------------------------------------
 ; keep the fact F_S / F_TM / IR_T / F_A1 / F_A2 if it is among the four best so far
+; IR_PerIdx: A = the period just ended, 0-3. gsp 1-2: gsp - 1. gsp 3 or 4 (PeriodOver leaves 3 after a tied 3rd
+; and after every playoff overtime, 4 when the game is over, overtime or not): overtime (3) if either team's
+; overtime slot has a shot or a goal, else the 3rd (2).
+IR_PerIdx:
+	lda.w gsp
+	dec a
+	cmp.w #$0002
+	bcc .x
+	lda.w tmPerShots+12
+	ora.w tmPerShots+14
+	ora.w tmPerGoals+12
+	ora.w tmPerGoals+14
+	beq .third
+	lda.w #$0003
+	rts
+.third:
+	lda.w #$0002
+.x:
+	rts
+
 IR_Add:
 	lda.w IR_T
 	sta.w F_TEAM
@@ -872,10 +878,7 @@ IR_Collect:
 	%fact(#65, T_SHG)
 ; the period just ended: 2 or more goals and none against
 .per:
-	lda.w gsp
-	dec a
-	cmp.w #$0003
-	bcs .pass
+	jsr IR_PerIdx					; the period just ended, 0-3
 	asl a
 	asl a
 	sta.w IR_B2						; period * 4

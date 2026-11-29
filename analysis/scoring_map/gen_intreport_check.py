@@ -72,8 +72,19 @@ def stats(e, base):
     w = lambda o: e.w(base + o)
     b = lambda o: e.b(base + o)
     return dict(shots=w(0), ppg=w(2), ppopp=w(4), zone=w(0xA), score=w(0xC), fo=w(0xE), chk=w(0x10), passt=w(0x12),
-                passc=w(0x14), perg=[w(0x342 + 2 * p) for p in range(4)], shg=w(0x356), brk=w(0x358), brkg=w(0x35A),
+                passc=w(0x14), perg=[w(0x342 + 2 * p) for p in range(4)], pers=[w(0x34A + 2 * p) for p in range(4)], shg=w(0x356), brk=w(0x358), brkg=w(0x35A),
                 otg=w(0x35E), goals=[b(0xB4 + i) for i in range(26)], pshots=[b(0xE8 + i) for i in range(26)])
+
+
+ORD = ["the 1st", "the 2nd", "the 3rd", "overtime"]
+
+
+def per_index(T, gsp):
+    """IR_PerIdx: the period just ended, 0-3. gsp 3 or 4 (a tied 3rd, every playoff overtime, the game's end): overtime
+    if either team's overtime slot has a shot or a goal, else the 3rd."""
+    if gsp < 3:
+        return gsp - 1
+    return 3 if any(T[t]["pers"][3] or T[t]["perg"][3] for t in (0, 1)) else 2
 
 
 def want(T, gsp, goalies):
@@ -105,7 +116,7 @@ def want(T, gsp, goalies):
             if d >= 4:
                 facts.append((25 + 3 * d, f"{ab[t]} {txt} {me[k]}-{ot[k]}"))
         if me["zone"] >= 60 and 2 * me["zone"] >= 3 * ot["zone"]:
-            facts.append((40, f"{ab[t]} zone time {me['zone']}s-{ot['zone']}s"))
+            facts.append((40, f"{ab[t]} zone time {me['zone'] // 60}:{me['zone'] % 60:02d}-{ot['zone'] // 60}:{ot['zone'] % 60:02d}"))
         if me["brkg"] >= 2:
             facts.append((70, f"{ab[t]}: {me['brkg']} breakaway goals"))
         elif me["brk"] >= 3:
@@ -114,19 +125,19 @@ def want(T, gsp, goalies):
             facts.append((60, f"{ab[t]}: {me['otg']} one-timer goals"))
         if me["shg"]:
             facts.append((65, f"{ab[t]} scored shorthanded"))
-        p = gsp - 1
-        if p < 3 and me["perg"][p] >= 2 and ot["perg"][p] == 0:
-            facts.append((45 + 10 * me["perg"][p], f"{ab[t]} scored {me['perg'][p]} in period {p + 1}"))
+        p = per_index(T, gsp)
+        if me["perg"][p] >= 2 and ot["perg"][p] == 0:
+            facts.append((45 + 10 * me["perg"][p], f"{ab[t]} scored {me['perg'][p]} in {ORD[p]}"))
         if me["passt"] >= 10 and ot["passt"] >= 10:
             a, b = me["passc"] * 100 // me["passt"], ot["passc"] * 100 // ot["passt"]
             if a - b >= 15:
                 facts.append((a - b + 10, f"{ab[t]} passing {a}%, {ab[1-t]} {b}%"))
     h, a = T[0]["score"], T[1]["score"]
     if h == a:
-        facts.append((12, f"Tied {h}-{a}"))
+        facts.append((12, f"Tied {h}-{a} after {ORD[per_index(T, gsp)]}"))
     else:
         w = 0 if h > a else 1
-        facts.append((12, f"{ab[w]} {'wins' if gsp >= 4 else 'leads'} {ab[1-w]} {max(h, a)}-{min(h, a)}"))
+        facts.append((12, f"{ab[w]} wins {max(h, a)}-{min(h, a)}" if gsp >= 4 else f"{ab[w]} leads {ab[1-w]} {max(h, a)}-{min(h, a)}"))
     out = []
     for _ in range(4):                       # the routine: the first record with the highest score, cleared
         if not facts:
@@ -299,7 +310,7 @@ SNES_DISASM = Path.home() / "NHL94_disasm" / "NHL94SNES"
 SASM = HERE / "romhacks" / "intreport94s.asm"
 
 
-def snes_build(out_rom, org=0xA08000, ram=0xFF80):
+def snes_build(out_rom, org=0xA08000, ram=0xEF00):
     """The SNES disassembly copied, the report's bank file at ORG (after the 1 MB: asar's build pads to 2 MB), its RAM
     at $7E:RAM, Intermission's jsl Intermission_ticker -> jsl IR_Start and Intermission_tick's first test -> jml
     IR_Tick / nop. Returns the routine's bytes (ORG to the end of what was written)."""
@@ -313,8 +324,8 @@ def snes_build(out_rom, org=0xA08000, ram=0xFF80):
     shutil.copy(SNES_DISASM / "tools" / "bin" / "asar.exe", b / "tools" / "bin" / "asar.exe")
     shutil.copy(SNES_DISASM / "nhl94retail.sfc", b / "nhl94retail.sfc")
     s = SASM.read_text(encoding="utf-8")
-    assert s.count("IR_RAM		=	$FF80") == 1
-    (b / "src" / "routines" / "intreport94s.asm").write_text(s.replace("IR_RAM		=	$FF80", f"IR_RAM		=	${ram:04X}"),
+    assert s.count("IR_RAM		=	$EF00") == 1
+    (b / "src" / "routines" / "intreport94s.asm").write_text(s.replace("IR_RAM		=	$EF00", f"IR_RAM		=	${ram:04X}"),
                                                              encoding="utf-8")
 
     def rep(p, x, y):
@@ -343,7 +354,7 @@ def snes_build(out_rom, org=0xA08000, ram=0xFF80):
 
 
 def snes_reloc(out):
-    """The routine built three ways (code at $A0:8000 or $A1:9000, RAM at $FF80 or $FE00): the bytes that move with
+    """The routine built three ways (code at $A0:8000 or $A1:9000, RAM at $EF00 or $FE00): the bytes that move with
     the code address (16-bit offsets in the bank, 24-bit long addresses) and with the RAM base, by difference."""
     out.mkdir(parents=True, exist_ok=True)
     base = snes_build(out / "nhl94snes_intreport.sfc")
@@ -353,7 +364,7 @@ def snes_reloc(out):
     (out / "intreport_routine_A08000.bin").write_bytes(base)
     rc = [i for i in range(len(base)) if base[i] != code[i]]
     rr = [i for i in range(len(base)) if base[i] != ram[i]]
-    lines = [f"routine {len(base)} bytes, assembled at $A0:8000 with RAM at $7E:FF80 (IR_RAM)",
+    lines = [f"routine {len(base)} bytes, assembled at $A0:8000 with RAM at $7E:EF00 (IR_RAM)",
              "code relocations (offset in the routine: the field's bytes there, little-endian):"]
     for i in rc:
         lines.append(f"  +${i:04X}: {base[i]:02X} -> {code[i]:02X}")
@@ -402,7 +413,7 @@ def snes_stats(e, t, rd=None):
     w = lambda a: rd(a + o)
     return dict(shots=sum(w(0x176A + 4 * p) for p in range(4)), ppg=w(0x1742), ppopp=w(0x1746), zone=w(0x1752),
                 score=w(0x178E), fo=w(0x1792), chk=w(0x17B6), passt=w(0x17BE), passc=w(0x17BA),
-                perg=[w(0x177E + 4 * p) for p in range(4)], shg=w(0x1762), brk=w(0x17C2), brkg=w(0x17C6),
+                perg=[w(0x177E + 4 * p) for p in range(4)], pers=[w(0x176A + 4 * p) for p in range(4)], shg=w(0x1762), brk=w(0x17C2), brkg=w(0x17C6),
                 otg=w(0x17DA), goals=[rd(0x18EE + 26 * t + i) & 0xFF for i in range(26)],
                 pshots=[rd(0x1956 + 26 * t + i) & 0xFF for i in range(26)])
 
@@ -472,10 +483,10 @@ def splay(rom, out, games=1, play_frames=6000):
                   flush=True)
             if gsp >= 4:
                 break
-            for _ in range(10):                   # Resume: START until play goes on
-                s.press("START", 120)
+            for _ in range(10):                   # Resume: START while the intermission is on (a press in play pauses)
                 if not e.w(0x1A10):
                     break
+                s.press("START", 120)
             lowload.breathe()
 
 
@@ -485,7 +496,9 @@ def playoff(rom, out, snes=False, ends=5, play_frames=600):
     second overtime follows), a home lead set in the overtime after that (the game ends). After each end the screen
     every 20 frames for 900 frames (OUT/eN_kk.png), then Resume (START until play runs again). Prints the period
     (gsp) and play mode before and after each end. Genesis: the pads off the teams as play() does; SNES: through
-    snes_mem (SA-1 too)."""
+    snes_mem (SA-1 too). Tests (environment): IR_OT_SHOT=1 a home shot in an empty overtime slot at end 3; IR_P3G=1
+    the home team's 3rd-period goals 2, the visitors' 0 (the period fact: "scored 2 in the 3rd" after the 3rd, never
+    repeated as overtime); IR_REG=1 regular season, a home lead before the 3rd's end (gsp 4: the fact must show)."""
     out.mkdir(parents=True, exist_ok=True)
     if snes:
         from snes_rink_import_check import Snes
@@ -501,10 +514,10 @@ def playoff(rom, out, snes=False, ends=5, play_frames=600):
         mode_a, gsp_a, clock_a, hg, ag = 0x34BC, 0x1630, 0x1632, 0x178E, 0x1790
 
         def resume():
-            for _ in range(12):
-                s.press("START", 120)
+            for _ in range(12):                   # START while the intermission is on (a press in play pauses)
                 if not rd(0x1A10):
                     return
+                s.press("START", 120)
     else:
         e = Emu(rom)
         rd, setw = e.w, e.setw
@@ -554,7 +567,15 @@ def playoff(rom, out, snes=False, ends=5, play_frames=600):
             sa = 0x176A + 12 if snes else H + 0x350
             if not rd(sa) and not rd(sa + (2 if snes else A - H)):
                 setw(sa, 1)
-        if n in (2, 3):
+        if n == 2 and os.environ.get("IR_P3G"):        # a test: home 2 goals in the 3rd, away none (the period fact)
+            pg = 0x177E + 8 if snes else H + 0x346
+            setw(pg, 2)
+            setw(pg + (2 if snes else A - H), 0)
+        reg = bool(os.environ.get("IR_REG"))            # a test: regular season, the home team wins in the 3rd
+        if reg and n == 2:
+            setw(mode_a, 0)
+            setw(hg, rd(ag) + 1)
+        elif n in (2, 3):
             v = max(rd(hg), rd(ag))
             setw(hg, v)
             setw(ag, v)
@@ -571,10 +592,10 @@ def playoff(rom, out, snes=False, ends=5, play_frames=600):
         print(f"end {n}: gsp {g0}, play mode {rd(mode_a)}, score {rd(hg)}-{rd(ag)} at the end; overtime slot shots "
               f"{ot[0]}/{ot[1]} goals {ot[2]}/{ot[3]}", flush=True)
         e.run(120)
-        for k in range(45):
+        for k in range(int(os.environ.get("IR_SHOTS", 45))):    # IR_SHOTS: more for the game's end (stars first)
             e.run(20)
             e.screenshot(out / f"e{n}_{k:02d}.png")
-        if n > 3:
+        if n > 3 or (reg and n == 2):
             break
         resume()
         print(f"   resumed: gsp {rd(gsp_a)}, clock {rd(clock_a)}", flush=True)

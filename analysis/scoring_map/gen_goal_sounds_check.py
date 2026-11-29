@@ -233,7 +233,7 @@ def loud(pcm):
 
 
 def play(rom, out, tag, teams):
-    sysm = (G95 if Path(rom).stat().st_size > 0x100000 else G94)(rom)
+    sysm = (G95 if is95(rom) else G94)(rom)
     e = Emu(str(rom))
     buf = capture(e)
     assert sysm.boot(e), "not into play"
@@ -282,7 +282,7 @@ def play(rom, out, tag, teams):
 
 
 GOALSOUNDS = {0: "siren", 4: "horn", 0xB: "cheer", 0xC: "boo"}
-DRIVER95 = {0: 0x26, 4: 0x16, 0xB: 0x10}           # NHL '95's SfxTable: the driver sound each effect plays
+DRIVER95 = {0: 0x26, 4: 0x16, 0xB: 0x10, 0xC: 0x1E}         # NHL '95's SfxTable: the driver sound each effect plays
 
 
 def goal_sounds(sysm, ids):
@@ -292,11 +292,23 @@ def goal_sounds(sysm, ids):
     return Counter({s: n for s in GOALSOUNDS if (n := sum(1 for i in ids if i == m(s)))})
 
 
+def is95(rom):
+    """NHL '95 by its header (a 2 MB NHL 94 build is no '95: its header keeps '94)."""
+    d = Path(rom).read_bytes()
+    return len(d) > 0x100000 and b"'94" not in d[0x150:0x180]
+
+
+def name_of(c):
+    return "+".join(GOALSOUNDS[s] + (f" x{n}" if n > 1 else "") for s, n in sorted(c.items())) or "none"
+
+
 def judge(sysm, want, ids, control_ids):
     """The build's goal sounds against the control's with its siren swapped for the one wanted (-1: nothing): the game
     starts a crowd cheer of its own at a goal (Crowdlevel), so that cheer is in both."""
     got, ctl = goal_sounds(sysm, ids), goal_sounds(sysm, control_ids)
     exp = ctl.copy()
+    if ctl[0] < 1:                             # no siren in the control: nothing to swap, can't judge
+        return False, name_of(goal_sounds(sysm, ids)), "no siren in the control"
     exp[0] -= 1
     if want >= 0:
         exp[want] += 1
@@ -306,7 +318,7 @@ def judge(sysm, want, ids, control_ids):
 
 
 def compare(out, build_rom, tag_c, tag_b, teams):
-    sysm = G95 if Path(build_rom).stat().st_size > 0x100000 else G94
+    sysm = G95 if is95(build_rom) else G94
     tab, vis = table(build_rom, sysm)
     C = json.loads((out / f"{tag_c}.json").read_text())
     B = json.loads((out / f"{tag_b}.json").read_text())
@@ -470,7 +482,7 @@ def main():
     roms = [a for a in sys.argv[2:4] if Path(a).suffix.lower() in (".bin", ".md", ".gen")]
     teams = next((a for a in sys.argv[3:5] if "," in a or a.isdigit()), "0,1,2,3")
     for rom in roms:
-        sysm = G95 if Path(rom).stat().st_size > 0x100000 else G94
+        sysm = G95 if is95(rom) else G94
         ctl = control(rom, sysm, out)
         procs = [subprocess.Popen([sys.executable, __file__, "--play", str(p), str(out), t, teams])
                  for p, t in ((ctl, f"control{sysm.name}"), (rom, f"build{sysm.name}"))]

@@ -1,7 +1,8 @@
 ; Intermission report (Match Viewer prototype, 2026-11-28). Between periods and at the end of the game the ticker
 ; box (x 3, y $17, 26 x 5) first shows up to two pages of two lines about the game, made from the two team stat
-; blocks; then the ticker and highlights run as before. START skips everything (as in the ticker), any other button
-; turns the page. Not shown before the game (gsp 0) or in a shootout (gmode2 bit 0).
+; blocks; then the ticker and highlights run as before. START skips everything (as in the ticker; also when the
+; pause menu ends the screen: waitxsr's bit 7 is sbut). Other buttons work the pause menu (waitxsr's HandleMenuInput:
+; Up / Down move its cursor, C picks the item) and keep at least $78 frames of the page; they don't turn it. Not shown before the game (gsp 0) or in a shootout (gmode2 bit 0).
 ;
 ; Hooked in Intermission: "bsr.w GetShifter / move.w d1,(TickerNum).w" (8 bytes) became
 ; "jsr (IntReport).l / nop"; IntReport ends with the same two steps.
@@ -136,6 +137,27 @@ IR_Best
 	rts
 
 ; add a fact: d0 score, d1 template, d2 team (0 / 1), d3 arg1, d4 arg2
+; IR_PerIdx: d1 = the period just ended, 0-3 (d0 used). gsp 1-2: gsp - 1. gsp 3 or 4 (PeriodOver leaves 3 after
+; a tied 3rd and after every playoff overtime, 4 when the game is over, overtime or not): overtime (3) if either
+; team's overtime slot has a shot or a goal, else the 3rd (2).
+IR_PerIdx
+	move.w	(gsp).w,d1
+	subq.w	#1,d1
+	cmpi.w	#2,d1
+	bcs.s	.x
+	move.l	a0,-(sp)
+	movea.l	#tmstruct,a0
+	move.w	IR_PERS+6(a0),d0
+	or.w	IR_PERG+6(a0),d0
+	or.w	IR_PERS+6+tmsize(a0),d0
+	or.w	IR_PERG+6+tmsize(a0),d0
+	movea.l	(sp)+,a0
+	moveq	#2,d1
+	tst.w	d0
+	beq.s	.x
+	moveq	#3,d1
+.x
+	rts
 IR_Add
 	cmpi.w	#IR_MAXF,d7
 	bcc.w	.x
@@ -363,10 +385,7 @@ IR_Collect
 	bsr.w	IR_Add
 ; the period just ended: 2 or more goals and none against
 .per
-	move.w	(gsp).w,d1
-	subq.w	#1,d1
-	cmpi.w	#3,d1
-	bcc.w	.pass
+	bsr.w	IR_PerIdx				;d1 = the period just ended, 0-3
 	add.w	d1,d1					;a word per period (tmPerGoals + 2 x gsp, as the game counts them)
 	lea	IR_PERG(a2),a0
 	move.w	0(a0,d1.w),d3
@@ -481,22 +500,8 @@ IR_Line
 	move.w	8(a4),d0
 	bra.w	IR_Time
 .c8
-	move.w	(gsp).w,d0
-	subq.w	#1,d0
-	cmpi.w	#3,d0
-	bls.w	.c8a
-	moveq	#3,d0
-.c8a
-	cmpi.w	#2,d0					;"the 3rd": but overtime if its slot has a shot or a goal (a playoff
-	bne.w	.c8c					;game keeps gsp 3 through every overtime; after the 3rd the slot is empty)
-	movea.l	#tmstruct,a1
-	move.w	IR_PERS+6(a1),d1
-	or.w	IR_PERG+6(a1),d1
-	or.w	IR_PERS+6+tmsize(a1),d1
-	or.w	IR_PERG+6+tmsize(a1),d1
-	beq.w	.c8c
-	moveq	#3,d0
-.c8c
+	bsr.w	IR_PerIdx
+	move.w	d1,d0
 	mulu.w	#9,d0
 	lea	IR_Ord(pc),a1
 	adda.w	d0,a1

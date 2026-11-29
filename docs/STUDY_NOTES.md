@@ -9840,7 +9840,8 @@ Between periods the ROM itself writes a few lines about the game, from what it a
 - **Where it shows:** the intermission's ticker box (window plane, x 3, y $17, 26 x 5: a title row and two rows of 24
   characters inside the frame), before the ticker games. Up to two pages of two lines, $C0 frames each (3.2 s real);
   START skips the report, the ticker and the highlights (it sets sf3sbut and TickerNum -1, as the ticker's own START);
-  any other button turns the page. Not before the game (gsp 0) or in a shootout (gmode2 bit 0). Titles by the period
+  other buttons work the pause menu (waitxsr hands each press to HandleMenuInput) and don't turn the page (corrected
+  2026-11-28 after a review; a menu choice that ends the screen sets bit 7 = sbut, so it skips like START). Not before the game (gsp 0) or in a shootout (gmode2 bit 0). Titles by the period
   just ended: 1st / 2nd Intermission, Before Overtime, Final (gsp 4).
 - **The hook:** Intermission's `bsr.w GetShifter / move.w d1,(TickerNum).w` (8 bytes, $1315C) becomes
   `jsr (IntReport).l / nop`; IntReport does those two steps at its end. It prints with the game's own Framer, print,
@@ -10011,7 +10012,9 @@ Between periods the ROM itself writes a few lines about the game, from what it a
   picture on both games (NHL '95's 16-line lower rink and its 16-line lower sprites cancel). Side-on frames: (x, y)
   is the screen pixel (Hpos -64, Vpos 256). Sizes: bits 3-2 width - 1, bits 1-0 height - 1, tiles. Grouping: NHL 94's
   steps (1-13) keep an 8-px grid (142 places); its loud frames and NHL '95's steps move pieces 1-7 px, so group by
-  overlapping boxes (86 and 85 groups).
+  overlapping boxes (86 and 85 groups; both wrong, see below: the listing then left out frames over 64 entries and
+  read NHL '95's size from the size word's low byte, always 0. Corrected: 102 (side-on 8) and 59, NHL '95's size in
+  the byte at +2).
 - **NOSE4Web's v2 builds (2026-11-28)**: the seven SNES builds equal our patch assembled at their placement ($9B:F695,
   RAM $7E:EF00 / $40:5700) byte for byte, checksum included; the season-shootout build differs only in its 235
   shootout bytes. Genesis: the 1,986-byte routine unchanged at $FFAC6 (retail, the v1 layout: the boot checksum call
@@ -10050,3 +10053,32 @@ Between periods the ROM itself writes a few lines about the game, from what it a
   the scroll code) for alternate 500-frame stretches, the expected sprites taken from the held camera: 99.8% agreement
   (retail the same), 9,496 hidden entries in view, none drawn, nothing drawn over a hidden place; the screenshot shows
   the block bare.
+
+## A review of 2026-11-28's work (three independent code reviews, each finding checked)
+
+- **The intermission report, both systems: the period just ended was wrong in two cases** (verified in PeriodOver:
+  gsp goes to 4 when the game ends, back to 3 after every playoff overtime). `.per` took gsp - 1 and skipped 3+: a
+  game won in the 3rd never showed "X scored N in the 3rd" at the Final; between playoff overtimes it read the 3rd's
+  goals while the period word said overtime ("MTL scored 2 in overtime", no overtime goal). Version 3: one routine
+  (IR_PerIdx) gives both the fact and the word: gsp 1-2 gsp - 1, else overtime if either overtime slot has a shot or
+  a goal, else the 3rd. Played with forced cases (`playoff` / `splayoff` with IR_P3G=1 and IR_OT_SHOT=1 or IR_REG=1):
+  v2 reproduces both, v3 shows "scored 2 in the 3rd" before overtime and at a regulation Final and nothing stale
+  between overtimes (Genesis, SNES retail, SA-1). Genesis routine 1,978 bytes (CRC 27D0DE19), SNES 2,400; the SNES
+  settings are unchanged for all seven ROMs; new relocation offsets. Packages: mv_review intreport_v3_genesis,
+  intreport_snes_v3. The Python mirror (want()) now uses the same rule and the ROM's wording (the period word, the
+  tie line, zone time as m:ss, "X wins a-b").
+- **Buttons during the Genesis report** don't turn the page (the notes said so): waitxsr hands each press to the pause
+  menu. A reviewer's second point, that a menu choice ending the screen (bit 7) was ignored, is wrong: bit 7 is sbut.
+- **SNES disassembly build's RAM default** was still the prototype's $7E:FF80 (inside NOSE4Web's $F100-$FFF7): now
+  $EF00 in intreport94s.asm and `snes_build`. The patch was already right.
+- **snes_intreport_settings.py**: tries the longest pattern on both references before a shorter one, checks
+  TICKDONE against IntermissionTick's beq, and stops with a message when TICKSTART can't be read. Same settings as
+  before for all seven ROMs.
+- **gen_goal_sounds_check.py**: NHL '95's boo ($C -> driver $1E) was missing from the driver map, so a '95 boo could
+  never be counted (no '95 boo build was tested, so nothing reported was wrong); a control without a siren now can't
+  pass; NHL '95 is told from NHL 94 by the header, not the size (a 2 MB NHL 94 build). Still open: `ps` scores every
+  penalty shot for the home side (the visitors' sound isn't exercised there) and `shootout` has no control run.
+- **gen_intreport_check.py** SNES paths pressed START before checking InIntermission (a press in play pauses): now
+  checked first.
+- **The fan listing** for NOSE4Web said NHL '95's size is in "the word at +2" (it's the byte at +2, the word's high
+  byte) and its grouping paragraph still gave 86 / 85: both corrected.

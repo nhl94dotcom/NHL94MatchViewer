@@ -29,15 +29,15 @@ def settings(rom, ref_retail, ref_2mb=None):
     out = {}
     for k, a in RETAIL.items():
         got = None
-        for ref, ra in ((ref_retail, a), (ref_2mb, TWO_MB.get(k)) if ref_2mb else (None, None)):
-            if ref is None:
-                continue
-            for n in (16, 12, 8):
+        for n in (16, 12, 8):                     # the longest pattern first, from either reference
+            for ref, ra in ((ref_retail, a), (ref_2mb, TWO_MB.get(k))):
+                if ref is None:
+                    continue
                 h = F.find(ref, ra, rom, n)
                 if len(h) == 1:
                     got = h[0]
                     break
-            if got:
+            if got is not None:
                 break
         if got is None:
             raise SystemExit(f"{k} not found once")
@@ -45,6 +45,9 @@ def settings(rom, ref_retail, ref_2mb=None):
     tick = F.fo(out["TICK"])
     if rom[tick] != 0xAD or rom[tick + 3] != 0xF0:
         raise SystemExit("IntermissionTick does not start lda.w demoflag / beq")
+    done = tick + 5 + (rom[tick + 4] - 0x100 if rom[tick + 4] & 0x80 else rom[tick + 4])
+    if F.fo(out["TICKDONE"]) != done:             # IntermissionTick's beq goes to IntermissionTick_done
+        raise SystemExit("IntermissionTick_done is not where IntermissionTick's beq goes")
     demo = int.from_bytes(rom[tick + 1:tick + 3], "little")
     out["LOW"] = demo - 0x0D2F
     k = out["INTTICKER"]
@@ -57,6 +60,10 @@ def settings(rom, ref_retail, ref_2mb=None):
     out["HOOKB"] = out["TICK"]
     # tickerstart: IntermissionTick's lda.l after the jsl NewTicker2_next (retail $7E35DC)
     ops = F.operands(ref_retail, RETAIL["TICK"], rom, out["TICK"], 14)
+    if ops is None and ref_2mb is not None:
+        ops = F.operands(ref_2mb, TWO_MB["TICK"], rom, out["TICK"], 14)
+    if ops is None:
+        raise SystemExit("IntermissionTick's code differs from both references: TICKSTART not read")
     longs = [v for mn, mode, v in ops if mode == "abl" and mn == "lda"]
     out["TICKSTART"] = longs[0]
     pos = re.compile(rb"\x05\x00.\x02\x17\x05\x00.\x02\x17\x1c\x00" + b" " * 26, re.S)
