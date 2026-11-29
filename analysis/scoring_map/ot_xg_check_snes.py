@@ -41,6 +41,9 @@ VARIANTS = ([(False, False, False), (True, False, False), (False, False, True), 
             [(False, False, False), (False, True, False), (True, False, False), (True, True, False)])
 # "launch" (2026-11-01, snes_goalie_path.py: on the game's own puck path the gliding goalie stops 76% of one-timers from
 # 120-200 out, the game 68%): the model also given the puck's launch as the game struck it (no aim, no scatter)
+# 2026-11-28: with NHL94_SNES_SA1 (an SA-1 build, paths.py) the model plays the strike out a frame at a time, as
+# add_expected_goals does for SA-1 games (STUDY_NOTES "SNES xG for SA-1 games: chunk 2")
+STEP = 1 if __import__("os").environ.get("NHL94_SNES_SA1") else XS.STEP
 FACING, FRAME = 0x1163, 0x0D97
 WORK = (0x12C3, 0x12E3, 0x1303, 0x1343)        # weight, agility, speed, aidef (systems/snes.py OBJ_WORK)
 
@@ -120,7 +123,7 @@ def main():
                                         G.set_internals(**state)
                                     goals += XS.play_out(px, py, tx, ty, tz, max(1.0, speed / 136), sha,
                                                          (sha + 1) / (sha + 16), G, rng,
-                                                         launch=launch if choice == "launch" else None) == "goal"
+                                                         launch=launch if choice == "launch" else None, step=STEP) == "goal"
                                 models[("glide" if glide else "old") + ("_state" if use else "") + ("_launch" if choice == "launch" else "_choice" if choice else "")] = goals / SAMPLES
                         XS.GLIDE_IN_SAVE = XS.SAVE_CHOICE = False
                         breathe()

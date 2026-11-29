@@ -29,6 +29,9 @@ NAMES = {0x12: "roughing (injury)", 0x14: "no text (injury)", 0x16: "charging", 
          0x3A: "cross check PS", 0x3C: "slashing PS"}
 RIGHT = {0x16: 0x38, 0x18: 0x3C, 0x1A: 0x36, 0x1C: 0x3A, 0x1E: 0x2E, 0x20: 0x30}   # the foul's own penalty shot
 MODES = ("cpu", "C", "B", "Bhold")
+# 2026-11-28 (gen_goal_sounds_check ps, the visitors' sound): True stages the breakaway for an away carrier, fouled by
+# the computer's home chaser (mode "cpu" only)
+AWAY = False
 
 
 def sw(v):
@@ -69,19 +72,20 @@ def setup(e, base, rnd):
     e.setw(PENBUF, 0)
     e.setw(BA_PS_FLAGS, 0)
     roles = {k: e.b(rec(k) + 0x35) for k in range(12)}
-    carrier = next(k for k in range(6) if roles[k] == 4)
+    own, other = (range(6, 12), range(6)) if AWAY else (range(6), range(6, 12))
+    carrier = next(k for k in own if roles[k] == 4)
     up = 1 if e.b(rec(carrier) + 0x62) & 0x80 else -1        # pfgoal: he attacks the top net
     face = 0 if up > 0 else 4
     x0, y0 = rnd.uniform(-60, 60), up * rnd.uniform(55, 82)   # outside the zone: the flag is set crossing the line
     v = rnd.uniform(1.0, 2.0)
     put(e, carrier, x0, y0, 0, up * v, face)
-    them = [k for k in range(6, 12) if roles[k] not in (0, 0xFF)]
+    them = [k for k in other if roles[k] not in (0, 0xFF)]
     chaser = rnd.choice(them)
     gap = rnd.uniform(8, 28)
     put(e, chaser, x0 + rnd.uniform(-10, 10), y0 - up * gap, 0, up * (v + rnd.uniform(0.3, 1.2)), face)
     for j, k in enumerate(m for m in them if m != chaser):
         put(e, k, rnd.uniform(-90, 90), y0 - up * rnd.uniform(70, 160), 0, up * 1.0, face)
-    for k in range(6):
+    for k in own:
         if roles[k] not in (0, 0xFF, 4):
             put(e, k, rnd.uniform(-90, 90), y0 - up * rnd.uniform(40, 140), 0, up * 1.0, face)
     for k in range(12):
@@ -90,7 +94,7 @@ def setup(e, base, rnd):
     for k in range(12):
         e.setb(rec(k) + 0x62, e.b(rec(k) + 0x62) & ~8)
     e.setw(CONT_TEAMS[0], 0)                       # the carrier is the computer's (a person's lost the placed puck)
-    mode = rnd.choice(MODES)
+    mode = "cpu" if AWAY else rnd.choice(MODES)
     if mode != "cpu":
         e.setw(CONT_TEAMS[1], 2)
         e.setb(rec(chaser) + 0x62, e.b(rec(chaser) + 0x62) | 8)

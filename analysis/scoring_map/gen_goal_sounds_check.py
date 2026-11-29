@@ -16,9 +16,10 @@ The core's audio around each goal: a WAV, its loudness every 0.1 s (real) and th
 slots until free).
 
 `ps` (NHL 94): penalty shots awarded as ps_fixes_test does (a breakaway foul, from the saved live states), the puck put
-into the net the shooter attacks once he has it: the sound against the team credited.
-`shootout` (NHL '95): Shootout mode (gen95_shootout_mode_check, every attempt forced in): each goal's sound against the
-team credited.
+into the net the shooter attacks once he has it (2026-11-28: every other trial awarded to the visitors, so their sound
+is played too), build and control paired: the sound against the team credited.
+`shootout` (NHL '95): Shootout mode (gen95_shootout_mode_check, every attempt forced in) on the build and the control,
+paired goal by goal: each goal's sound against the team credited.
 
 python gen_goal_sounds_check.py OUT ROM94_BUILD ROM95_BUILD [TEAMS]        (TEAMS default 0,1,2,3; one ROM alone works)
 python gen_goal_sounds_check.py ps OUT ROM94_BUILD [N]
@@ -403,7 +404,8 @@ def ps(out, rom, n, tag):
 
     for i in range(n):
         base = live_state(e, i % LIVE_STATES)
-        team = (0, 3)[i % 2]
+        team = (0, 3)[i // 2 % 2]
+        P.AWAY = bool(i % 2)          # 2026-11-28: every other trial a visitors' penalty shot
         r = F.award(e, base, rnd)
         if r is None:
             rows.append(dict(i=i, res="no award")); continue
@@ -415,11 +417,11 @@ def ps(out, rom, n, tag):
         e.run(20)
         st = e.serialize()
         done = None
-        for y in (258, -258):
+        for y in (258, -258):          # during an attempt only the shooter's net counts (the other gave no goal, 2026-11-28)
             b = shot(e, st, y, team)
             if b is None:
                 continue
-            done = dict(i=i, res="goal", shooter=shooter, team=team, net=y, **b)
+            done = dict(i=i, res="goal", shooter=shooter, side="away" if P.AWAY else "home", team=team, net=y, **b)
             break
         rows.append(done or dict(i=i, res="no goal either net"))
         print(tag, json.dumps(rows[-1]), flush=True)
@@ -428,9 +430,31 @@ def ps(out, rom, n, tag):
 
 
 def shootout(out, rom):
-    import gen95_shootout_mode_check as S
+    """The build's Shootout-mode goals, then the control's (the siren put back), paired goal by goal (2026-11-28: the
+    control run; before, each goal was only checked for the wanted sound and no siren)."""
     sysm = G95(rom)
     tab, vis = table(rom, sysm)
+    ctl = control(rom, sysm, out)
+    att, B = shootout_goals(out / "shootout", rom)
+    _, C = shootout_goals(out / "shootout_control", ctl)
+    goals = []
+    for k, b in enumerate(B):
+        c = C[k] if k < len(C) else None
+        want = tab[b["home"]] if b["scorer"] == "home" else vis
+        if c is None:
+            ok, got, cs = False, name_of(goal_sounds(G95, b["ids"])), "no control goal"
+        else:
+            ok, got, cs = judge(G95, want, b["ids"], c["ids"])
+            ok = ok and (c["scorer"], c["home"]) == (b["scorer"], b["home"])
+        goals.append(dict(scorer=b["scorer"], home=b["home"], gmdir=b["gmdir"], ids=[hex(v) for v in b["ids"]], want=want,
+                          got=got, control=cs, ok=ok))
+        print(json.dumps(goals[-1]), flush=True)
+    (out / "shootout95.json").write_text(json.dumps(dict(attempts=att, goals=goals, control_goals=len(C)), indent=1))
+
+
+def shootout_goals(out, rom):
+    import gen95_shootout_mode_check as S
+    sysm = G95(rom)
     log = []
 
     class LogEmu(Emu):
@@ -446,19 +470,14 @@ def shootout(out, rom):
                     log.append(dict(ids=ids, hg=sc[0], ag=sc[1], home=self.w(sysm.HOME), gm=self.b(sysm.GMODE) >> 1 & 1,
                                     gmode2=self.b(S.GMODE2)))
     S.Emu = LogEmu
-    att = S.run(rom, out / "shootout", "G" * 12, 12)
+    att = S.run(rom, out, "G" * 12, 12)
     goals = []
     for i, x in enumerate(log):
         if i and (x["hg"], x["ag"]) != (log[i - 1]["hg"], log[i - 1]["ag"]):
             who = "home" if x["hg"] > log[i - 1]["hg"] else "away"
             near = [i2 for y in log[max(0, i - 3):i + 4] for i2 in y["ids"]]
-            want = tab[x["home"]] if who == "home" else vis
-            got = goal_sounds(G95, near)               # no control run here: the wanted sound started, no siren unless wanted
-            ok = (want < 0 or got[want] > 0) and (want == 0 or not got[0])
-            goals.append(dict(scorer=who, home=x["home"], gmdir=x["gm"], ids=[hex(v) for v in near], want=want,
-                              got="+".join(GOALSOUNDS[s] for s in sorted(got)) or "none", ok=ok))
-            print(json.dumps(goals[-1]), flush=True)
-    (out / "shootout95.json").write_text(json.dumps(dict(attempts=att, goals=goals), indent=1))
+            goals.append(dict(scorer=who, home=x["home"], gmdir=x["gm"], ids=near))
+    return att, goals
 
 
 def main():

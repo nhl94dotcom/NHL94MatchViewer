@@ -28,17 +28,26 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT / "analysis"))
 from expert_profile import bot_rows  # noqa: E402
 
+VERSION = os.environ.get("NHL94_SWEEP_VERSION", "50")
 GRID = {"arrive": [8, 11, 14, 17, 20], "out": [100, 120, 140], "offer": [0.1, 0.15, 0.2, 0.3], "drawn": [0, 4],
         "cb": [0.1, 0.2, 0.3], "shoot": [0.4, 0.6, 0.8]}
 BASE = {"arrive": 14, "out": 140, "offer": 0.2, "drawn": 4, "cb": 0.2, "shoot": 0.6}
 TARGET = {"shots": (13.7, 3), "one-timer tries": (5.0, 1.5), "one-timer share": (0.36, 0.10), "checks": (31.0, 5),
           "penalty minutes": (2.4, 1.5), "passes tried": (43.5, 6), "pass share": (0.65, 0.06),
           "attack zone time (s)": (337.0, 30), "breakaway tries": (2.2, 0.8)}
+if VERSION != "50":
+    # 2026-11-28 (NHL94_SWEEP_VERSION=68): around the default version, which plays sweep 1's best (bot.SWEEP1); four of
+    # its six settings were at that grid's edges, so the grid reaches past them. Checks leave the score (the user,
+    # 2026-11-22: top coaches pad them with hits after the whistle; they're still reported).
+    BASE = {"arrive": 17, "out": 100, "offer": 0.1, "drawn": 0, "cb": 0.3, "shoot": 0.4}
+    GRID = {"arrive": [14, 17, 20, 23], "out": [70, 85, 100, 120], "offer": [0.05, 0.1, 0.15], "drawn": [0],
+            "cb": [0.2, 0.3, 0.4], "shoot": [0.2, 0.3, 0.4, 0.5]}
+    TARGET = {k: v for k, v in TARGET.items() if k != "checks"}
 
 
 def env_for(c):
     e = dict(os.environ)
-    e.update({"NHL94_BOT_VERSION": "50", "NHL94_ARRIVE": str(c["arrive"]),
+    e.update({"NHL94_BOT_VERSION": VERSION, "NHL94_ARRIVE": str(c["arrive"]),
               "NHL94_PEOPLE48": json.dumps({"out": [30, c["out"]]}),
               "NHL94_PEOPLE50": json.dumps({"offer": c["offer"], "drawn": c["drawn"]}),
               "NHL94_DEF47": json.dumps({"cb": c["cb"]}), "NHL94_PEOPLE41": json.dumps({"shoot": c["shoot"]})})
@@ -153,7 +162,7 @@ def report(out):
             s, v = score(games)
             rows.append((s, json.loads(key), v, len(games)))
     rows.sort(key=lambda x: x[0])
-    lines = ["# Bot sweep: version 50's settings against the 85-90% coaches", "",
+    lines = [f"# Bot sweep: version {VERSION}'s settings against the 85-90% coaches", "",
              "Score: the mean of ((bot - expert) / scale)^2 over the expert numbers (lower is closer). Experts per game: "
              + ", ".join(f"{k} {t}" for k, (t, _) in TARGET.items()) + ".", "",
              "| Score | Games | C timing | Receiver out | Offer | Goalie drawn | CB | Shoot | Shots | OT tries | OT scored | Checks | PIM | Passes | Pass share | AZT | Breakaways | GF-GA | Won |",
