@@ -10125,3 +10125,24 @@ Between periods the ROM itself writes a few lines about the game, from what it a
   in the 3rd" before overtime, only "Tied 0-0 after overtime" between overtimes, the Final of a game won in the 3rd
   with "scored 2 in the 3rd". The season-shootout build (`snes_shootout_check.py --pad`): tie, untied and playoff
   cases identical to the v1 run (changed words, checks, posts, ice time, BW-RAM writes).
+
+## NOSE4Web's two W18 fixes, played (2026-11-29; w18_goal_sounds.bin 9AB11DDA, w18_stroke.bin 8F13342C)
+
+- **Goal sounds on W18's 34 teams**: the hook at $8C3B0 (as NHL '95) jumps to $1DADF6; the table holds 34 teams, then
+  the visitors' word (team 0 -1, teams 1-31 the siren, team 32 the horn, team 33 the cheer; visitors the siren).
+  `gen_goal_sounds_check.py` now takes the table's length from where the visitors' word sits (32 on NHL 94 / '95, 34
+  here). Played (HomeTeam forced every frame, so teams 32 and 33, which have no names, were tested even though they
+  can't be picked): teams 0, 1, 32, 33, both nets, periods 1 and 2, against the control (the hook's bytes put back):
+  16 of 16 pass. Team 0 home: the game's own cheer and no siren; 32: horn and cheer; 33: two cheers (ours and the
+  game's); every visitors' goal siren and boo as the control; song picks, sound lengths and the songs after as the
+  control.
+- **Rink squares (see-through never merged with a solid colour)**: only the rink's tiles and its two maps change
+  (Rinktilelist and RevRinkTilelist). Drawn from the ROM: the rink in play differs from W18's in the 64 pixels of the
+  8 x 8 square at x 160, y 160 (see-through before, now a check of colours 3 and 1, $08C / $200) and 2 pixels, x 64
+  and x 319 at y 631 (one tile mirrored: the merge at 64 / 312, 624), colour 6 $EEE to colour 2 $EEC. No see-through
+  pixel changes elsewhere and no solid pixel becomes see-through. The reverse-angle map has no square (only the rink
+  in play was edited) and the same 2 merged pixels. Played (`gen95_rink_import_check.py` and `compare`, W18 given the
+  build's checksum): tile count, plane B as the build's own maps, priority cells, the tiles after the rink as W18's
+  in all 249 checks; the reverse-angle screenshots identical; the others differ only by the square (64 px on one
+  pause screen, backdrop $EEE before) and the one merged pixel, $EEE to $EEC, where it is in view. (The run's logo line
+  fails only because no `teams` runs were made; the build's changed bytes are all in the rink data.)

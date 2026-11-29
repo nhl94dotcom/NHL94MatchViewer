@@ -159,7 +159,9 @@ def table(rom, sysm):
     mv = code.index(bytes.fromhex("303a"))
     vis = at + mv + 2 + struct.unpack_from(">h", code, mv + 2)[0]
     sw = lambda v: v - 0x10000 if v >= 0x8000 else v  # noqa: E731
-    return [sw(struct.unpack_from(">H", d, tab + 2 * t)[0]) for t in range(32)], sw(struct.unpack_from(">H", d, vis)[0])
+    # 2026-11-29 (W18, 34 teams): the table holds every team, then the visitors' word, so its length is read from there
+    n = (vis - tab) // 2 if 0 < vis - tab <= 2 * 64 else 32
+    return [sw(struct.unpack_from(">H", d, tab + 2 * t)[0]) for t in range(n)], sw(struct.unpack_from(">H", d, vis)[0])
 
 
 def to_period2(sysm, e):
