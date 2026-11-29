@@ -10117,3 +10117,11 @@ Between periods the ROM itself writes a few lines about the game, from what it a
   now 14 on five team pairs, in play and the reverse angle, nothing else (the centre-ice logo's index-2 pixels
   untouched); on screen the shadows turn orange-brown and the floor stays light cyan. SNES (index 2) and NHL '95
   (index 1) benches have no transparent pixels: their readings stand.
+- **NOSE4Web's v3 builds (2026-11-28)**: the seven SNES builds equal our v3 patch assembled at their placement
+  ($9B:F6A0, the routine ending at $9B:FFFF; RAM $7E:EF00 / $40:5700) byte for byte; the season-shootout build
+  differs only in its 235 shootout bytes; their routine CRCs back at $A0:8000 equal our package's. Genesis: our
+  1,978-byte routine at $FFAC6 (retail) and $1EE57A (CDL 12, every hack), the hook pointing at it. Played with the
+  forced cases (IR_P3G with IR_OT_SHOT / IR_REG): Genesis retail, SNES retail, SNES SA-1 and nhl94_2026: "MTL scored 2
+  in the 3rd" before overtime, only "Tied 0-0 after overtime" between overtimes, the Final of a game won in the 3rd
+  with "scored 2 in the 3rd". The season-shootout build (`snes_shootout_check.py --pad`): tie, untied and playoff
+  cases identical to the v1 run (changed words, checks, posts, ice time, BW-RAM writes).
