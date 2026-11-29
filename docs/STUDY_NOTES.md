@@ -10196,3 +10196,11 @@ Between periods the ROM itself writes a few lines about the game, from what it a
   centre-ice logo). 10-100 pixels a frame in play. Next least: 1 ($222) and 5. Setting 6 to grey turns every face
   grey. Scripts in the session's scratch (rev_check, census, shots); results in
   `%USERPROFILE%\NHL94_scoring_map\reverse_flipped` and `palette_census`.
+- **Benches copied from another ROM** (NOSE4Web's new button; glhl_benches_restored.bin 181D4412: the league ROM
+  GLHL_1_1 404F329A with both benches, play columns 4-5 and reverse 42-43, rows 30-41 and 47-58, copied from
+  retail). From the ROMs: outside the benches no rink pixel changes on either rink; the bench pixels equal retail's
+  (line and index) on both; the bench tiles are used nowhere else; every map word points inside the tile count
+  (tiles referenced in rows 0-84: play 420 -> 409, reverse 418 -> 408). Played on six pairs (GLHL offers teams
+  0-9: 0-2, 3-2, 9-2, 1-4, 5-6, 7-8) at play and in the replay's reverse angle against GLHL_1_1: outside the
+  benches 0 pixels differ, the bench pixels are retail's, colour memory identical. GLHL_1_1 shows the benches in
+  the rink's yellow and black; the build shows each team's colours, the home team on the same side as in retail.
