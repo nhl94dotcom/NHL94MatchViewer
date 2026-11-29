@@ -10350,3 +10350,40 @@ Between periods the ROM itself writes a few lines about the game, from what it a
   range in the ROM are retail's own, at the same addresses. But EVO plays in H40 (320 pixels, its 0.2.1 notes:
   the viewport widened from 256) where the floor code clips sprites at screen x 256 and was written for H32's
   camera: on EVO the floor itself is untested.
+
+## NOSE4Web's title colours, and NHL 94's arena animations (2026-11-29)
+
+- **Title colours** (nhl94_title_colours_test.bin C0CE8629: a title picture with bands of the lettering's reds in
+  palette row 3 at y 120-167, and "No NHL Hockey 94" version 2, which writes TitleImg $5394E's palette over the NHL
+  shield's filler row 3, all $0E0). `gen_title_screen_check.py` against retail: palette row 3 now retail's (the
+  lettering's); the bands red, no green pixel in any title frame (every 20th to 400, then every 300); the shield
+  ($52DAA) and NHLPA logo ($5338C) with their tiles, cells and (row, colour) pairs as retail; the credits' font as
+  retail; the title from frame 907 to 3428 as retail, the same handlers after it, the demo, a reset giving the same
+  title. Game Setup: VRAM, colours and screen identical to retail's. Only the lettering's own checks differ (left
+  out, as intended).
+- **The arena animations** (ArenaAnims $FE364: 8 entries of frame list, sprite set; RunArenaAnim loads the set's
+  tiles at arenaanimchars and steps the list; AddArenaAnimSprite draws the current frame; RAM: arenaanim $D6B4,
+  arenaframe $D6AE). Drawn from the ROM over the rink (runs/arena_anims):
+
+  | # | Sprite set | Shows | Started by | Length |
+  |---|---|---|---|---|
+  | 0 | $EA2EC | fans at the top end stand and throw hats, which land on the ice | ShowGoalBox: a home skater's third goal | 267 frames, ends |
+  | 1 | $EAB10 | a man walks to the top glass left of centre (x 112-135, y 16-65), bangs it, walks back | the faceoff pick (1 in 8) | 210, ends |
+  | 2 | $EAB10 | the same, right of centre (x 248-271) | the faceoff pick (1 in 8) | 210, ends |
+  | 3 | $EB816 | fans stand and cheer all round the top end (x 8-375, y 0-144) | the faceoff pick (3 in 8) | 64, loops |
+  | 4 | $EC284 | a fan in the top-left corner and two at the top, frames 1-4 | nothing in retail (no caller, not in FaceoffAnims) | 2312, loops |
+  | 5 | $EC284 | people walking: up the top-left corner's stairs, along the top rows to seats on the right | the faceoff pick (2 in 8) | 230, ends |
+  | 6 | $ED1B0 | the bench players standing up (rows 28-57) | a faceoff with fox <= -$40 and foy <= $C0, over the pick | 100, loops |
+  | 7 | $ED1B0 | the same, once | FallDown: a skater knocked into the left boards (SPAboardleft) with Y within $59 of centre | 300, ends |
+
+  The faceoff pick (puckfaceoff: RandomFaceoffAnim, FaceoffAnims 3,5,3,1,5,2,3,3 by random & 7; SetFaceoffAnim) is
+  started in puckfaceoff2 as the faceoff window is drawn and ended by EndArenaAnim at the drop; for 0, 1, 2, 4, 5 the
+  drop waits at least $10E frames. A hat trick's animation is cut by the next faceoff's setup. List entries (x, y,
+  tile, attribute + size) are rink-picture pixels: AddArenaAnimSprite puts an entry at screen x = x - Hpos - 64, y =
+  y + Vpos - 256, and in play Hpos + plane B's horizontal scroll is -64 in every sample (and the top line is 256 -
+  Vpos), so x and y are the picture's. Checked in the game: animation 3 forced 40 times in play, all 2,429 of its
+  pieces in the sprite table at spots the list predicts through plane B's scroll. The view window (x from Hpos + $30
+  to Hpos + $140, signed; y from $F0 - Vpos to $1E0 - Vpos) skips an entry with $4000 added to x (or y), as showcrowd's
+  does. Not drawn in either replay angle (sflags2 replay bit, sflags4 bit 4) or the side-on view (sflags bit 7); 64
+  sprites at most. Palette line 1 (the crowd's) for 0, 3, 4; lines 0 and 1 for 1, 2, 5; 2 and 3 (the teams') for
+  6, 7. Animations 0, 6 and 7 hold one blank placeholder entry each at (0, 0), no pixels drawn.
