@@ -10278,4 +10278,19 @@ Between periods the ROM itself writes a few lines about the game, from what it a
   (26-29, 42-46: the league's grey bar) are GLHL_1_1's own and hold no face. GLHL_1_1 itself shows the top faces in
   rink colours. The arena animation set differs from retail by 21 pixels (index 13 -> 2), the same in both league
   ROMs; its pieces are drawn in team lines and never in the reverse angle, so they can't be the reverse-angle face.
+- **"Keep this ROM's benches and penalty boxes" with the grey floor, on the league ROM** (glhl_keep_boxes_grey_floor.bin
+  3D80222E, 3 MB: glhl_benches_restored.bin with the original rink picture plus a painted ad imported for both rinks,
+  the reverse flipped, the boxes and benches kept, the floor in rink colour 5). From the ROM: the play rink is
+  retail's but for the 20 kept box cells (rows 38-42 and 49-53, columns 42-43) and the ad (rows 20-21, columns
+  44-45: colour 5 $AAA with dark edges, among the stands' cells); all 68 kept squares (48 bench, 20 box) on both rinks
+  are the league ROM's in words and pixels; the reverse map's rows 85-112 are the league ROM's unchanged; the floor
+  code (now from $1D8484) is the grey floor test's byte for byte but one unused word. Played (two games, then two
+  more with instant replays started after the camera had sat on each side): every sample of play, goals, pause,
+  both replay angles, the period end and period 2 has the boxes', benches' and ad's VRAM tiles as the ROM's; the
+  boxes show the league's grey floor and yellow seat (lines 0), the benches the team lines in both views with the
+  top player in team colours; the floor covers the expected floor exactly (3.3 million pixels, 106,832 in the
+  reverse angle), none on a drawn pixel or outside, gaps only in 63-sprite faceoff close-ups. The reverse map's rows
+  85-112 show only as the replay icon (rows 85-88, columns 32-39, ShowReplayIcon onto plane A in a reverse replay);
+  the camera shows rows 0-84 but one sample at the switch into the reverse angle (screen byte 100, the plane not yet
+  redrawn).
 
