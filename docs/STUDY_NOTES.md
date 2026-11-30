@@ -10631,8 +10631,8 @@ maps the manual to the code; two items followed up from the code:
   paired ($41xx words), the hurt fighter's $312C then $712C against the winner's $612C, no change in strength; the
   paired word ends at exactly $1000, off the box list (2026-11-13). Retail-length fights need nothing.
 - **The faceoff line change box's time.** StartFaceoffLineChange stores $258 (home, $F604) or $168 (visitors, $F5F4)
-  in the puck object's temp1 / temp2 (+$40 / +$42) for a pad's team only (the computer's stay at -1 from the `st`
-  in clockcont); WaitForFaceoffLineChanges' UpdateFaceoffLineChangeTimer subtracts d7 (frames since the last call)
+  in the puck object's temp1 / temp2 (+$40 / +$42) for a pad's team only (the computer's stay at -1 from the two `st`
+  after ReturnGoalies, just before the boxes open); WaitForFaceoffLineChanges' UpdateFaceoffLineChangeTimer subtracts d7 (frames since the last call)
   and, run out with the box still open, takes row A (`clr.w d2 / bsr lcfound`: the NLC build's time-out hook at
   $F69C); a choice made ends it at once (`st`). Measured: a home box opened at frame 2,678 and timed out at 3,278,
   600 frames (25 game seconds, 10 s real). Nothing else reads the two immediates; the box drawing, the energy bar
