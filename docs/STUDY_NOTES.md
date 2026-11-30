@@ -10559,7 +10559,7 @@ maps the manual to the code; two items followed up from the code:
   LW 7, C 3, RW 12) on the build and NLC on the control, every other saved byte the same but the checksum.
 - **Custom line names** (NOSE4Web's plan: linelist $191A6, 7 x 0006 + 3 characters + 00, rewritten in place).
   Readers: only four absolute `movea.l #linelist` ($8610 DrawLineIcon, $B996 SetLCmode2, $FBF0 / $FC00
-  puckfaceoff2), no pc-relative ones; PlayerPositionText follows at $191D4 and is read by its own address, so the
+  puckfaceoff2), no pc-relative ones; PlayerPositionText follows at $191D0 (7 x 6 bytes from $191A6) and is read by its own address, so the
   table can't grow. Other line text is separate: Team Roster's page titles (PlayerStatMenuTxt, "{  Scoring  1  }"
   ... "{Penalty Kill 2 ", at $8CC6, by `print`), the line editor's " Line", the Line Changes menu row; the
   scouting report's "Checking" / "Power Play Adv." are team ratings. printsmall prints length - 2 bytes: $01-$7F
@@ -10574,3 +10574,14 @@ maps the manual to the code; two items followed up from the code:
   with $00 ("L1") moves each box row a column left, out of the frame, and the faceoff window's second name a
   column left; 4 characters (which fit the 6 bytes, the 00 being the 4th printed byte) move the rows right, cut the
   bar and push the faceoff window's second name past its edge. The editor (fixed x per name) takes all of them.
+- **NOSE4Web's line-name builds, played** (nhl94_names_a.bin 067F7FD5: retail + "L 1", "L2 ", "Chk", "PP!", "P-2",
+  "K/1", "k2 " at $191A6; nhl94_names_b.bin 560D7FBE: the NLC build's hooks without its NLC-line data, so every
+  team's NLC is retail's, the same names and "Def" as the 8th entry of the copy at $FFB9A, which ends at $FFBCA).
+  Both: each entry 0006 + 3 characters + 00, linelist ends at $191D0 and $191D0-$191FF (PlayerPositionText, PerLabels)
+  is retail's. `line_names2` (line changes On, penalties on, pad 1 never pressed, 20,000 frames each): open boxes
+  "L 1 / L2 / Chk", "PP! / P-2", "K/1 / k2" with their bars in line; closed boxes (one frame after the box
+  closes) "A L 1", "A PP!", "A K/1" on A, "A Def" on B after even-strength time-outs and short-handed ones
+  (flags $20 / $28), "A PP!" on B's power play; faceoff windows "L 1  L 1", "K/1  PP!", "P-2  K/1", "PP!  K/1" on
+  A, "L 1  Def", "k2  PP!" on B, the second name at the window's right; Edit Lines "L 1 Line", "L2  Line",
+  "Chk Line", "PP! Line", "P-2 Line", "K/1 Line", "k2  Line" on both. On B the editor reads $191A6 and the boxes
+  and faceoff window the copy, so the two lists must carry the same seven names.
