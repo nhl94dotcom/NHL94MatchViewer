@@ -10664,3 +10664,12 @@ maps the manual to the code; two items followed up from the code:
   Retail control: home 600, visitors 360. B pressed 60 frames in: the box closed on that frame every time (34 boxes,
   timer then $FFxx from `st`), the line changed. **Penalty faceoffs:** the first count after a penalty takes 27-28
   frames at once (the timer 239 -> 211), so those boxes last 213 frames; retail does the same (333 of 360), inherited.
+- **Two pads in the original: the same wait, a shorter choice** (retail, line changes On, neither box touched;
+  `box_time2.py`, 5 faceoffs with both pads, 5 home-only, 7 visitors-only). With both pads the visitors' box closed
+  at 360 frames showing its line (row A; screenshots at 330 / 370 / 605), the home box at 600; both timers were out at
+  +601, the puck dropped at +629 / +630 and the clock ran from +870 to +935, exactly as with the home pad alone. With
+  the visitors' pad alone the wait ended at +361 and the puck dropped at +389. So WaitForFaceoffLineChanges holds
+  the drop until both have run out: in a two-pad game both teams wait 600 frames (10 s real, 25 game s); the
+  visitors only have 360 (6 s real, 15 game s) to choose, then see their line while the home side still chooses. A
+  visitors' B pressed at +420 (box closed) changed nothing. At penalty faceoffs both are 27 frames shorter (333 /
+  573, the first count's jump).
