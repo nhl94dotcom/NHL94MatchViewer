@@ -10606,3 +10606,35 @@ maps the manual to the code; two items followed up from the code:
   frames, up to 62 sprites before the floor; once in 15,300 samples a floor sprite's lines passed the VDP's line
   limit, no floor pixel missing. glhl_box_floor plays as glhl_floor_cap did (2,723 / 2,730, 171 / 171): no box
   sprites.
+
+## A power play after a fight injury, and the faceoff line change box's time (2026-11-30, for NOSE4Web)
+
+- **No injury roughing in a fight.** chaos's fight injury (`.FightFall` past the roll at $20081E) sets the injury
+  animation, calls setInjuryType ($144AC) with a2 = the loser, writes $112C into his tmpdst and InjCntDown = 3, and
+  goes on. Retail's roughing ($12, AddPenalty2 at $1448C) and Stop4Pen are FallDown's code after its own
+  `bsr setInjuryType` ($14450), which the fight never reaches; no $12 entry came up in any fight-injury game below.
+- **The power play is the winner's fighting major, uncancelled.** InProgress (.Sa, `cmp.b #5,d2` at $1228C, the 5
+  at $1228F) marks two equal box times coincidental only for 5-minute penalties. The league build (glhl, chaos's
+  own fight patch) has Fighting and Fighting * at 4 minutes, so its fight majors never pair: two healthy fighters
+  leave both teams a man down (4 on 4 with a second fight), and when the patch hurts the loser his word keeps $1000
+  (not counted), so his team plays a man up for the winner's whole major, which the summary does log (Fighting *).
+  `fight_pp_probe` (computer games, Fighting On, every loser hurt: $20081E's `bgt.w` NOPed in scratch copies; fights
+  stopped after the first injury): the league build as it is (penalty time 60) 4/5 then 5/6 for the hurt fighter's
+  team through the winner's 240 s ($00F0, a 4:00 power play); with Penalty time 120 and NOSE4Web's fight time 5:00
+  (A_hurt) 5 on 4, the scoreboard "Pwr Play 5:00", on two seeds. A control with the fights at 5 minutes paired them
+  ($612C / $712C), no power play.
+- **And after the major: a penalty of an hour.** Not coincidental, the hurt fighter's word counts down through
+  $1000 to **$0FFF** (4,095 s, counted: bit 12 gone): from the next recount (InProgress_ap at any penalty) his team
+  is a man short, $0FB8 / $0F37 left in two runs, until a power-play goal against releases it (once) or the game
+  ends. (Predicted in the 2026-11-13 study of the $112C word; now seen.)
+- **The fix, played on the user's settings:** $1228F from 5 to the league's fighting minutes (4): every fight major
+  paired ($41xx words), the hurt fighter's $312C then $712C against the winner's $612C, no change in strength; the
+  paired word ends at exactly $1000, off the box list (2026-11-13). Retail-length fights need nothing.
+- **The faceoff line change box's time.** StartFaceoffLineChange stores $258 (home, $F604) or $168 (visitors, $F5F4)
+  in the puck object's temp1 / temp2 (+$40 / +$42) for a pad's team only (the computer's stay at -1 from the `st`
+  in clockcont); WaitForFaceoffLineChanges' UpdateFaceoffLineChangeTimer subtracts d7 (frames since the last call)
+  and, run out with the box still open, takes row A (`clr.w d2 / bsr lcfound`: the NLC build's time-out hook at
+  $F69C); a choice made ends it at once (`st`). Measured: a home box opened at frame 2,678 and timed out at 3,278,
+  600 frames (25 game seconds, 10 s real). Nothing else reads the two immediates; the box drawing, the energy bar
+  and the computer's line (SetFaceoffComputerLine after both run out) don't use the values. The same $258 / $168
+  pair is in NHLPA '93 ($C1A0 / $C190) and NHL '95 (faceoff95.asm): inherited, no reason in the code.
