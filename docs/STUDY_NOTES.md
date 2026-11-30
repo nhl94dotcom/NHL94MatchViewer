@@ -10518,3 +10518,19 @@ maps the manual to the code; two items followed up from the code:
   #$40,d6` (BC7C 0040) also at $16178, $161BC, $1625A, $162EA; setvideo's `jsr AddArenaAnimSprite` at $15EF2. The
   animation lists the home bench's pieces first, the visitors' last. Penalty-box people (CrowdSprites 26-31): two
   pieces each (8 x 24 and 8 x 16) in team lines 2 / 3, only while someone sits there: they can't paint a box ice.
+- **NOSE4Web's floor cap, played** (glhl_floor_cap.bin CDEC93E6: the keep-boxes build plus the cap and 16 floor-tile
+  bytes, the bottom strip rule; nhl94_floor_cap.bin 2F453340: retail, the floor in colour 5, the cap). The hook at
+  $15EF2 counts the floor entries in view with the floor code's own list choice and tests and writes $40 - count to
+  $FFF9A0; AddArenaAnimSprite's and showcrowd's caps compare with it. Free RAM: the keep-boxes build never changed
+  $FFE000-$FFFEB6 in two periods (`gen_ram_use_check`), and the cap build in a whole game changed only $FFF9A1 there.
+  `cap_floor` reads the game's own list (Satt $FFC018, built by the same setvideo call that writes the cap; video
+  memory holds the previous build's list, which made a first count look a sprite short whenever a bench came into
+  view): through animations 6 and 7 the floor drawn against the cap's count, league board-check copy 2,723 / 2,730
+  and 171 / 171, retail 5,347 / 5,354; the shortfalls are single frames with lists far under the cap (not the cap's
+  doing; frames without an animation show them as well). When the cap bound (retail, 45 frames of animation 6) the 45
+  pieces left out were all the visitors' bench; on the league copy it never bound in animations 6 / 7 (lists up to
+  57 before the floor), 3 frames in animation 3. `floor_check` on both: no floor pixel on a drawn bench pixel, the
+  expected floor covered in play, after goals, paused and in period 2; outside the bench only on the replay's switch
+  frames, as before; the floor tiles as the ROM's but before setupice and at the period end. Crowd, side-on views,
+  replays and intermissions played on both (`fans_play`), nothing missing; the games part (the beam-timed
+  randomness), so not compared frame by frame. showref (after showcrowd, no cap) never pushed the floor out.
