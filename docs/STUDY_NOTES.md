@@ -10404,3 +10404,27 @@ Between periods the ROM itself writes a few lines about the game, from what it a
   lower tile numbers. Row 3 with the shield and lettering both off: the title picture's own row 3, also $0E0 filler
   on retail. Tile budget for a new lettering: picture + 40 + 39 + lettering + 94 (font) <= $500, so even a 896-tile
   picture leaves room for 30 x 6 = 180.
+
+## The decomp repos checked for news (2026-11-29)
+
+NHL94Genesis a1e6713, NHL95Genesis 7f03ec1, NHL94SNES 236e2b46 (all 2026-11-24), NHL94SNES-SA1 a981a87b (11-21): nothing
+newer upstream. Since 11-15 mostly names, struct fields and the Sega CD port. Facts: the SA-1 source's PostCount fix
+(11-21; the bug as NOSE4Web's postsFix above, VIEWER_NOTES), the SNES catch limit's base $2000 (SNES_SHOOTING 5.4 has
+8,192 already) and `pcframes` (puckcross + 2 is frames to the crossing, not a y). Each repo's new docs/MANUAL_FEATURES.md
+maps the manual to the code; two items followed up from the code:
+- **NHL '95's shot block** (replay95.asm `chkblock` / `CanBlock`, logic95.asm `check4check` / `check4check2`, SPAblock:
+  frames SPFblock 4 + 4 + 40, then a forward fall). **A person** (pfjoycon, bit 3): A without the puck goes to
+  Holdplayer (input95), whose plain hold (no impact) asks chkblock: when the opposing carrier is in shot-aim mode
+  (sflags sfssdir) or an opponent shot within the last 30 frames (ShotTimer, $1E), the hold becomes the block. No zone,
+  distance or facing test (chkblock's facing test sits after a `bra` and is never reached), no once-a-shot limit. **The
+  computer's skaters** (check4check from the chase and defence assignments: `btst #pfjoycon / bne` skips CanBlock for
+  a person's skater, so the disassembly's "a joystick player" comment has it backwards): block when CanBlock allows:
+  not locked, the carrier on the other team and in shot-aim mode, at most once per wind-up (GameFlags $BF08 bit 2, set
+  at the block, cleared once sfssdir clears), at least $56 from centre toward his own goal, on the puck's side of x 0
+  and within $B2 of it in y, the direction (vtoa) from him to the puck the same as from his own goal line ($10B) to
+  the puck, and facing that way or next to it. The manual's "press A in your defensive zone": A, yes; the zone is
+  tested only for the computer.
+- **SNES playoff length** (setoptions, NewPO, ResolveGames): Play Mode 2, **New Playoffs, is one game a round**
+  (NewPO sets bosgames to 7, "single games": ResolveGames records the score, no series wins); Play Mode 3, **Best of
+  7**, clears bosgames, which then counts the games of a round 0-6 (4 wins decide; the round ends at 7). The manual's
+  "one win a round" is New Playoffs. (The Genesis has no single-game playoffs.)
