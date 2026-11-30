@@ -695,6 +695,12 @@ charging, slashing, cross-checking, hooking, tripping, penalty shot, interferenc
 
 From the ROM's rule table: the SDL league ROMs use **1-minute minors**.
 
+**Never fewer than three skaters** (`InProgress_ap`, called through `InProgress` at each whistle). **Code**. Each team's
+players on the ice (`tmap`) start at 6 and lose one for every player in the box, but never go below 4: the goalie and
+three skaters. A coincidental penalty or an injured player doesn't count. So with three in the box a team still plays three
+skaters (whether the third penalty's time runs from the whistle isn't checked). The same as the Genesis
+(STUDY_NOTES "two minors give 4-on-4"); the manual says so too.
+
 ### 8.5 Which moves draw which penalty
 
 Every call is the roll of 8.1 (0 up to the range) against the move's threshold. **Code** (`checkcheck`, `Bcheck`,
