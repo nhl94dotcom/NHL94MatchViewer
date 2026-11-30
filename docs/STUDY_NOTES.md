@@ -10522,7 +10522,8 @@ maps the manual to the code; two items followed up from the code:
   bytes, the bottom strip rule; nhl94_floor_cap.bin 2F453340: retail, the floor in colour 5, the cap). The hook at
   $15EF2 counts the floor entries in view with the floor code's own list choice and tests and writes $40 - count to
   $FFF9A0; AddArenaAnimSprite's and showcrowd's caps compare with it. Free RAM: the keep-boxes build never changed
-  $FFE000-$FFFEB6 in two periods (`gen_ram_use_check`), and the cap build in a whole game changed only $FFF9A1 there.
+  $FFE000-$FFFEB6 in two periods (`gen_ram_use_check`), and each cap build (glhl_floor_cap and, checked in the review, nhl94_floor_cap) in a whole
+  game changed only $FFF9A1 there.
   `cap_floor` reads the game's own list (Satt $FFC018, built by the same setvideo call that writes the cap; video
   memory holds the previous build's list, which made a first count look a sprite short whenever a bench came into
   view): through animations 6 and 7 the floor drawn against the cap's count, league board-check copy 2,723 / 2,730
@@ -10547,8 +10548,12 @@ maps the manual to the code; two items followed up from the code:
 - **Off plays Sc1, played** (nhl94_off_sc1.bin 6C9D36C6: the patch at $171CE, every team's NLC made unlike its Sc1;
   a control with $171CE put back). `off_probe` (OptLine set at Game Setup, penalties on, pad 1 on MTL never
   pressed, LA the computer, two periods): Off, both teams on Sc1 all game, the visitors short-handed too, and in
-  period 2 (tmlines[0] = Sc1); the control's Off on NLC. On and Auto: the build and the control identical frame for
-  frame (Auto plays as On: SetupStart makes it 0), tmlines[0] Sc1 in both. Edit Lines with Off: "Sc1 Line" with
+  period 2 (tmlines[0] = Sc1); the control's Off on NLC. On and Auto: the build and the control gave identical counts
+  (each team's tmline, man advantage and line on the ice, sampled every 4th frame through two periods; games
+  compared by counts, not frame by frame) (Auto plays as On: SetupStart makes it 0), tmlines[0] Sc1 in both. The
+  home team was never short-handed in the Off game (only LA killed penalties). The ROM is retail plus the NLC
+  build's NLC-line data in all 28 teams (LW, C, RW of line 1) and its checksum skip; none of the NLC build's
+  time-out hooks. Edit Lines with Off: "Sc1 Line" with
   Sc1's players on the build; the control shows the same "Sc1 Line" label over NLC's players. Save Team Line
   (`off_save`; save RAM holds one byte in two): the first line saved as Sc1 (2 goalies, 14 forwards: LD 23, RD 18,
   LW 7, C 3, RW 12) on the build and NLC on the control, every other saved byte the same but the checksum.
