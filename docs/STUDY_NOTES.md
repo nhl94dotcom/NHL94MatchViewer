@@ -10638,3 +10638,29 @@ maps the manual to the code; two items followed up from the code:
   600 frames (25 game seconds, 10 s real). Nothing else reads the two immediates; the box drawing, the energy bar
   and the computer's line (SetFaceoffComputerLine after both run out) don't use the values. The same $258 / $168
   pair is in NHLPA '93 ($C1A0 / $C190) and NHL '95 (faceoff95.asm): inherited, no reason in the code.
+
+### NOSE4Web's fight pairing and box time builds, played (2026-11-30)
+
+- **The builds.** glhl_fight_pair_box4.bin (6EF29943) against glhl_box_floor: $1228F 05 -> 04, $F5F4 / $F604 ->
+  $00F0, the header checksum, and the hook block moved $1D2C3E -> $1D92DC (240 bytes, byte for byte the same, no
+  absolute address into itself; the jsr's at $88CA / $892A follow it). nhl94_box4.bin (A41167BC) against retail: the
+  two timers, the checksum, and the checksum check every NOSE4Web save has (the jsr at $300 NOPed, $FFAC0 cleared:
+  the same in the earlier names / Off-Sc1 / NLC builds). The league build holds penalty time 60 and no fight time
+  hook, as glhl_box_floor did; the user's settings (penalty time 120, fight time 5:00) were laid on scratch copies as
+  before.
+- **Fights pair.** `fight_pp_probe` (computer games, Fighting On, ratings 14; two seeds each): the user's settings with
+  every loser hurt ($20081E NOPed, fights stopped after the first injury), the build as it is with losers hurt, and
+  the user's settings with no injury forced. 37 fights, every one paired: $612C / $612C ($60F0 / $60F0 at the build's
+  own 4:00), the hurt fighter's $712C against the winner's $612C (3 hurt fighters). Strength followed the counted
+  words in every row but the frames while a fight's first word is pending ($2xxx) and one single-frame recount lag;
+  no counted word without a summary entry. The hurt fighter's word counted down to $1000 and left the box list (2 of
+  3; the third game ended first), no power play, no hour-long penalty. The power plays the runs had came from Fight
+  Instigator ($2A, 2 minutes, logged as $AA / $2A) and other logged penalties.
+- **The box at 4 seconds.** `box_time.py` (line changes On; pad 1 home, pad 1 visitors, or both pads, pad 2 given
+  the visitors only while the clock is stopped; box open while a pad skater's pf2lcm bit is set): 46 untouched
+  boxes, home and visitors, on nhl94_box4, on a scratch copy of nhl94_nlc.bin with the same two words (the NLC
+  time-out hook) and on the league build; 41 timed out 240 frames after they opened (4.0 s real, 10 game s; two at
+  241), the other 5 at penalty faceoffs (below).
+  Retail control: home 600, visitors 360. B pressed 60 frames in: the box closed on that frame every time (34 boxes,
+  timer then $FFxx from `st`), the line changed. **Penalty faceoffs:** the first count after a penalty takes 27-28
+  frames at once (the timer 239 -> 211), so those boxes last 213 frames; retail does the same (333 of 360), inherited.
