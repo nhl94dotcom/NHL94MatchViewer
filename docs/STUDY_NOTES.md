@@ -10585,3 +10585,23 @@ maps the manual to the code; two items followed up from the code:
   A, "L 1  Def", "k2  PP!" on B, the second name at the window's right; Edit Lines "L 1 Line", "L2  Line",
   "Chk Line", "PP! Line", "P-2 Line", "K/1 Line", "k2  Line" on both. On B the editor reads $191A6 and the boxes
   and faceoff window the copy, so the two lists must carry the same seven names.
+- **NOSE4Web's penalty-box floor** (nhl94_box_floor.bin C67733A3: retail, floor colour 5, colour word $8005 and 10
+  list entries, 40 tiles $680-$6A7; glhl_box_floor.bin 4E56A84A: the keep-boxes build with only the flag bit set,
+  its 6 entries and 20 tiles unchanged, its boxes painted solid). The box entries sit at rows 38-42 / 49-53, play x
+  $150 (columns 42-43), reverse x $20; the reverse's 16 x 8 entry at $69C has no flip bit, harmless (tiles $69C-$69D
+  are a symmetric strip). Laid on both rink maps pixel by pixel (`floor_static_px`, rink tiles from VRAM in play and
+  in the reverse-angle replay): each box takes 693 floor pixels, all on see-through pixels (581 on the row rule, every
+  one covered; 112 on the bottom strip), none on a drawn pixel or outside the squares, in both angles; the benches
+  as before (550). Played (`floor_check2`, `box_scene`: computer games, penalties on): no floor pixel on a drawn box
+  or bench pixel or outside the squares in play, after a goal, paused, in period 2 and in the normal-angle replay
+  (box floor in view 104,703 pixels, all covered; the reverse angle never had a box in view, hence the map check);
+  2,290,657 expected box-floor pixels in play with a penalty running, none uncovered; the penalty-box people drawn
+  in front (the floor last in the link order). VRAM (`box_vram`, every 4th frame through play, a goal, all 16 pause
+  items with their pages, the replays, the period end and period 2): the 40 tiles as the ROM's throughout but the
+  period end (cleared, put back by setupice); retail keeps unused lettering at $680-$6BF that nothing shows; the
+  only cells naming tiles $680-$6A7 are four stale plane B cells in row 31 (columns 17, 21, 25, 29), in retail too,
+  never in view. Sprite room (`cap_floor`, every board check starting animation 7, 20,000 frames): the floor drawn
+  against the cap's count 30,641 / 30,634 (single short frames with short lists, as before), the cap binding in 23
+  frames, up to 62 sprites before the floor; once in 15,300 samples a floor sprite's lines passed the VDP's line
+  limit, no floor pixel missing. glhl_box_floor plays as glhl_floor_cap did (2,723 / 2,730, 171 / 171): no box
+  sprites.
