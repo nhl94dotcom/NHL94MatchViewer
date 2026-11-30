@@ -10387,3 +10387,20 @@ Between periods the ROM itself writes a few lines about the game, from what it a
   does. Not drawn in either replay angle (sflags2 replay bit, sflags4 bit 4) or the side-on view (sflags bit 7); 64
   sprites at most. Palette line 1 (the crowd's) for 0, 3, 4; lines 0 and 1 for 1, 2, 5; 2 and 3 (the teams') for
   6, 7. Animations 0, 6 and 7 hold one blank placeholder entry each at (0, 0), no pixels drawn.
+- **NOSE4Web's next round (stand animations off, the title's logos).** (1) "No fans" version 2's change at $FD78A
+  (`4A78 D6B4 6B00 0108` -> `0C78 0006 D6B4 6D5C`, cmpi.w #6,(arenaanim) / blt.s) branches to $FD792 + $5C = $FD7EE,
+  an rts reached before AddArenaAnimSprite pushes anything; the routine's own exit is the rts at $FD898. Negative and
+  0-5 return, 6 and 7 go on to the usual checks. Other readers of arenaanim (RunArenaAnim, puckfaceoff2's $10E wait,
+  StartArenaAnim / EndArenaAnim, the init) don't pass through it. (3) The title's blocks: the shield $FF170-$FF19B
+  (printz at 1,1; NHLShieldImg $52DAA, d5 = 8), the NHLPA logo $FF19C-$FF1C7 (at $19,1; PAlogoImg $5338C, d5 = 0),
+  the lettering $FF1C8-$FF1F3 (at 1,$E; TitleImg $5394E, d5 = 8; its pointer the operand at $FF1D6); each skipped by
+  `60 00 00 2A` at its start. dobitmap's d5: bit n copies palette line n of the image's 4-line palette into the fade
+  target (the title picture $F, lines 0-3; the shield 8, line 3 only, all $0E0 filler; the NHLPA logo 0, none). The
+  shield and NHLPA maps draw in lines 0-1 (the picture's colours); the lettering's 180 cells in line 3, priority set
+  by printz's attribute through dobitmap's XOR (the map words have it clear), on plane B over the picture in the
+  window plane. Played from power-on (`gen_title_screen_check.py`, four scratch ROMs: shield off, NHLPA off, shield
+  and lettering off, all three off): layout, line scroll, the credits' font, the tile limit, the demo and a reset as
+  retail; the title's end at frame 3428 (3427 with the lettering off too: less to unpack); later images simply take
+  lower tile numbers. Row 3 with the shield and lettering both off: the title picture's own row 3, also $0E0 filler
+  on retail. Tile budget for a new lettering: picture + 40 + 39 + lettering + 94 (font) <= $500, so even a 896-tile
+  picture leaves room for 30 x 6 = 180.
