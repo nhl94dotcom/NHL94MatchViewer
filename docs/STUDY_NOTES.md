@@ -10463,3 +10463,31 @@ maps the manual to the code; two items followed up from the code:
   players), and 70 of the bench animation's entries (animations 6 / 7) draw over them. Played: no hidden entry ever
   drawn (crowd and arena, play, penalty and side-on, replay, intermission); animation 2 at a faceoff drew nothing;
   animation 6 drew 1,243 pieces, 673 of them on the snow.
+
+## NOSE4Web's bench retest, the faceoff floor report, and an NLC line on time-out (2026-11-30)
+
+- **nhl94_bench_c.bin (F7EE8A53)**: the outdoor theme now leaves the bench and penalty-box squares alone: 0 changed
+  pixels in play columns 4-5 rows 30-41 / 47-58 and columns 42-43 rows 38-42 / 49-53, nor in the reverse rink's
+  mirrored squares; the fan tables' 1,600 changed bytes all x + $4000 as before; no kept arena entry on a changed
+  pixel (animations 6 / 7: 236 entries, none). Played (`fans_play`): animation 6 drew 3,003 pieces, all kept entries,
+  no hidden entry ever drawn. The floor code is title_a's, moved ($1017F4 / $101874).
+- **"The benches flash ice when they animate at faceoffs"** (a league user, grey floor). `faceoff_floor` plays
+  computer games with the clock held up and, through every animation 6 (left-of-centre faceoffs) and 40 frames
+  after, checks each floor sprite pixel against the frame the core drew (Genesis Plus GX, default sprite limits) and
+  the sprite table that frame was drawn from (the state after a frame holds the next frame's table), counting the
+  sprites and sprite pixels on each line before the floor in link order. ROM c, the grey floor test and the league
+  keep-boxes build, 45,000 frames each (6, 4 and 4 animations, 1,000-1,600 frames of animation each): no floor
+  pixel on a line already at 16 sprites or 256 sprite pixels; the floor shows wherever nothing is in front of it
+  (arena pieces in front show their own colours, lines 2 / 3). The backdrop's ice colour on floor pixels: none on
+  ROM c or the grey test during the animation; on the league build 314 pixels in a single frame (68 frames into
+  one animation), and on ROM c 334 in the frames just after one ended: single frames, never a repeating flash.
+  Not reproduced; the line limit isn't it on this emulator. (A first version of the test captured one stale
+  picture after its first screenshot, which turned frame capture off; corrected before these numbers.)
+- **NLC on a faceoff time-out** (NOSE4Web's design for a league, line changes On): retail addresses and a review in
+  the reply. The time-out is `clr.w d2 / bsr.w lcfound` at $F69C (row A, which keeps the current line:
+  getlchoice's table maps tmline 1's row 0 to Sc2); lcfound $BB06 writes tmline at $BB2C then `jsr setpersonel`
+  ($15788); SetPlList takes the line at $1584C; getlinee at $12EB8 (also used by linebar with the shown row's line);
+  SetLCmode2's closed row at $B974-$B97F ($B980 is a branch target); puckfaceoff2's names at $FBD0, linelist
+  ($191A6, 7 strings, followed by the position names) at $860E (the line editor), $B994, $FBEE and $FBFE;
+  SetupTeamForIntermission's `clr.w tmline(a3)` at $1306C. tmflags (byte $30 of each team struct, $C6FE / $CA62)
+  uses bits 0-4 only, by bset / bclr / btst; the team structs are cleared at each game's start.
