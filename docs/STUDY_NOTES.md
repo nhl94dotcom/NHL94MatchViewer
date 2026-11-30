@@ -10557,3 +10557,20 @@ maps the manual to the code; two items followed up from the code:
   Sc1's players on the build; the control shows the same "Sc1 Line" label over NLC's players. Save Team Line
   (`off_save`; save RAM holds one byte in two): the first line saved as Sc1 (2 goalies, 14 forwards: LD 23, RD 18,
   LW 7, C 3, RW 12) on the build and NLC on the control, every other saved byte the same but the checksum.
+- **Custom line names** (NOSE4Web's plan: linelist $191A6, 7 x 0006 + 3 characters + 00, rewritten in place).
+  Readers: only four absolute `movea.l #linelist` ($8610 DrawLineIcon, $B996 SetLCmode2, $FBF0 / $FC00
+  puckfaceoff2), no pc-relative ones; PlayerPositionText follows at $191D4 and is read by its own address, so the
+  table can't grow. Other line text is separate: Team Roster's page titles (PlayerStatMenuTxt, "{  Scoring  1  }"
+  ... "{Penalty Kill 2 ", at $8CC6, by `print`), the line editor's " Line", the Line Changes menu row; the
+  scouting report's "Checking" / "Power Play Adv." are team ratings. printsmall prints length - 2 bytes: $01-$7F
+  through SmallFontMap ($AAC52; 128 map words, 94 tiles), `@` the cell $7FF (drawn black in the box), `^` skips a
+  column without drawing, $00 prints nothing and doesn't move x, $F8-$FF are control codes that take the next
+  bytes, $80-$F7 index past the 9-entry ControlCodeJumpTable (a jump through code bytes). Glyphs: A-Z, a-z, 0-9
+  (O and 0 the same tile), ! " ' ( ) , - . / : ? _, arrows and marks on # $ % * + ; < = [ ] { }; & > \ ` | ~ blank
+  (tile 0); $12-$14 and $16-$19 small marks (PerLabels' 1st / 2nd / 3rd). Played (`line_names`: scratch copies of
+  retail with Sc1 / Sc2 / Chk replaced, lines On, 4,000 frames): the closed box prints "A " + name, draws the bar
+  at the x reached and steps back 5, and the faceoff window adds 4 after the first name, so both expect exactly 3
+  columns: spaces anywhere ("L 1", " L2") print right in the box, the faceoff window and the editor; a name padded
+  with $00 ("L1") moves each box row a column left, out of the frame, and the faceoff window's second name a
+  column left; 4 characters (which fit the 6 bytes, the 00 being the 4th printed byte) move the rows right, cut the
+  bar and push the faceoff window's second name past its edge. The editor (fixed x per name) takes all of them.
