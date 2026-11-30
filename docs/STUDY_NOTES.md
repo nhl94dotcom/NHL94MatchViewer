@@ -10534,3 +10534,13 @@ maps the manual to the code; two items followed up from the code:
   frames, as before; the floor tiles as the ROM's but before setupice and at the period end. Crowd, side-on views,
   replays and intermissions played on both (`fans_play`), nothing missing; the games part (the beam-timed
   randomness), so not compared frame by frame. showref (after showcrowd, no cap) never pushed the floor out.
+- **Sc1 instead of NLC with line changes Off** (NOSE4Web's plan: CopyTeamLines' `tst.w OptLine / beq.w` at $171CE,
+  4A78 D058 6700 0020 in retail, to `btst #1,($D059).w / beq.s $171F4`, 0838 0001 D059 671E: 0 and 1 copy lines 2-8,
+  2 line 1 and 3-8). From the code: SetupStart turns Auto (2) into 0 with sflags7 bit 4 before a game, so in play
+  OptLine is 0 or 1; with Off nothing changes tmline (no boxes, SetFaceoffComputerLine / CompLine skipped, the
+  intermission clears it), so both teams, the computer's too, play tmlines[0]. SetPlList takes the goalie from
+  tmgoalie (the G byte of a line is never used for who plays); substitutes for a boxed or injured skater come from
+  sublist over all of tmlines, so line 0's entries are now Sc1's; the in-game line editor with Off edits slots 1-5
+  of line 0 only; EncodeTeamLines saves tmlines' slots whatever OptLine is (so a save made with Off held NLC in its
+  first line, now Sc1); "Set Original lines" calls CopyTeamLines with OptLine 0 / 1. No shootout code reads
+  tmline or tmlines.
