@@ -10491,3 +10491,16 @@ maps the manual to the code; two items followed up from the code:
   ($191A6, 7 strings, followed by the position names) at $860E (the line editor), $B994, $FBEE and $FBFE;
   SetupTeamForIntermission's `clr.w tmline(a3)` at $1306C. tmflags (byte $30 of each team struct, $C6FE / $CA62)
   uses bits 0-4 only, by bset / bclr / btst; the team structs are cleared at each game's start.
+- **NLC played** (NOSE4Web's nhl94_nlc.bin F184D092: the hooks as drafted, with their fix of my draft's `clr.w d2`,
+  which sat between the compare and the branch and set Z; every team's NLC line made unlike its Sc1). `nlc_probe`:
+  line changes On and penalties on in RAM at Game Setup, pad 1 on the home team and never pressed, the computer
+  against it; tmline, tmflags, tmap and tmlcchoice of both teams and the skaters' positions and roster slots each
+  frame. Even-strength time-outs (frames 3278, 18340, 25617, 39148) set bit 5 with tmline 0, and the home skaters
+  become the NLC line within about 200 frames (LD 18, RD 17, LW 12, C 5, RW 7 against Sc1's 23, 18, 7, 3, 12); a
+  time-out with NLC on keeps it; short-handed the time-out picks PK1 and clears the flag, on a power play PP1 and
+  clears it; after the penalty kill the next even-strength time-out gives NLC again; NLC carries over both
+  intermissions (the other games' highlights load their teams into the same structs, so the flag reads 0 during
+  them and returns with the game). The closed box reads "A NLC" with an energy bar, "A PK1" short-handed; the faceoff
+  window "Sc1 NLC" (NLC under the home centre). A press at a box with NLC on: A gives the real Sc1 (flag cleared),
+  B Sc2 ("B Sc2", names "Sc2 Sc2"). Not checked: a pad-2 (visitors) person team, the bar's value against the
+  players' energy.
