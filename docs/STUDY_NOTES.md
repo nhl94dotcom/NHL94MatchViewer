@@ -10432,3 +10432,34 @@ maps the manual to the code; two items followed up from the code:
   (NewPO sets bosgames to 7, "single games": ResolveGames records the score, no series wins); Play Mode 3, **Best of
   7**, clears bosgames, which then counts the games of a round 0-6 (4 wins decide; the round ends at 7). The manual's
   "one win a round" is New Playoffs.
+
+## NOSE4Web's title and fans test ROMs (2026-11-29)
+
+- **nhl94_title_a.bin (987BEEAB, 2 MB)**: retail plus a typed lettering, no NHLPA logo, "No fans" v1 and v2 and the
+  bench floor. From the ROM: the NHLPA block skipped (`60 00 00 2A` at $FF19C); TitleImg's pointer (the operand at
+  $FF1D6) now $FFAC0, over the NOPed checksum routine: 99 raw tiles, a 30 x 6 map (priority clear, line 3), its
+  palette's row 3 retail's lettering reds; $16216 `4E 75`; $FD78A as checked before; the floor code at $10113C (sprites,
+  from $15F00) and $1011BC (tiles, from setupice at $16AFA) is the grey floor test's instruction for instruction
+  (only its own addresses moved), the same play and reverse lists, and the same 20 tiles but for the last two pixel
+  rows of the bottom 16 x 32 sprite, now colour 5 across all 16 pixels ("the bottom strip rule": the see-through
+  rows at the foot of each bench, map y 334-335 and 470-471). Title (`gen_title_screen_check.py`, against retail with
+  the checksum call NOPed): layout, line scroll, no sprites, the shield, the credits' font (now from tile 665),
+  nothing past $4FF, the demo and a reset as retail; the lettering shows in rows 16-18. Played (`fans_play`, the
+  crowd-off check's cases plus 4,800 frames of play): no crowd sprite in play, the goal celebration, replays or the
+  intermission; the penalty-box players drawn as before; animations 1 and 3 started at faceoffs (229 and 287 frames)
+  drew nothing; animation 6 drew (1,243 pieces in 198 frames). The floor (`floor_check`, two games): no floor pixel on
+  a drawn bench pixel; outside the bench squares only on the replay's switch frames (screen byte 100, 1,512 pixels),
+  the expected floor always covered but on those frames; the two new rows land on see-through bench pixels.
+- **nhl94_title_b.bin (1A2EDED9, 2 MB)**: no shield, no lettering (`60 00 00 2A` at $FF170 and $FF1C8), the outdoor
+  theme on both rinks and on the side-on picture (SetHor's pointers at $12BBC / $12BC4 now $FFAC0, 173 tiles against
+  212), and 137 fans hidden. The shield's own palette row 3 ($53316) was given the lettering's reds: never loaded,
+  since its block is skipped (row 3 on the title is the picture's $0E0 filler, unused). Every one of the 1,600 changed
+  bytes in the fan tables is an entry's x raised by $4000: CrowdSprites 881 entries (777 rink, 104 side-on), the arena
+  animations 719 (animations 1-5 all, the hat trick's 67 of 113, the bench's none). Drawn from the ROM over the
+  changed picture pixels: kept crowd entries never on a changed rink pixel; 3 side-on ones are (frames 58, 59, 62:
+  the penalty-box players). The hat trick's 46 kept entries are the hats from frame 7, all over unchanged pixels
+  (glass and ice); their throwers and rise are hidden, so the hats first appear at the glass. But the theme repaints
+  each bench square's column 4 at y 264-312 and 408-456 (768 pixels: snow and a tree over the left of the seated
+  players), and 70 of the bench animation's entries (animations 6 / 7) draw over them. Played: no hidden entry ever
+  drawn (crowd and arena, play, penalty and side-on, replay, intermission); animation 2 at a faceoff drew nothing;
+  animation 6 drew 1,243 pieces, 673 of them on the snow.
