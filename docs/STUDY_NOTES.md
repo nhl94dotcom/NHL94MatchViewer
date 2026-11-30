@@ -10544,3 +10544,11 @@ maps the manual to the code; two items followed up from the code:
   of line 0 only; EncodeTeamLines saves tmlines' slots whatever OptLine is (so a save made with Off held NLC in its
   first line, now Sc1); "Set Original lines" calls CopyTeamLines with OptLine 0 / 1. No shootout code reads
   tmline or tmlines.
+- **Off plays Sc1, played** (nhl94_off_sc1.bin 6C9D36C6: the patch at $171CE, every team's NLC made unlike its Sc1;
+  a control with $171CE put back). `off_probe` (OptLine set at Game Setup, penalties on, pad 1 on MTL never
+  pressed, LA the computer, two periods): Off, both teams on Sc1 all game, the visitors short-handed too, and in
+  period 2 (tmlines[0] = Sc1); the control's Off on NLC. On and Auto: the build and the control identical frame for
+  frame (Auto plays as On: SetupStart makes it 0), tmlines[0] Sc1 in both. Edit Lines with Off: "Sc1 Line" with
+  Sc1's players on the build; the control shows the same "Sc1 Line" label over NLC's players. Save Team Line
+  (`off_save`; save RAM holds one byte in two): the first line saved as Sc1 (2 goalies, 14 forwards: LD 23, RD 18,
+  LW 7, C 3, RW 12) on the build and NLC on the control, every other saved byte the same but the checksum.
