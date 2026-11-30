@@ -10427,4 +10427,4 @@ maps the manual to the code; two items followed up from the code:
 - **SNES playoff length** (setoptions, NewPO, ResolveGames): Play Mode 2, **New Playoffs, is one game a round**
   (NewPO sets bosgames to 7, "single games": ResolveGames records the score, no series wins); Play Mode 3, **Best of
   7**, clears bosgames, which then counts the games of a round 0-6 (4 wins decide; the round ends at 7). The manual's
-  "one win a round" is New Playoffs. (The Genesis has no single-game playoffs.)
+  "one win a round" is New Playoffs.
