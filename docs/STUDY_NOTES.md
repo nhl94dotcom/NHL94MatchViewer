@@ -10580,8 +10580,8 @@ maps the manual to the code; two items followed up from the code:
   Both: each entry 0006 + 3 characters + 00, linelist ends at $191D0 and $191D0-$191FF (PlayerPositionText, PerLabels)
   is retail's. `line_names2` (line changes On, penalties on, pad 1 never pressed, 20,000 frames each): open boxes
   "L 1 / L2 / Chk", "PP! / P-2", "K/1 / k2" with their bars in line; closed boxes (one frame after the box
-  closes) "A L 1", "A PP!", "A K/1" on A, "A Def" on B after even-strength time-outs and short-handed ones
-  (flags $20 / $28), "A PP!" on B's power play; faceoff windows "L 1  L 1", "K/1  PP!", "P-2  K/1", "PP!  K/1" on
+  closes) "A L 1", "A PP!", "A K/1" on A, "A Def" on B after even-strength time-outs, 4 on 4 too
+  (flags $20 / $28), "A PP!" on B's power play (the NLC flag cleared); faceoff windows "L 1  L 1", "K/1  PP!", "P-2  K/1", "PP!  K/1" on
   A, "L 1  Def", "k2  PP!" on B, the second name at the window's right; Edit Lines "L 1 Line", "L2  Line",
   "Chk Line", "PP! Line", "P-2 Line", "K/1 Line", "k2  Line" on both. On B the editor reads $191A6 and the boxes
   and faceoff window the copy, so the two lists must carry the same seven names.
