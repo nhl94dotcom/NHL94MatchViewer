@@ -10334,6 +10334,10 @@ Between periods the ROM itself writes a few lines about the game, from what it a
   (4-5 against 2.4); the sweep's six knobs don't move them, so the next gain is in the bot's play, not its numbers.
   Adopted 2026-11-29 as **version 72** (bot.SWEEP68; 69-71 were already 68's experiments), `bot_run.py`'s and
   `bot_live.py`'s default; one smoke game played (3-0, 16 shots). Table: runs/sweep68/report.md.
+  Paired against 68 (`bot_compare.py 68 72 32`, the same 32 seeds and matchups): xG 5.24 against 5.29 (-0.05 +- 0.52),
+  goals 3.75 against 3.41 (+0.34 +- 0.54), shots on goal 21.8 against 23.5 (-1.7 +- 1.5), penalties 2.06 / 2.03,
+  goals against 1.25 / 0.97 (+0.28 +- 0.27): no difference in strength beyond noise, and a little fewer shots, the
+  way the sweep moved it (toward the experts' 13.7).
 - **Visitors' penalty shots, NHL 94 goal sounds** (`gen_goal_sounds_check.py ps`, 40 trials, the build against its
   control with the siren put back, odd trials a visitors' penalty shot): 24 penalty-shot goals, all as intended. 18
   home goals (9 for home team 0, horn and cheer against the control's siren and cheer; 9 for team 3, the siren in
