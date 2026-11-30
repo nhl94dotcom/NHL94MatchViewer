@@ -10504,3 +10504,17 @@ maps the manual to the code; two items followed up from the code:
   window "Sc1 NLC" (NLC under the home centre). A press at a box with NLC on: A gives the real Sc1 (flag cleared),
   B Sc2 ("B Sc2", names "Sc2 Sc2"). Not checked: a pad-2 (visitors) person team, the bar's value against the
   players' energy.
+- **The flash, found** (the league user's clip: the whole floor of both benches gone for ~20 frames, twice, while
+  the bench players stand). The sprite list's total, as NOSE4Web guessed: setvideo builds it in order (players and
+  the game's own sprites from setsortcords on, AddArenaAnimSprite, showcrowd, showref, then Crowd_Noise, where the
+  floor is hooked), with d6 counting from 1 and every adder stopping at $40, so 63 sprites at most. `anim_floor` on
+  the league keep-boxes build (and a scratch copy with every board check starting animation 7): during animation 6
+  with both benches in view the list held 35 other sprites and 25 of the animation's pieces (its biggest frames
+  have 27 and 30: ED1B0 frames 6 and 7), so only part of the floor's 6 or none fits; animations 6 and 7 are the same
+  ten frames ($ED1B0, ArenaFrames2 looping, ArenaFrames1 three times), 10 game frames each, so a full-frame drop
+  lasts about 20 (the clip's 3.30-3.67 s). Up to 63 sprites before the floor in period 2 too (animations 3, 5).
+  Separately, for about 9 frames of each faceoff's setup (before an animation starts) the game rebuilds no list,
+  and the one kept holds neither crowd nor floor. Caps in retail: AddArenaAnimSprite $FD7F6 / $FD886, `cmp.w
+  #$40,d6` (BC7C 0040) also at $16178, $161BC, $1625A, $162EA; setvideo's `jsr AddArenaAnimSprite` at $15EF2. The
+  animation lists the home bench's pieces first, the visitors' last. Penalty-box people (CrowdSprites 26-31): two
+  pieces each (8 x 24 and 8 x 16) in team lines 2 / 3, only while someone sits there: they can't paint a box ice.
