@@ -10601,7 +10601,8 @@ maps the manual to the code; two items followed up from the code:
   period end (cleared, put back by setupice); retail keeps unused lettering at $680-$6BF that nothing shows; the
   only cells naming tiles $680-$6A7 are four stale plane B cells in row 31 (columns 17, 21, 25, 29), in retail too,
   never in view. Sprite room (`cap_floor`, every board check starting animation 7, 20,000 frames): the floor drawn
-  against the cap's count 30,641 / 30,634 (single short frames with short lists, as before), the cap binding in 23
+  against the cap's count 30,645 drawn / 30,634 wanted (a few over and 11 single short frames with short lists, the
+  table and the cap a frame apart, as before), the cap binding in 23
   frames, up to 62 sprites before the floor; once in 15,300 samples a floor sprite's lines passed the VDP's line
   limit, no floor pixel missing. glhl_box_floor plays as glhl_floor_cap did (2,723 / 2,730, 171 / 171): no box
   sprites.
