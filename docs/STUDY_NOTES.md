@@ -10960,3 +10960,20 @@ bytes, falls) on 1996_World_Cup_of_Hockey_update (2E8759F1), Slovakia against Ph
   goalies, clock running) while a counter at $40:55EA runs (90 steps, counted down at $9E:BFDD), for the team of the
   player in $89, set from $B8:B243 in the 2 MB build's added code (timers and a +600 at $40:35E0: by its look the fight
   code). Nothing in it is by player.
+- **Do some roster slots roll better or worse game after game?** (the same day, a player's question; the roll is by
+  roster slot, 26 a side, not by player). `snes_hotcold_sim.py` repeats RandomWord (two 16-bit shift registers,
+  feedback $1D87, summed), randoma8 and Create_HotCold_Table exactly; `snes_hotcold_sample.py ROM OUT W [SETUP]` reads
+  the whole table at a game's first faceoff on the update. A stat is "cold" (maxed by the sign bug) 46.4% of the time
+  (a negative zero is 0; 13 is cut to 12, so +12 comes twice as often as the others).
+  - **The seed:** at Game Setup its first word goes up by one every second frame (setoptions' `inc seed`); the second
+    word only on a carry, and nothing else moves it on Player Select or the matchups. So each game's table depends on
+    how long Game Setup was on screen: a thirtieth of a second more is a new table. After power-on the second word was
+    $F527 every time in the emulator.
+  - **92 games started at different moments of Game Setup, the same power-on path:** 92 different tables, and the slots'
+    cold shares spread exactly as chance gives (sd 0.015 against 0.015; a slot's speed cold in 37-59% of games, chance
+    alone 35-57%). The simulation agrees: with the second word fixed and the first varied the slots' spread is chance's
+    too (2.3 times it in 3,000-game runs, but a cold share of 45-48% by slot: no practical lean); only seeds kept in a
+    narrow band of both words give slots that rarely or often roll badly, which play doesn't produce.
+  - **A trap in testing, not in play:** Game Setup left alone for 4,800 frames runs the demo; my script then pressed
+    through with the same timing every time and got the same table in 208 games. A person spends a different time on
+    Game Setup after the demo, so tables vary again.
