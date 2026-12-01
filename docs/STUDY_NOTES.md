@@ -10875,3 +10875,19 @@ original (scratch copy C9B83268): it played exactly as the release, game for gam
   15.1 / 16.2 a minute, knockdowns 6.8 / 6.6; chase starts 22.1 / 23.6 (back with 11 dropped); carried puck 14.9 [10.0-18.1]
   / 14.0 [8.5-17.3]; stick steals 1.3 / 0.2 a minute (18 / 3: few), breakaways 4.0 / 2.4 a minute, release median 46 /
   36 frames.
+
+### Version 3 (2026-12-01): the faceoff swing left at the SA-1's timing
+
+nhl94snes_SA1_sixty_fps3 4ECBE928, 1996_World_Cup_of_Hockey_update_sixty_fps3 B389AEB5. The hook is `jsr $FFE4` ($FF7A
+on the World Cup update): at timestep 1 it skips the `ora #1` when SPA,x ($71A3) is SPAfaceoff ($EB9C, the retail
+$F600 through snes_layout on all three builds). The SA-1 build differs from version 2 in those 20 bytes only; laid on
+McMarkis's original (24B4D130), 3 computer games: **the swing 22 frames** (143 runs; unfixed 22, version 2 25), the
+reverse pull 7, pass 35, falls 139, one-timer 25, sweep check 23, stumble 43, upended 155 (as version 2); energy -14.5 a
+second (0.29 losing), check starts 15.6 a minute, knockdowns 7.2, chase starts 21.4.
+- **The World Cup build changed more than the hook: 565 bytes from version 2.** The World Cup update (2E8759F1) has
+  its own code in $9B:FD89-FE91 (638 bytes not $FF in $DFC00-$DFFFF), reached by `jsl`s at $F277C, $F2819, $F3FDE,
+  $F7FB4, $F838B, $101E7F, $1C2C32, $1C2D33, $1C3243, $1C34F2 (e.g. $101E7F `jsl $9BFDFB / nop / nop`: `lda $6CF3 /
+  asl / tax / cpx #$18 / rtl` in place of `ldx $6CF3 / cpx #$18`). Version 3 has the plain game code at all ten sites
+  and its own fixes' code over that area; the bytes at $578A and $57AA (the penalty list's Fighting entries) go 02 ->
+  05; version 2's two changes at $1C3657 / $1C3680 are back to the original. Its animations are as the SA-1 build's
+  (the swing 22, the rest as version 2); fights still happen (12 in 3 games).
