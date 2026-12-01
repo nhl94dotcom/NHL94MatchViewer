@@ -2448,6 +2448,55 @@ box score (the user's point), so two ways to more were tried on the games alread
       candidate within its top five 58%), the carrying team (84-90%), then the shot finder on the network's puck and
       carrier (four shots in five now), and last the bar: the wrong team ahead in at most 1 of 11 games, a team's xG
       within about 0.5.
+  - **The first trial training (2026-12-01): `analysis/vision/nn/train_trial.py`** (its docstring has the set-up: a
+    2.5 M-weight U-Net, three frames in, five heat maps out at half size, CenterNet's focal loss). 20 minutes on the
+    laptop's RTX 4070 (323 frames a second, 388,000 frames seen, 1.3 passes over games 0-21; GPU 60 °C at 86 W, no
+    slowdown, the fan audible), scored on held-out games 22-24 (5,576 frames, black fades left out):
+    - **the puck within 6 pixels 85.9%** (median error 0.7 px): carried 91.0%, loose 75.7%; clear of the skaters
+      91.7%, on a skater's sprite 79.5%. Loose misses are mostly far (236 of 1,116 loose pucks off by more than 48 px,
+      49 by 6-12): the puck hidden under the score boxes at the bottom of the screen or under players, where the
+      picture has no puck to find (the label is right; following the puck through time is the second stage's job);
+    - home and away skaters found 93.8% / 93.7% (91.8% / 92.2% of the marks right), goalies 94.2% / 89.1%; missed
+      mostly where players overlap (66% of those within 16 px of another; 4.6% of the rest) or under the score boxes;
+    - the carrier: carried or loose right 95.9%, the carrying team 99.3%, the carrier's feet within 8 px 95.6%;
+    - speed once trained: 858 frames a second on the GPU, 33 on four CPU threads (a game's 30,000-36,000 frames: under
+      a minute, or 15-20 minutes quietly on the CPU);
+    - the training loss stopped falling after about 10 minutes (0.38-0.41): more time on these frames alone won't buy
+      much. The emulator's held-out frames aren't the test: the recordings are.
+    - Black frames: 6% of the batch (2.6% more part dark) are fades between scenes the game still flags as play;
+      found in the misses, now left out of training and scoring (`BLANK`). The first score with them in was 84.8%.
+  - **Before any costly run (a big batch, long training, AWS): the checklist** (2026-12-01, the user's request; add
+    cases as they turn up, and say in each proposal which items the run covers):
+    - *Teams:* every team home once and away once (both uniforms); the first batch's `n % 26` / `(7n + 3) % 26` left
+      team 25 never home and team 22 never away, and no All-Star teams. Hold out a whole team (and later a whole ROM)
+      to test colours never seen, not only held-out games of seen teams.
+    - *Home and away:* learnt from uniform colours, so an unseen team can be swapped; better a "skater" class plus a
+      same-uniform grouping, the home side settled from the game (the attack direction by period, the score box),
+      and colour shifts in training.
+    - *ROMs:* the retail ROM, then the league ROMs videos actually use, and NOSE4Web builds that change the picture
+      (skate marks, net colours, blood, crowd off, rink and score-box logos, edited sprites). One network on several
+      ROMs, fine-tuned per ROM only if a test needs it. A video's ROM must be known. SNES: its own network.
+    - *What's on screen in a video but not in the batch* (screen 0 only): instant replays (reversed angles, played
+      back), the pause menu, the side-on screen, intermissions and other games' highlights, banners (GOAL!, penalties,
+      power play). Either detect and skip them before the network, or train with them as "no play" frames.
+    - *Play the computer doesn't make:* people's one-timers, dekes, crease crowding, after-whistle hits, fights on
+      fighting builds, pulled goalies, power plays (fewer skaters), injuries, penalty shots and shootouts, overtime.
+      The bot's games cover some; the ~40 people's games with both a video and a recording (video_sync aligns them)
+      could give real labelled frames, the 12 test games always held out (alignment to about a frame: check first).
+    - *The puck:* in the air (the label includes Z; its shadow, record 15, isn't labelled and mustn't be taken for
+      it), carried, hidden behind the net or players (score visible and hidden apart), in the net, taken off at
+      stoppages (Z -256: off screen, rightly unscored).
+    - *Pictures:* recordings are the emulator's picture stretched to 320 (undo the stretch, snap to levels); 60 frames
+      a second there, so take every 2nd frame for the network's spacing, and watch for dropped or doubled frames
+      (check the spacing). Streams: scaling, blur, compression, overlays, 30 frames a second (train with those, later).
+    - *Labels:* drawn over frames in each situation above before a big batch; a label bug means remaking the frames.
+      Save with each batch the gen_frames version and team list, and with each model the script's commit, the batch
+      and the held-out list.
+    - *Is more worth it:* a learning curve (a quarter, half, all of the data; longer runs) before a bigger batch or a
+      longer run; the end test is the pipeline's xG on the 12 recorded games, not pixel scores on emulator frames.
+    - *Running it:* the GPU fan on the laptop (the user present, per run); on AWS a budget alert first, a GPU quota,
+      checkpoints to S3 every few minutes (spot machines can be stopped), the machine shutting itself down, the data
+      loader fast enough on a machine with few cores (measure; decompressing the chunks is the CPU's work).
 
 ## Dekes, one-timer xG and goalie takeovers in the stats (2026-11-26)
 
