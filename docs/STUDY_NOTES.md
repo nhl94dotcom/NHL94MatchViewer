@@ -10938,3 +10938,25 @@ PlayoffScreen_setup, shootout94 InitShooters) and found in the league ROMs; not 
     not NLC (which differs for all four); Shootout SetUp's C, DOWN, C changes the home first shooter and it stays. The
     season shootout (the same 4 bytes laid on NOSE4Web's fight-once shootout build): Sc1 for both teams; the unchanged
     build NLC.
+
+## The World Cup update's Zigmund Palffy (2026-12-01, for NOSE4Web)
+
+A player's report: Palffy (Slovakia, roster index 2) "slow and weak with a weak shot, every game, before he takes a
+hit"; his ratings are Mark Recchi's (Philadelphia index 10) byte for byte. `analysis/scoring_map/snes_player_watch.py`
+(the computer on both sides, his working ratings as setplayer stores them on every entry and change, energy, hot / cold
+bytes, falls) on 1996_World_Cup_of_Hockey_update (2E8759F1), Slovakia against Philadelphia both ways, 13 games.
+- **setplayer reads nothing by roster index or team number** but his own roster record, the team's three bonus bytes
+  (Slovakia 42 00 00: no power play, penalty kill or home / visitor terms; Philadelphia 36 02 22: +2 on the power play,
+  +2 at home, -2 away, on aioff, aidef, stick handling, shot accuracy, pass accuracy) and his 12 hot / cold bytes
+  (HotColdTable + 12 x (26 x side + roster index)). McMarkis's SA-1 setplayer is retail's plus FightAggression (the
+  fight willingness only). Create_HotCold_Table rolls every byte at random each game (-12 to +12), and setplayer's
+  `lsr / lsr` of a negative byte gives 61-63, so a "cold" stat is maxed (the known sign bug): a roll with few cold
+  bytes is the low one.
+- **Measured:** his working ratings never changed during a shift or after a fall; energy as Recchi's. Over 13 games his
+  rolls varied like Recchi's and came out higher on average (speed 13.7 against 11.7, shot power 13.5 against 12.7);
+  a low game (speed and shot power both 12 or less) 3 times in 13, Recchi 4. Game 1's (one cold byte of 12: speed 12,
+  shot power 10, aidef 15) is the kind of game the report describes.
+- **The update's own code** (the ten hooks into $9B:FD89-FE91): a team-wide +1 on legstr and legspd for skaters (not
+  goalies, clock running) while a counter at $40:55EA runs (90 steps, counted down at $9E:BFDD), for the team of the
+  player in $89, set from $B8:B243 in the 2 MB build's added code (timers and a +600 at $40:35E0: by its look the fight
+  code). Nothing in it is by player.
