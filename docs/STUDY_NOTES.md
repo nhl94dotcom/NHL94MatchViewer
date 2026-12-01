@@ -10811,7 +10811,7 @@ states, timestep logged), sixty_shots.py (A held 4-60 frames, 4 spots x 3 aims).
 |---|---|---|---|---|
 | 1 Animation frames: pass / fall / sweep check / stumble / upended / one-timer | 34 / 137 / 21 / 43 / 152.5 / 24 | 32 / 134 / 14 / 38 / 148 / 23 | 34 / 138 / 22 / 42.5 / 154 / 24 | right |
 | 1 Faceoff: ready $F600 / each swing step $F62A | 21-24 / 6-7 | 22 / 7 | 24 / 6 | a frame short at times (global parity) |
-| 2 Shot release speed, A held 4 / 12 / 24+ | 12136 / 17320 / 23921 | 10702 / 15041 / 19756 | 9068 / 12974 / 18705 | worse: slower |
+| 2 Shot release speed, A held 4 / 12 / 24+ | 12136 / 17320 / 23921 | 10702 / 15041 / 19756 | 9068 / 12974 / 18705 | not the fix: different shooters (corrected in Version 2 below) |
 | 3 Energy a second on the ice (share of seconds losing) | -14.2 (0.30) | -22.5 (0.46) | -14.0 (0.31) | right |
 | 4 Computer check starts / knockdowns a minute | 16.2 / 6.6 | 17.6 / 8.2 | 14.2 / 7.4 | right by code (per step); small in play |
 | 6 Still-puck whistle (frames) | 150-156 parked (mostly 1 frame a step); 4 s in loaded play | 122 | 242 | right for loaded play |
@@ -10833,3 +10833,37 @@ states, timestep logged), sixty_shots.py (A held 4-60 frames, 4 spots x 3 aims).
 - Contact (the question left out): opponents within 16 last a median 2 frames on all three (hits with a check animation
   on: 2 [1-7] retail, 2 [1-8 to 10] SA-1); impact gained a second of sustained contact (6+ frames) 120 retail, 148-155
   unfixed SA-1, 168-170 fixed (untouched by the fix): about 25-40% faster than retail, not double.
+
+### Version 2 (2026-12-01), and item 2 corrected
+
+Builds nhl94snes_SA1_sixty_fps2 561DDB85, 1996_World_Cup_of_Hockey_update_sixty_fps2 C95421A9 (with the friction fix;
+items 10-12 dropped), diagnostics diag_..._sixty_only 313DF1A1, diag_..._friction_only 34F0B622, diag_..._sixty_no_energy
+942AF329. The animation part is now updateanim's `.3x` store turned into `jsr $FFEC` (bank $9E, the $FF room at its
+end; $FF82 on the World Cup update): `pha / lda timestep / cmp #1 / bne / pla / ora #1 / bra / pla / sta SPAcnt,x /
+rts`, so at timestep 1 every frame lasts (D | 1) + 1 = 2 x (D / 2 + 1) frames from its own start. Laid on McMarkis's
+original (scratch copy C9B83268): it played exactly as the release, game for game.
+
+- **Item 2 was wrong: the fix doesn't slow shots.** Logged at the release: lastshotspeed ($0BC5, doshot's passspeed after
+  the backhand cut), passspeed after the $2570 multiply, the shooter's tmpde and shotspd, A after makepde (solved from
+  the two speeds, unique; always equal to shotspd x tmpde >> 12). doshot's arithmetic is the same on every build
+  (forehand, Shot Power 12, full energy, 19 in: 88 out on all of them). The placed tests' differences came from the
+  start states: the 2 MB builds make their own (boot, then play), so each build's shooter differs (Shot Power 8-15,
+  World Cup energy $CCD / $99A) and on some builds half or all the shots were backhands (facing in those states); retail
+  used its one stored state, a Shot Power 13 forehand at full energy. The real build difference is the wind-up's top
+  passspeed (it grows a frame at a time everywhere): retail 37 in this light scene (75% of its wind-up frames at
+  timestep 1, released at 25-27), unfixed SA-1 35 (released at 23), version 2 and both diagnostics with the timing
+  fixes 39 (27-29): the shot animation now lasts as retail's at 2 frames a step. Energy (no_energy) and friction change
+  nothing at the release. In computer games the shot speeds are alike: medians retail 14,173, unfixed 13,865, version 2
+  14,951; World Cup 14,510 / 14,030. sixty_doshot.py (scratch).
+- **Animations, version 2 (3 games x 24,000 frames):** pass 35, falls 139, one-timer 25, sweep check 23, stumble 43,
+  upended 155: a frame or two over retail's medians (34 / 137 / 24 / 21 / 43 / 152.5), but retail's runs entirely at 2
+  frames a step give pass 35, one-timer 25, sweep check 23: retail's medians are pulled down by steps at timestep 1. So
+  version 2 is retail under load, exactly.
+- **Faceoff:** retail's faceoffs always mix timesteps 1 and 2 (light load), so no single retail length: swing step
+  $F62A 6 (48), 7 (19), 8 (10), its stretches at timestep 1 only 7-8; ready $F600 21-24 (median 22-23). Version 2:
+  swing 7 every time (multiples of 7), ready 25 (unfixed 22 / 7, version 1 24 / 6). The ready is 2-3 frames longer than
+  retail's usual.
+- **The rest, version 2 against retail:** energy a second on the ice -14.7 (0.30 losing) / -14.2 (0.30); check starts
+  15.1 / 16.2 a minute, knockdowns 6.8 / 6.6; chase starts 22.1 / 23.6 (back with 11 dropped); carried puck 14.9 [10.0-18.1]
+  / 14.0 [8.5-17.3]; stick steals 1.3 / 0.2 a minute (18 / 3: few), breakaways 4.0 / 2.4 a minute, release median 46 /
+  36 frames.
