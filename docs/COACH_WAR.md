@@ -83,6 +83,17 @@ taken them out of the record.
 The best careers reach about 290 WAR (Genesis) and 200 (SNES). The 10th best careers have about 70. About half of
 all coaches have a career above replacement.
 
+## Other leagues and the playoffs (2026-12-01)
+
+- `coach_war.py genesis|snes --group=PREFIX` runs any league family by name (e.g. `--group=lfg_reboot`). Outside
+  Classic no team terms are fitted: in leagues where each coach keeps one team all season (LFG Reboot: every coach, every
+  season) the coach and the roster can't be told apart, so the number is the coach-and-team together, adjusted for
+  the opponents (coach and team) and home. The replacement level is the family's own newcomers', which in a small
+  family of experienced players can sit at or above average: read WAA there.
+- `--playoffs` also scores the playoff games, kept apart from the season (`..._playoffs.csv`): each playoff game against
+  what an average coach would expect from the same regular-season fit, with the season's replacement level and goals to
+  wins. The regular-season tables and checks are unchanged by it.
+
 ## What it can't tell you yet
 
 - **Outside Classic,** custom teams reuse names and logos, so the roster can't be told from the coach. There, a
@@ -91,7 +102,7 @@ all coaches have a career above replacement.
   those are dozens of games.
 - **Uncounted saves:** the database's shots are the game's own count, which misses some saves (the goalie's stick on
   low shots), about the same for everyone.
-- **Playoffs** are left out.
+- **Playoffs** are kept out of WAR; `--playoffs` scores them separately.
 - **The keeping part** counts a season as played. As a forecast it should be shrunk most of the way to average. A
   "skill" version weighting each part by its steadiness would predict better still. Not built yet.
 - **Ties** count half a win. The league gives no point for an overtime loss, and an overtime win counts as a win.

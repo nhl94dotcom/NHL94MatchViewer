@@ -52,17 +52,19 @@ def order(d):
     return tuple(parts)
 
 
-def load(system):
+def load(system, starts=CLASSIC, playoffs=False):
     name = "All_Games_GENS.csv" if system == "genesis" else "All_Games_SNES.csv"
     csv.field_size_limit(10 ** 9)
     games = []
     with open(DATA / name, encoding="utf-8", errors="replace", newline="") as fh:
         for r in csv.DictReader(fh):
             lg = r["League"]
-            if r.get("sim") == "1" or r["RegOrPlay"] != "R" or lg in OUTLIERS or not lg.lower().startswith(CLASSIC):
+            if (r.get("sim") == "1" or r["RegOrPlay"] not in (("R", "P") if playoffs else ("R",)) or lg in OUTLIERS
+                    or not lg.lower().startswith(starts)):
                 continue
             hp, ap = r["HomePlayer"].strip().lower(), r["AwayPlayer"].strip().lower()
-            g = dict(date=r["DateTime"], league=lg, hp=hp, ap=ap, ht=r["HomeTeamAbbrev"].strip(), at=r["AwayTeamAbbrev"].strip())
+            g = dict(date=r["DateTime"], league=lg, hp=hp, ap=ap, ht=r["HomeTeamAbbrev"].strip(), at=r["AwayTeamAbbrev"].strip(),
+                     kind=r["RegOrPlay"])
             for k in ("Score", "Shots", "PPGoals", "PPTries", "SHGoals", "FaceoffWins", "PIM", "AttackZoneTime", "PassComps", "PassTries"):
                 g["h" + k], g["a" + k] = num(r["Home" + k]), num(r["Away" + k])
             if not hp or not ap or hp == ap or None in (g["hScore"], g["aScore"], g["hShots"], g["aShots"]):
@@ -119,17 +121,27 @@ class Fit:
 
 
 def main():
-    system = sys.argv[1] if len(sys.argv) > 1 else "genesis"
-    games = load(system)
+    system = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("--") else "genesis"
+    group = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--group=")), "classic")
+    with_po = "--playoffs" in sys.argv
+    starts = CLASSIC if group == "classic" else (group.lower(),)
+    teams_apart = group == "classic"                  # elsewhere a coach's roster is part of his number
+    all_games = load(system, starts, with_po)
+    games = [g for g in all_games if g["kind"] == "R"]
+    po_games = [g for g in all_games if g["kind"] == "P"]
     sides = []
-    for g in games:
+    for g in games + po_games:
         for home in (1, 0):
             a, d = (g["hp"], g["ap"]) if home else (g["ap"], g["hp"])
             ta, td = (g["ht"], g["at"]) if home else (g["at"], g["ht"])
+            if not teams_apart:
+                ta = td = ""
             p, q = ("h", "a") if home else ("a", "h")
             sides.append(dict(a=a, d=d, ta=ta, td=td, lg=g["league"], home=1 if home else -1,
                               shots=g[p + "Shots"], goals=g[p + "Score"]))
-    print(f"{system}: {len(games)} regular-season Classic games, {len({g['league'] for g in games})} leagues, "
+    po_sides = sides[2 * len(games):]
+    sides = sides[:2 * len(games)]
+    print(f"{system} {group}: {len(games)} regular-season games ({len(po_games)} playoff games kept apart), {len({g['league'] for g in games})} leagues, "
           f"{len({s['a'] for s in sides})} coaches, {len({s['ta'] for s in sides})} teams")
     shots = np.array([s["shots"] for s in sides])
     goals = np.array([s["goals"] for s in sides])
@@ -163,10 +175,13 @@ def main():
     # not pulled toward anything: WAR counts the season as played). Goals = shots x rate, split exactly:
     # G - S_e r_e = (S - S_e) r_e  [generation]  +  (G - S r_e)  [finishing]; the same for the side against him.
     seasons = defaultdict(lambda: dict(games=0, wins=0.0, gf=0, ga=0, first=None, gen=0.0, fin=0.0, sup=0.0, kee=0.0, per=[]))
-    for i in range(0, len(sides), 2):
-        g = games[i // 2]
-        for me, them in ((sides[i], sides[i + 1]), (sides[i + 1], sides[i])):
-            s = seasons[(me["a"], me["lg"])]
+    playoffs = defaultdict(lambda: dict(games=0, wins=0.0, gf=0, ga=0, first=None, gen=0.0, fin=0.0, sup=0.0, kee=0.0, per=[]))
+    both = sides + po_sides
+    all_g = games + po_games
+    for i in range(0, len(both), 2):
+        g = all_g[i // 2]
+        for me, them in ((both[i], both[i + 1]), (both[i + 1], both[i])):
+            s = (seasons if g["kind"] == "R" else playoffs)[(me["a"], me["lg"])]
             s_e, r_e = expect(bs, me), expect(br, me)
             s2_e, r2_e = opp_attack(bs, them), opp_attack(br, them)
             parts = ((me["shots"] - s_e) * r_e, me["goals"] - me["shots"] * r_e, (s2_e - them["shots"]) * r2_e,
@@ -179,7 +194,7 @@ def main():
             s["gf"] += me["goals"]
             s["ga"] += them["goals"]
             s["first"] = s["first"] or order(g["date"])
-    for s in seasons.values():
+    for s in list(seasons.values()) + list(playoffs.values()):
         for k in ("gen", "fin", "sup", "kee"):
             s[k] /= s["games"]
         s["total"] = s["gen"] + s["fin"] + s["sup"] + s["kee"]
@@ -208,7 +223,7 @@ def main():
     avg = S.mean(allw)
     print(f"WAR counts from the replacement level; WAA (wins above average) from the games' mean ({avg:+.3f}): "
           f"replacement is {(avg - rep) * W * 50:.1f} wins a 50-game season below average")
-    for s in seasons.values():
+    for s in list(seasons.values()) + list(playoffs.values()):
         s["gaa"] = s["total"] * s["games"]
         s["war"] = (s["total"] - rep) * s["games"] * W
         s["waa"] = (s["total"] - avg) * s["games"] * W
@@ -248,7 +263,16 @@ def main():
           f"last WAR a game r = {np.corrcoef([p[0]['war'] / p[0]['games'] for p in pairs], b)[0, 1]:.2f}, "
           f"last goal difference a game r = {np.corrcoef([(p[0]['gf'] - p[0]['ga']) / p[0]['games'] for p in pairs], b)[0, 1]:.2f}")
 
-    out = DATA / f"coach_war_{system}_classic.csv"
+    if playoffs:
+        out_po = DATA / f"coach_war_{system}_{group}_playoffs.csv"
+        with out_po.open("w", newline="", encoding="utf-8") as fh:
+            wr = csv.writer(fh)
+            wr.writerow(["coach", "league", "games", "win_share", "goal_diff_a_game", "WAR", "WAR_se", "WAA", "WAR_gen", "WAR_fin", "WAR_sup", "WAR_kee"])
+            for (coach, lg), s in sorted(playoffs.items(), key=lambda kv: -kv[1]["war"]):
+                wr.writerow([coach, lg, s["games"], round(s["wins"] / s["games"], 3), round((s["gf"] - s["ga"]) / s["games"], 2),
+                             round(s["war"], 2), round(s["war_se"], 2), round(s["waa"], 2), *(round(s["war_" + k], 2) for k in ("gen", "fin", "sup", "kee"))])
+        print("playoffs (regular season's expectations, replacement and goals to wins):", out_po.name)
+    out = DATA / f"coach_war_{system}_{group}.csv"
     with out.open("w", newline="", encoding="utf-8") as fh:
         wr = csv.writer(fh)
         wr.writerow(["coach", "league", "games", "win_share", "goal_diff_a_game", "gen", "fin", "sup", "kee",
@@ -269,7 +293,7 @@ def main():
         c["best"] = max(c["best"], s["war"])
         for j, k in enumerate(("gen", "fin", "sup", "kee")):
             c["parts"][j] += s["war_" + k]
-    out2 = DATA / f"coach_war_{system}_classic_career.csv"
+    out2 = DATA / f"coach_war_{system}_{group}_career.csv"
     with out2.open("w", newline="", encoding="utf-8") as fh:
         wr = csv.writer(fh)
         wr.writerow(["coach", "seasons", "games", "WAR", "WAR_se", "WAA", "WAR_per_50", "best_season_WAR", "WAR_gen", "WAR_fin", "WAR_sup", "WAR_kee"])
