@@ -10721,6 +10721,16 @@ maps the manual to the code; two items followed up from the code:
   window "Sc1 NLC" / "Sc2 NLC". Line changes On with no pad: line 0 Sc1 through the intermission on the NLC build,
   as on the original. (One retail run showed the PP1 five, the same players as MTL's NLC, still on at period 2's
   start with tmline 0 and the flag off: the skaters weren't refreshed at the period start, not NLC.)
+- NOSE4Web's built-in version (*_lines builds: NLC, Off plays Sc1, names Ln1|Ln2|Chk|PP1|PP2|PK1|PK2|NLC; code at
+  $9B:FECD-$9B:FFFF on all three, all $FF in the originals): byte for byte this patch assembled at $9B:FECD with the
+  Sc1 / Sc2 names changed, plus the bne → bra and "Ln" over the original list's first two names (checksum apart).
+  LoadTeamLines reads `jsl NLC_LoadLines / bra`. Played: even-strength time-outs gave NLC (all five on in 1969 /
+  1970 retail, 1718 / 1719 2 MB copy with NLC unlike Sc1, 220 / 221 SA-1 samples); a home PP time-out PP1; a home PK
+  time-out (home tmap forced to 5 while its box was open: an idle pad draws no penalties) PK1 on all three, flag
+  clear; a forced 5-on-5 time-out NLC; B over NLC Sc2 (7 of 7) and PP2 on a power play. Pictures: "Y NLC",
+  "B Ln2", "Y PP1", "Y PK1", "Ln1 NLC", "Ln2 Ln2", "Ln2 PK1", "PK2 PP1". Off: line 0 = Sc1 and on the ice on all three.
+  The probe's one-frame flag drops at some time-outs (0 then 1 the next frame) happen on the first builds too: the
+  sample falls between lcfound's clear and the NLC set when the game's frame runs long.
 
 ## Fights after the whistle: NHL 94's late hits, chaos's checkfight, NHL 92's odds (2026-11-30, for NOSE4Web)
 
