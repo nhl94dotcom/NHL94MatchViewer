@@ -10673,3 +10673,51 @@ maps the manual to the code; two items followed up from the code:
   visitors only have 360 (6 s real, 15 game s) to choose, then see their line while the home side still chooses. A
   visitors' B pressed at +420 (box closed) changed nothing. At penalty faceoffs both are 27 frames shorter (333 /
   573, the first count's jump).
+
+## Four Genesis line changes on the SNES: box time, line names, NLC on a time-out, Off plays Sc1 (2026-11-30, for NOSE4Web)
+
+`snes_box_time.py`, `snes_off_lines.py`, `snes_nlc_probe.py`, `snes_nlc_sites.py`, `nlc_gen.py` + `nlc_snes.asm`
+(scratch tools, results only here). Builds: retail NHL94.smc, the 2 MB nhl94snes_2026.sfc, the SA-1 nhl94snes_SA1.sfc.
+
+- **The box time builds** (NHL94_box4.smc B3D63B92, nhl94snes_2026_box4.sfc 50E1BE12, nhl94snes_SA1_box4.sfc
+  B8AB92A3): each only puckfaceoff's two immediates (`A9 68 01` -> `A9 F0 00`, `A9 58 02` -> `A9 F0 00`, 13 bytes
+  apart; SA-1 stores them at $7023 / $7063, its moved low RAM) and the header checksum. **The SNES home timer runs
+  at twice the speed:** pucknorm_move, which puckfaceoff calls every frame, keeps its every-5-frames findpc countdown
+  in temp1 of the puck, the home box's timer word, so the home timer loses d7 twice a frame; temp2 (visitors) once.
+  Played (line changes On, pads never pressed; pad 1 home, pad 1 visitors, or both with pad 2 on the visitors while
+  the clock is stopped): originals home 600 counts in 299-305 frames (5 s real), visitors 360 in 359-360 (6 s); box4
+  builds home 119-138 frames (2 s), visitors 238-240 (4 s); all three builds alike. Home at $01E0 (4 x 120) on
+  scratch copies: 239-245 frames (retail, SA-1). So N seconds for both: home N x 120, visitors N x 60. The faceoff
+  follows: the clock ran 197-326 frames after the last box closed (puckfaceoff2's random 180-307 frames to the drop),
+  as on the originals; B pressed 20 (SA-1 40) frames in closed the box the next frame, the line changed (34 of 34).
+  After a penalty the first count jumps ~28 frames (boxes of 209-219 frames), as on the Genesis.
+- **Line names:** linelist (7 x `dw 5` + 3 characters) is read only by puckfaceoff2 (two, the faceoff window) and
+  SetLCmode2 (the box), each `lda #bank / sta a1+2 / lda #list / sta a1` then Fprint (which walks the length words).
+  Edit Lines prints LineMenuNames ("Scoring 1" ...; BestLineNames' "Best Line" with Off) and Team Roster
+  RosterLineNames: separate lists. Not at a fixed place: retail $80:D6BE (file $56BE), 2 MB $80:D6C6, SA-1 $80:D86C;
+  the period labels follow it in all three. The box prints the button letter and a space, the name, then the bar at
+  the column reached; the window the first name, 4 columns, the second: 3 characters, as on the Genesis (from the
+  code). The font (print: SmallFontMap $D4DB0 in retail, tile = map + smallfontchars + printfontset, 4bpp at VRAM word
+  $2000, read in play): blank for $00-$0D, $15, $1A-$1F, space, & ~ $7F; 0 and O share a glyph; $ is a (c), * a tick,
+  < a bar, [ ] { } arrows, | a bar; @ prints the blank tile; $80+ are control records.
+- **Off plays Sc1:** LoadTeamLines copies team data lines 2-8 into the RAM lines and, when OptLine is 0, line 1 (NLC,
+  the record's offset word +$0C) over line 0; with On / Automatic NLC is left out, as on the Genesis. `bne` -> `bra`
+  (D0 33 -> 80 33) at file $D937B (retail), $D938E (2 MB), $D92C9 (SA-1, OptLine $40:34C6). Played: Off, line 0 =
+  Sc1 = On's line 0 (retail, SA-1), the skaters on the ice line 0 in 88-100% of samples; the 2 MB build's 32 teams
+  all have NLC = Sc1, so it changes nothing there with its own data (a copy with NLC's LD / RD swapped: NLC unpatched,
+  Sc1 patched).
+- **NLC on a time-out, SNES patch** (the Genesis design; asar source with each build's addresses read from its own
+  code): puckfaceoff2 stores `#$0004` over each centre's tmflags at every faceoff, so the flag is a word per team in
+  free RAM ($7E:EFF0 retail / 2 MB, BW-RAM $40:A000 on SA-1: never written by the originals in whole games,
+  `snes_ram_use_check`; outside NOSE4Web's own blocks) and tmline stays 0. Hooks: the time-out's `jsl lcfound`
+  (even strength: row A, then line 0, the flag, setpersonel), lcfound's `sta tmline,y` (any line set clears it),
+  SetPlList (line 0 with the flag: record + [record + $0C]), getlinee (line 7 = NLC: the bar), SetLCmode2's closed row
+  and puckfaceoff2's names (line 0 with the flag shows 7), LoadTeamLines' `lda.l OptLine` (clears it each game),
+  linelist copied with "NLC" 8th and its three readers moved. Code $134 bytes at $9B:FC00 (retail), $BF:F000. A
+  `.smc` given to asar is taken as having a copier header: patch a `.sfc` copy. Played (pad 1 home never pressed):
+  every even-strength time-out set the flag; with it all five home skaters were the NLC line in 328 / 329 (retail),
+  574 / 575 (2 MB copy with NLC unlike Sc1), 220 / 221 (SA-1) samples; time-outs on a power play gave PP1 and cleared
+  it; B over NLC gave Sc2 (even) and PP2 (power play), cleared; the closed box "Y NLC" with its bar, the faceoff
+  window "Sc1 NLC" / "Sc2 NLC". Line changes On with no pad: line 0 Sc1 through the intermission on the NLC build,
+  as on the original. (One retail run showed the PP1 five, the same players as MTL's NLC, still on at period 2's
+  start with tmline 0 and the flag off: the skaters weren't refreshed at the period start, not NLC.)
