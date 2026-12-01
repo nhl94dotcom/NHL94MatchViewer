@@ -2431,8 +2431,12 @@ box score (the user's point), so two ways to more were tried on the games alread
     snapping to the nearest level removes (inverse.py does): **a clean recording is the emulator's picture**, so
     frames made this way need no other dressing for recordings (streams will: scaling, blur, compression).
   - **The plan** (PyTorch installed 2026-12-01: torch 2.14.1+cu126 on Python 3.14, the laptop's RTX 4070, 8 GB, seen
-    and running; about 7 GB of disk with the download cache. The frame batch waits for the user's go-ahead; training
-    on the laptop's GPU only with the user there, or on a GPU service with only the frames uploaded):
+    and running; about 7 GB of disk with the download cache. **The first frame batch, made the same day:** retail
+    NHL '94, 25 computer games (games 0-24, a different matchup each) of 12,000 kept frames, 300,000 frames in 600
+    chunks, 1.57 GB, in `%USERPROFILE%\NHL94_scoring_map\nn_frames_gen94`; one quiet worker, 80-88 s (real) a game
+    (120-149 s for five games while the machine was busy with something else and the worker waited), about 40% of a
+    core, the whole machine 6-10%, no fan (the user listened). Training on the laptop's GPU only with the user there,
+    or on a GPU service with only the frames uploaded):
     - Input: three frames in a row (t-2, t-1, t), level-coded, 256 x 224. A small U-Net (1-2 million weights).
     - Outputs, dense at a quarter of the frame: the puck's point (a heat map, plus its height), each skater's feet
       by class (home, away, goalie), the carrier's feet. Then, from a run of frames: the release (the shot's frame),
