@@ -1,0 +1,269 @@
+"""NOSE4Web's "Late checks start fights" (Genesis, 2026-12-01): the same player's second late check on the same opponent
+in one stoppage starts a fight. Their hook (CCStart's two impact stores at $13D0A -> jsr) keeps a table of pairs at
+$FFF064-$F07B (checker id, victim id, count; id = roster index | team bit $40) with a turn byte at $F07C, cleared at the
+drop (Endfaceoff $FE40) and at period start (StartPer $7866).
+
+Power-on to Game Setup, penalties On except offsides, 5-minute periods; pad 1 on the home team (the boot's), the rest
+computer. In play the pads are idle; whenever the clock stops, a pad's skater skates at its target and presses C within
+30 until the faceoff line-up (puck on puckfaceoff2) or a fight. Modes:
+  pair    pad 1 at one visiting skater (a penalized one if the whistle left one, else the nearest), kept by roster
+  two     pad 2 also on the home team: pad 1 hits the target once, then pad 2 hits him (twice if it can)
+  both    pad 1 and pad 2 each at their own visitor at once (a second fight while one is on)
+  goalie  pad 1 at the visiting goalie
+  idle    nobody checks (ordinary fights only, with --force14)
+Options: --lines (line changes On), --ends (each period's clock set to 0:25 at its first frame of play, so the period-end
+whistles come quickly, the game's final whistle among them), --force14 (every skater's fight rating 14 while the clock
+runs: ordinary fights in play).
+
+Logged per stoppage: why it stopped (gmode, the period and clock), the puck's assignments in order, every late hit
+landed (a skater's impact set to $100: who on whom, the puck's assignment, the table after it), each table change, each
+fight (who, both animation words, pflags2, frames from the whistle, the penalties added), whether the table was clear
+at the drop, how long play took to resume (a stoppage over 3000 frames is marked stuck); per period start, the table.
+Penalties are read from the summary (PenSum: code $26 fighting, $28 fighting * (winner), $2A instigator).
+
+python gen_late_fight_check.py ROM OUT.json FRAMES SEED MODE [--lines] [--ends] [--force14]"""
+import json
+import sys
+from pathlib import Path
+
+import gen_ot_check as G
+import lowload
+from emu import Emu
+
+OPTPEN, OPTLINE, PERLEN, SEEDA, OPTFIGHT = 0xD056, 0xD058, 0xD050, 0xD066, 0xF080
+CONT1, CONT2, C1P, C2P, GSP, CLOCK, GMODE, SCREEN = 0xC328, 0xC32A, 0xC320, 0xC322, 0xC466, 0xC468, 0xC2EA, 0xFFF7
+BASE, SZ, PUCK, PENSUM, TABLE = 0xB04A, 0x80, 0xB74A, 0xC5DC, 0xF064
+PEN_NAMES = {0x26: "fighting", 0x28: "fighting*", 0x2A: "instigator"}
+
+
+def s16(v):
+    return v - 0x10000 if v & 0x8000 else v
+
+
+class Run:
+    def __init__(self, rom, seed, mode, lines, ends, force):
+        self.e = e = Emu(rom)
+        self.mode, self.ends, self.force = mode, ends, force
+        G.to_setup(e, Path(sys.argv[2]).parent)
+        e.setw(OPTPEN, 2)
+        e.setw(OPTLINE, 0 if lines else 1)
+        e.setw(PERLEN, 0)
+        assert G.into_play(e), "never reached play"
+        self.teams = tuple(e.b(a) for a in G.TEAMS)     # an intermission highlight of another game has its own
+        e.setl(SEEDA, (0x2545F491 * (seed + 1)) & 0xFFFFFFFF or 1)
+        if mode in ("two", "both"):
+            e.setw(CONT2, 1)
+        self.optfight = e.w(OPTFIGHT)
+
+    # --- reading
+    def rec(self, k):
+        return BASE + SZ * k
+
+    def key(self, k):
+        return (self.e.b(self.rec(k) + 0x62) & 0x40) | self.e.b(self.rec(k) + 0x66)
+
+    def pos(self, k):
+        return self.e.b(self.rec(k) + 0x35)
+
+    def xy(self, k):
+        return s16(self.e.w(self.rec(k))), s16(self.e.w(self.rec(k) + 0x14))
+
+    def find(self, key):
+        return next((k for k in range(12) if self.key(k) == key and self.pos(k) != 0xFF), None)
+
+    def puck_ass(self):
+        return self.e.b(PUCK + 0x38 + self.e.w(PUCK + 0x36))
+
+    def table(self):
+        return [self.e.b(TABLE + i) for i in range(25)]
+
+    def pensum(self):
+        n = self.e.w(PENSUM) // 4
+        out = []
+        for i in range(min(n, 60)):
+            at = PENSUM + 2 + 4 * i
+            c = self.e.b(at + 2)
+            out.append(dict(code=c & 0x7F, team=c >> 7, idx=self.e.b(at + 3)))
+        return out
+
+    def pad_rec(self, pad):
+        v = s16(self.e.w(C1P if pad == 1 else C2P))
+        return v if 0 <= v < 12 else None
+
+    def who(self, k):
+        return dict(slot=k, key=self.key(k), pos=self.pos(k), anim=f"{self.e.w(self.rec(k) + 0x58):04X}",
+                    pflags2=self.e.b(self.rec(k) + 0x63))
+
+    # --- driving
+    def steer(self, me, tg, hold):
+        (mx, my), (tx, ty) = self.xy(me), self.xy(tg)
+        dx, dy = tx - mx, ty - my
+        vx, vy = s16(self.e.w(self.rec(me) + 0x28)) / 4096, s16(self.e.w(self.rec(me) + 0x2A)) / 4096
+        ax, ay = dx - 12 * vx, dy - 12 * vy             # where he'll be in 12 frames: brake when overshooting
+        if ax > 6: hold.append("RIGHT")
+        if ax < -6: hold.append("LEFT")
+        if ay > 6: hold.append("UP")
+        if ay < -6: hold.append("DOWN")
+        if dx * dx + dy * dy < 900 and self.f % 12 < 4:
+            hold.append("C")
+
+    def nearest_visitor(self, me, exclude=()):
+        mx, my = self.xy(me)
+        c = [k for k in range(6, 12) if 1 <= self.pos(k) <= 5 and self.key(k) not in exclude]
+        return min(c, key=lambda k: (self.xy(k)[0] - mx) ** 2 + (self.xy(k)[1] - my) ** 2, default=None)
+
+    def give(self, pad, avoid=()):
+        """Pad's skater: kept if a home skater, else the home skater nearest the puck (not one in `avoid`), as a B
+        press would switch (c1playernum / c2playernum and the pflags joystick bit, as bot_scenario does)."""
+        e = self.e
+        k = self.pad_rec(pad)
+        if k is not None and k < 6 and 1 <= self.pos(k) <= 5 and k not in avoid:
+            return k
+        px, py = s16(e.w(PUCK)), s16(e.w(PUCK + 0x14))
+        c = [j for j in range(6) if 1 <= self.pos(j) <= 5 and j not in avoid]
+        if not c:
+            return k
+        new = min(c, key=lambda j: (self.xy(j)[0] - px) ** 2 + (self.xy(j)[1] - py) ** 2)
+        if k is not None:
+            e.setb(self.rec(k) + 0x62, e.b(self.rec(k) + 0x62) & ~8)
+        e.setb(self.rec(new) + 0x62, e.b(self.rec(new) + 0x62) | 8)
+        e.setw(C1P if pad == 1 else C2P, new)
+        return new
+
+    def pick_targets(self, cur):
+        p1 = self.give(1)
+        if self.mode in ("two", "both"):
+            self.give(2, avoid=(p1,))
+        cur["pads"] = [self.pad_rec(1), self.pad_rec(2)]
+        if p1 is None:
+            return
+        if self.mode == "goalie":
+            g = next((k for k in range(6, 12) if self.pos(k) == 0), None)
+            cur["t1"] = self.key(g) if g is not None else None
+            return
+        pen = [k for k in range(6, 12) if 1 <= self.pos(k) <= 5 and self.e.b(self.rec(k) + 0x63) & 0x10]
+        t = pen[0] if pen and self.mode == "pair" else self.nearest_visitor(p1)
+        cur["t1"] = self.key(t) if t is not None else None
+        cur["t1_penalized"] = bool(pen and self.mode == "pair")
+        if self.mode == "two":
+            cur["t2"] = cur["t1"]
+        if self.mode == "both":
+            p2 = self.pad_rec(2)
+            t2 = self.nearest_visitor(p2, exclude=(cur["t1"],)) if p2 is not None else None
+            cur["t2"] = self.key(t2) if t2 is not None else None
+
+    def go(self, FR):
+        e = self.e
+        stops, periods, cur, self.f, last_clock, still, gsp_seen, over = [], [], None, 0, None, 0, None, 0
+        prev_tab, prev_imp, fights_seen, ends_done = self.table(), {}, set(), set()
+        while self.f < FR:
+            f = self.f
+            st = e.b(GMODE) & 1
+            play = e.b(SCREEN) == 0 and tuple(e.b(a) for a in G.TEAMS) == self.teams
+            if self.force:
+                for k in range(12):
+                    e.setb(self.rec(k) + 0x74, 0 if st else 14)
+            g = e.w(GSP)
+            if play and g != gsp_seen:
+                periods.append(dict(f=f, period=g + 1, table_at_start=self.table(), clock=e.w(CLOCK), stopped=st))
+                gsp_seen = g
+            if self.ends and play and not st and e.w(CLOCK) > 25 and g not in ends_done:
+                e.setw(CLOCK, 25)                     # the period's first running clock: 0:25 left
+                ends_done.add(g)
+                if g == 2:                            # period 3: home a goal up, so its end is the game's end
+                    e.setw(0xC6DA, e.w(0xCA3E) + 1)
+            hold, hold2 = [], []
+            if st and cur is None and play:
+                cur = dict(f=f, period=g + 1, clock=e.w(CLOCK), gmode=e.b(GMODE), ass=[[self.puck_ass(), 0]], hits=[], table=[],
+                           fights=[], pens_before=len(self.pensum()), p1_hits=0)
+                self.pick_targets(cur)
+            if cur is not None:
+                k_now = f - cur["f"]
+                a = self.puck_ass()
+                if a != cur["ass"][-1][0]:
+                    cur["ass"].append([a, k_now])
+                fighting = [k for k in range(12) if e.b(self.rec(k) + 0x63) & 1]
+                active = play and a not in (0x1C,) and k_now < 1500 and self.mode != "idle"
+                p1, p2 = self.pad_rec(1), self.pad_rec(2)
+                if active and self.mode != "idle" and (p1 is None or p1 >= 6 or self.pos(p1) == 0):
+                    p1 = self.give(1, avoid=(p2,))
+                if active and self.mode in ("two", "both") and (p2 is None or p2 >= 6 or self.pos(p2) == 0):
+                    p2 = self.give(2, avoid=(p1,))
+                if active and p1 is not None and p1 not in fighting and cur.get("t1") is not None:
+                    t = self.find(cur["t1"])
+                    if t is not None and not (self.mode == "two" and cur["p1_hits"] >= 1):
+                        self.steer(p1, t, hold)
+                if active and p2 is not None and p2 not in fighting and cur.get("t2") is not None and self.mode in ("two", "both"):
+                    t = self.find(cur["t2"])
+                    if t is not None and (self.mode == "both" or cur["p1_hits"] >= 1):
+                        self.steer(p2, t, hold2)
+                # late hits: impact set to $100 this frame
+                imp = {k: e.w(self.rec(k) + 0x32) for k in range(12)}
+                new = [k for k in range(12) if imp[k] >= 0xF0 and imp[k] > prev_imp.get(k, 0) + 16]   # $100 less the frame's decay
+                if new and play:
+                    home = [k for k in new if k < 6]
+                    away = [k for k in new if k >= 6]
+                    tab = self.table()
+                    hit = dict(at=k_now, ass=a, home=[self.who(k) for k in home], away=[self.who(k) for k in away],
+                               table=bytes(tab).hex(), turn=tab[24], p1=p1, p2=p2,
+                               sflags=e.b(0xC2EC), gmode2=e.b(0xC2FA), ba_ps=e.b(0xC2F2), puck_fight=e.b(PUCK + 0x63) & 1, gmode=e.b(GMODE))
+                    if p1 in home:
+                        cur["p1_hits"] += 1
+                    cur["hits"].append(hit)
+                prev_imp = imp
+                tab = self.table()
+                if tab != prev_tab:      # (the table is ours in any screen)
+                    cur["table"].append([k_now, a, bytes(tab).hex()])
+                fset = tuple(sorted(fighting))
+                if fset and play and fset not in fights_seen:
+                    fights_seen.add(fset)
+                    cur["fights"].append(dict(at=k_now, clock_stopped=bool(st), ass=a, who=[self.who(k) for k in fighting],
+                                              pad1=p1, pad2=p2))
+                if not fighting:
+                    fights_seen.clear()
+                if not st and k_now > 5 and play:
+                    pens = self.pensum()[cur["pens_before"]:]
+                    cur.update(resumed_at=k_now, table_at_drop=bytes(self.table()).hex(), pens=[dict(p, name=PEN_NAMES.get(p["code"], hex(p["code"]))) for p in pens])
+                    cur.pop("pens_before")
+                    stops.append(cur)
+                    print(json.dumps(dict(stop=len(stops), period=cur["period"], clock=cur["clock"], gmode=cur["gmode"],
+                                          hits=len(cur["hits"]), fights=len(cur["fights"]), pens=[p["name"] for p in cur["pens"]],
+                                          resumed=k_now)), flush=True)
+                    cur = None
+                    if stops[-1]["gmode"] & 0x40:      # the game's final whistle: done
+                        break
+                elif k_now > 3000 and not cur.get("stuck"):
+                    cur["stuck"] = True
+            prev_tab = self.table()
+            e.run(1, hold=hold, hold2=hold2)
+            self.f += 1
+            if cur is not None and cur["gmode"] & 0x40 and f - cur["f"] > 2400:
+                break                                  # 100 s (real 40) after the game's final whistle
+            if self.f % 60 == 0:
+                if self.f % 3600 == 0:
+                    lowload.breathe()
+                still = 0 if play and not e.b(0xC2EC) & 0x80 else still + 1   # off the ice, or the side-on screen (sfhor)
+                if still > 30:                        # screens between periods and at the end wait for a press
+                    e.run(4, hold=["START"])
+                    self.f += 4
+                    still = 0
+                over = over + 1 if e.b(GMODE) & 0x40 and not play else 0
+                if (play and e.w(GSP) >= 3) or over > 40:   # overtime, or 40 s off the ice after the game's end
+                    break
+        return dict(mode=self.mode, optfight=self.optfight, stops=stops, periods=periods, open=cur, frames=self.f,
+                    final_pens=self.pensum())
+
+
+def main():
+    rom, out, FR, seed, mode = sys.argv[1], Path(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4]), sys.argv[5]
+    flags = set(sys.argv[6:])
+    lowload.gentle()
+    out.parent.mkdir(parents=True, exist_ok=True)
+    r = Run(rom, seed, mode, "--lines" in flags, "--ends" in flags, "--force14" in flags)
+    res = r.go(FR)
+    res.update(rom=Path(rom).name, seed=seed, flags=sorted(flags))
+    out.write_text(json.dumps(res, indent=0))
+
+
+if __name__ == "__main__":
+    main()

@@ -11009,6 +11009,64 @@ addresses found in retail, chaos's v1.01 and three GLHL league builds (the same 
   a highlight, the puck's fight flag, gsp > 2, the puck on puckfaceoff ($1B).
 - **Penalties:** each fighter PenFighting ($26, 5:00 or NOSE4Web's fight time; AddPenalty2: no clock or OptPen
   test); at .FightFall the winner's entry becomes $28 "Fighting *" (same minutes); PenInst ($2A, 2:00) one time in
-  four by the frame counter, to a teammate (chaos: the first eligible; NOSE4Web's F_SetInst: skips the hitter).
+  four by the VDP's HV counter (`move.w $C00008,d0 / andi.w #3`; not the frame counter: corrected below), to a
+  teammate (chaos: the first eligible; NOSE4Web's F_SetInst: skips the hitter).
   **AddPenalty2 drops a second penalty for a player who has one** (`bset #pf2pen / beq / clr.w (a1)`), so an
   instigator minor on the checker himself is lost after his major (and given first it would drop the major).
+
+### Late checks start fights, played (2026-12-01)
+
+NOSE4Web's builds from nhl94.bin with fighting (menu On): nhl94_latefights CB44E461, nhl94_latefights_noinst 83893E5B
+(and No instigator penalties), nhl94_noinst 11D63B5B (that option only). The hook: $13D0A's stores -> `jsr $FFAC6`
+(3 NOPs): the two stores, then the skips (`tst.w $F080` fighting Off; gmode bits 6 / 4; gsp > 2; gmode2 bit 0;
+BA_PS_flags bit 2; sfhor; the puck's fight flag; either a goalie (`tst.w $34 / ble`); either with pflags2 bit 0 or 4;
+the puck on anything but $18 / $1A), then the table at $FFF064 (8 x 3 bytes: checker id, victim id, count; id =
+roster | team bit $40; directional) with the turn byte $F07C. The same pair at count 1: count cleared, `bsr` to a
+routine that pushes d0-d4/a0-a3 as checkfight does, calls One fight a game's test if $20025E holds a `jsr` (not in
+these builds), `jsr $2004CA` (ChkFightValue from its `bset #0,$63(a2)`: both fight bits, the OptPen test, the
+instigator roll) and `jmp $2002E2` (checkfight's `.cwd` check, then its start); checkfight's `.exit` at $2003BA pops
+the same nine registers and returns to the hook, which with a3's fight bit set drops CCStart's return (`addq.l #4,sp
+/ rts`). Clears: `jsr` at $FE40 (clear, then the `bclr #gmclock`) and $7866 (clear, then the `cmpi.w #3,(gsp).w`,
+whose flags survive the `rts`). The instigator's AddPenalty at $11F62 is AddPenalty2 (no clock test), so late fights
+can get one. checkfight's own clock test ($200232) is in these builds: ordinary fights only in play.
+
+`gen_late_fight_check.py` (penalties On except offsides, 5-minute periods; pad 1 home, after each whistle its skater
+(handed over if pad 1 had the goalie) skates at a visitor and presses C within 30, braking for its own speed; modes
+pair / two (pad 2 also home, on the same visitor after pad 1's first hit) / both (each pad its own visitor) / goalie /
+idle; --lines, --ends (each period at 0:25, period 3 with home a goal up, so its end is the game's), --force14
+(fight ratings 14 while the clock runs: ordinary fights)). 47 games on the late-fight build, 5 on the noinst pair, 3
+on noinst; 579 stoppages on the first.
+
+- **Two late checks by one pair start a fight, cleanly:** 102 late fights (15 on latefights_noinst), every one on the
+  second landed late check of a pair already in the table at count 1 (102 of 102). Both fighters in the fight
+  animation ($1B96) at once, the old victim never knocked down by CCStart's second call (it stops at the SPAburst
+  test: no fall animation on any fighter); both majors logged every time; the puck to punflip on the same frame; every
+  stoppage resumed (the longest with a late fight 3636 frames, through a period end; no hang). 94 of the 102 logged a
+  winner ($28); the 8 without lasted longer (about 1800 frames to the line-up against 1400): chaos's fight ending
+  without a knockdown, as 24 of 66 ordinary fights did.
+- **One late check, or two by different checkers, starts nothing:** 169 first hits counted on pucknorm and 11 on
+  punflip; in the two-pad runs one victim held two entries at count 1 (two checkers) in 5 stoppages without a fight;
+  the fights there came from one checker's own second hit.
+- **The window is short on this build:** after an ordinary whistle the puck is on pucknorm 162 frames (161-243, 278
+  stoppages; 338 on the GLHL league build, 2026-11-30) before puckfaceoff2. The first late check always knocks the
+  victim down, so the second lands on a player still down (he keeps collision): second hits 44-226 frames after the
+  whistle (median 125), first hits median 96. Of 80 second hits, 75 came with the puck on pucknorm and 5 on punflip
+  (the penalty phase off the side-on screen); those fights went through as the rest.
+- **Clears:** the table was empty after every drop; at the 36 period ends with entries it was cleared on puckfaceoff
+  ($1B), before the next period's opening drop. Entries hold roster | team ids (every fight matched the pair by roster
+  and team). Line changes come on puckfaceoff / puckfaceoff2, where counting is off, so slots never changed between a
+  pair's two hits.
+- **Skips, every late hit accounted for:** the game's final whistle (gmode $41: 147 late hits in 15 games, the same
+  pair up to 8 times, no table write, no fight); a goalie (all hits on him skipped); a penalized player (pflags2 bit 4:
+  every hit on one); a fight already on (the puck's fight flag: 820 hits, none counted; in 21 stoppages with a fight in
+  the two-pair runs, never a second fight); puckfaceoff ($1B) 13 and puckfaceoff2 ($1C) 6; sfhor 7. Period 1 and 2
+  ends are not skipped (25 late fights there; the next period started normally). The uncounted rest are impacts from
+  checkcx's own contact on a hard hit (the checker already in his check animation), not late stores.
+- **Instigator:** late fights 21 in 102 (21%); ordinary fights (idle, --force14) 7 in 67 (10%): the roll reads the
+  HV counter's two low bits at that moment, not a random number, so where in the frame the code runs sets the rate
+  (1 in 4 is not what either kind gets; `randomd0` with 4 would make it so). None with No instigator penalties
+  (latefights_noinst 15 late and 5 ordinary fights, noinst 5 ordinary); nhl94_noinst has no late fights (late hits
+  there just knock down).
+- **RAM:** gen_ram_use_check (a whole computer game, the pause menu and replays): nothing written from $FFE000 to
+  $FFF9A0 on glhl_fight_pair_box4 ($FFF9A1 is), or to $FFFEB6 on nhl94_box4, nhl94_round2_shootoutSc1 and
+  nhl94_latefights (the computer makes no late checks, so the table stayed empty). $FFF064-$F07F is free on all four.
