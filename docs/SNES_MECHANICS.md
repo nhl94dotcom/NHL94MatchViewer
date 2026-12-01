@@ -572,6 +572,15 @@ each other, and then neither can knock the other over.
   478 game minutes of Genesis play. The defender
   had tried a check in 16 of the 45; the carrier's team got a shot within 12.5 game s in 15, a goal in 3. A carrier and a
   defender within 14 units: 3,076 samples on the SNES, 38% of them moving exactly alike; 147 on the Genesis, 2% alike.
+- **Teammates too** (`checkplcoll` has no team test before the bounce; teammates skip only the impact and
+  `checkcheck`): two of one team who touch while closing take each other's speed and skate as one. Recorded
+  (2026-11-30_2042_FIN-CZE, the winner, P3 0:52-0:48): FIN's two defencemen, Numminen (the person's from P3 0:54) and
+  Lumme (the computer), retreated 16-18 apart with matching speeds for about 3.5 game s while Kadlec carried in; they
+  parted 1.5 game s before the shot, Lumme drifting to the goal line beside the net, and Numminen's burst came 41 away.
+  Teammates within 19 at matching speeds for 0.6 s (real) or more, live play: 9 times in 274 real minutes on the 1 MB
+  / 2 MB LoROM builds (45 games), 32 in 75 on the SA-1 builds (12 games): about 13 times as often per minute. Why the
+  SA-1 builds differ isn't settled (their step a frame is the likely lead; the games are also other people's and
+  teams).
 - **Why the Genesis differs:** its collision (`checkcx`) drops a contact only when the two are moving apart, so players
   touching at matching speeds still add at least 5 impact a frame and run the check test; and its knockdown test uses the
   impact built up over the contact. The SNES drops contacts at exactly matching speeds, and `checkcheck` judges each
@@ -612,6 +621,13 @@ a person's skater.
 - **On the ice the puck keeps about 88% of its speed a second.** It goes through the skaters' friction step, with its
   "gliding" bit set (table `.22`: $FF/256 a step at the usual two frames a step). Measured (analysis/puck_glide_study.py):
   a median 0.881 a second over 262 clean stretches (the Genesis about 0.89: GENESIS_MECHANICS 13.1).
+- **On the SA-1 builds the puck slows about twice as fast: it keeps 79% of its speed a second** (2026-11-30). They run
+  a game step every frame (60 a second, against retail's 30), and the skaters' friction table `.21` is scaled by the
+  step, but the gliding table `.22` gives $FF at one frame a step as at two: 1/256 lost every frame instead of every
+  other. Measured (puck_glide_study's clean stretches, by ROM): retail and the 2 MB LoROM builds 0.878-0.883 a second
+  (cd85e387 32 games, bc6c4c01 11), the SA-1 builds 0.788 (2e8759f1, the 1996 World Cup update, 8 games, 132
+  stretches; 216b4903 3 games) and 0.793 (8e27d64d); (255/256)^60 = 0.79, ^30 = 0.89. A loose puck slides about half
+  as far before stopping. In the air both are 1.00.
 - **In the air there's no friction** (measured 1.000, 245 stretches). Gravity 96 a step; **on landing it bounces back up
   at half its landing speed** (a bounce sound when that's big).
 - **Boards** (`wallcoll`, the same code as the Genesis): the speed into the boards is quartered and reversed, the speed
