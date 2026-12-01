@@ -124,8 +124,9 @@ def main():
     system = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("--") else "genesis"
     group = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--group=")), "classic")
     with_po = "--playoffs" in sys.argv
-    starts = CLASSIC if group == "classic" else (group.lower(),)
-    teams_apart = group == "classic"                  # elsewhere a coach's roster is part of his number
+    starts = tuple(s for part in group.lower().split("+") for s in (CLASSIC if part == "classic" else (part,)))
+    # Team terms only in Classic games (retail rosters, the same team every season); in other leagues a coach's roster
+    # is part of his number (draft leagues: drafted, by snake draft roughly balanced)
     all_games = load(system, starts, with_po)
     games = [g for g in all_games if g["kind"] == "R"]
     po_games = [g for g in all_games if g["kind"] == "P"]
@@ -134,7 +135,7 @@ def main():
         for home in (1, 0):
             a, d = (g["hp"], g["ap"]) if home else (g["ap"], g["hp"])
             ta, td = (g["ht"], g["at"]) if home else (g["at"], g["ht"])
-            if not teams_apart:
+            if not g["league"].lower().startswith(CLASSIC):
                 ta = td = ""
             p, q = ("h", "a") if home else ("a", "h")
             sides.append(dict(a=a, d=d, ta=ta, td=td, lg=g["league"], home=1 if home else -1,

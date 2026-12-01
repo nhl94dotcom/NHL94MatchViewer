@@ -90,6 +90,13 @@ all coaches have a career above replacement.
   season) the coach and the roster can't be told apart, so the number is the coach-and-team together, adjusted for
   the opponents (coach and team) and home. The replacement level is the family's own newcomers', which in a small
   family of experienced players can sit at or above average: read WAA there.
+- Groups join with `+` (`--group=classic+chaos_draft`, `--group=classic+snes_draft`): one fit over all their games, team
+  terms in the Classic games only, the coaches' career terms linking the families, so every season is on one scale,
+  with one replacement level and one goals-to-wins slope for the lot. The draft leagues (Chaos_Draft on the Genesis,
+  SNES_Draft) are snake drafts, so the rosters are roughly balanced and a coach's drafted roster counts as his: 3 of
+  488 Chaos coach-seasons and none of 322 SNES Draft ones used more than one team. Alone, their parts are about as
+  steady year to year as Classic's (Chaos 0.66 / 0.66 / 0.57 / 0.11; SNES Draft 0.72 / 0.73 / 0.74 / 0.32), and WAR a
+  game predicts next season's win share better than the win share does (0.28 against 0.20; 0.44 against 0.35).
 - `--playoffs` also scores the playoff games, kept apart from the season (`..._playoffs.csv`): each playoff game against
   what an average coach would expect from the same regular-season fit, with the season's replacement level and goals to
   wins. The regular-season tables and checks are unchanged by it; the career table then adds playoff games, win share,
