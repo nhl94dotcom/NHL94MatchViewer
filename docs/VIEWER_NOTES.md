@@ -2410,6 +2410,39 @@ box score (the user's point), so two ways to more were tried on the games alread
     screen pixels), compared with the video in RGB: a lone Calgary skater's best is his own team, the pose and place
     right by eye, residual 23.1 against 28.6 for the next template and 51 for the median (45.7 with no sprite). So a
     stream needs the reader's scoring rebuilt on blurred RGB templates, not a tolerance.
+- **A network trained on the emulator's own frames: the first, gentle chunk** (2026-12-01; the user asked for new
+  ideas and chose this one). The hand-built reader loses the puck near players and its direction in crowds; a network
+  can learn those from as many exactly labelled frames as the headless emulator makes. `analysis/vision/nn/gen_frames.py
+  ROM OUT GAMES FRAMES [EVERY] [FIRST]`: the computer against itself (teams from the game number), every 2nd frame of
+  live play saved as Genesis colour codes (a chunk palette and a byte a pixel, compressed: **5 KB a frame**, so 300,000
+  frames about 1.5 GB; it stops by itself under 25 GB free), with each frame's labels from memory (camera, period,
+  clock, aim, pads, shots, and per record X / Y / Z, speeds, sprite frame, position, facing, animation, pflags, the
+  puck's carried flag and last carrier). About 130 kept frames a second in one process.
+  - **The camera is Vpos $BD18, Hpos $BD1C** (ram94: Vpos, Oldrow, Hpos; CLAUDE.md's "$BD18 / $BD1C" lists them in
+    that order). **The picture a frame shows is drawn from memory as it stood before the frame** (an object moved in
+    memory shows one frame later), so a frame's labels are read before it runs. With both, the labels sit on the
+    players' feet and on the puck (x = X - Hpos + 128, y = 107 - Y + Vpos - Z); a skater's sprite spans about -20..+8
+    in x and -20..+12 in y round that point.
+  - **Checked against the drawn rink and the recording.** camera_track's matcher places each emulator frame at the
+    labels' camera (Hpos +1: the native 64 against the recording's 63; Vpos exact, within 3 while the camera moves), its
+    share 0.93 (10 frames); 24 live frames of the BOS-CHI recording (same ROM) 0.89. The recording's 320-wide stretch
+    is nearest-neighbour exactly (column j from native floor((j + 0.5) x 0.8 - 0.5): weight 0.99, residual 0.1 level
+    on background), and 92% of its pixel values sit exactly on the eight levels, the rest codec rounding that
+    snapping to the nearest level removes (inverse.py does): **a clean recording is the emulator's picture**, so
+    frames made this way need no other dressing for recordings (streams will: scaling, blur, compression).
+  - **The plan** (not run: the PyTorch install, about 5 GB, and the frame batch wait for the user's go-ahead; training
+    on the laptop's GPU only with the user there, or on a GPU service with only the frames uploaded):
+    - Input: three frames in a row (t-2, t-1, t), level-coded, 256 x 224. A small U-Net (1-2 million weights).
+    - Outputs, dense at a quarter of the frame: the puck's point (a heat map, plus its height), each skater's feet
+      by class (home, away, goalie), the carrier's feet. Then, from a run of frames: the release (the shot's frame),
+      the aim (nine ways, from the pad at the release: the label the game's xG takes), the goalie's spot and save
+      frame at the shot.
+    - Data: computer games first, then the scripted bot's games (people-like shots), all 26 teams, each video's own
+      ROM; held-out games for validation.
+    - The test, on the 12 read games with recordings (never trained on): the puck within 6 pixels (the reader 31%; a
+      candidate within its top five 58%), the carrying team (84-90%), then the shot finder on the network's puck and
+      carrier (four shots in five now), and last the bar: the wrong team ahead in at most 1 of 11 games, a team's xG
+      within about 0.5.
 
 ## Dekes, one-timer xG and goalie takeovers in the stats (2026-11-26)
 
