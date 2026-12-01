@@ -9,7 +9,7 @@ Goals split exactly into shots x goals per shot, so a coach's goals a game above
   generation   more shots than an average coach would get with that team against that opponent
   finishing    more goals per shot than expected (chance quality and finishing together: the database has no xG)
   suppression  fewer shots against
-  keeping      fewer goals per shot against (the goalie, who people control, and the chances given up)
+  keeping      fewer goals per shot against (the goalie: manual in the Genesis leagues, the computer's on the SNES unless a person takes him over; and the chances given up)
 Two ridge fits over every game side, one for shots and one for goals per shot (weighted by shots):
   value = mean + attacker's offence - defender's defence + attacking team - defending team + home edge,
 each coach's offence and defence being a career term plus a season term (the season's own deviation, pulled harder

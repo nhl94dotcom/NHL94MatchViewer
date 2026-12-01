@@ -16,7 +16,7 @@ figures are here.
   - **generation:** more shots;
   - **finishing:** more goals per shot (chance quality and finishing together: the database has no xG);
   - **suppression:** fewer shots against;
-  - **keeping:** fewer goals per shot against (the goalie, whom people control, and the chances given up).
+  - **keeping:** fewer goals per shot against (the goalie, manual in the Genesis leagues; on the SNES the computer's unless a person takes him over; and the chances given up).
 - **Goals to wins:** one goal a game of difference is worth 0.127 wins a game on the Genesis (7.9 goals per win),
   0.110 on the SNES (9.1).
 - **Replacement:** the median first season of coaches new to the Classic leagues, the level a league gets when it
@@ -94,6 +94,18 @@ all coaches have a career above replacement.
   what an average coach would expect from the same regular-season fit, with the season's replacement level and goals to
   wins. The regular-season tables and checks are unchanged by it; the career table then adds playoff games, win share,
   WAR (with its range and rate) and the combined regular season + playoffs, and is ordered by the combined WAR.
+
+## Checked again (2026-12-01)
+
+- The four parts add up to each season's goal margin against expectation; a season's WAR is their sum less the small
+  replacement shift (checked on a season by hand: 0.88 + 4.96 + 5.14 + 1.14 = 12.12, less 0.03 = 12.1).
+- The ranges are each season's game-to-game spread only: they leave out the uncertainty in the expectations (the team
+  and opponent terms), the replacement level and the goals-to-wins slope, so they are somewhat too narrow.
+- The test on next season isn't strictly out of sample: the opponents' career terms and the team terms are fitted on
+  every game, the next season's included. The coach's own next season never enters his WAR, so the effect should be
+  small, but it hasn't been measured.
+- A difference between two of a coach's rates needs both ranges: per 50 games a 40-game season's range is about ±2.5,
+  a 15-season career's about ±0.7, a career's playoffs (about 100 games) about ±1.3.
 
 ## What it can't tell you yet
 
