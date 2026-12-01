@@ -10917,3 +10917,24 @@ PlayoffScreen_setup, shootout94 InitShooters) and found in the league ROMs; not 
   (the NLC line, not tmlines: Edit Lines don't reach it), slots G, LD, RD, LW, C, RW stored in reverse, so the order
   is RW, C, LW, RD, LD, G. Sc1 (the data's line 2) instead, for every shootout: InitShooters' `move.w #5,d0` after
   `adda.w LineSets(a1),a1` ($FC59C: 303C 0005) becomes `moveq #5,d0 / addq.w #8,a1` (7005 5049).
+- **Played on NOSE4Web's build** (nhl94_round2_shootoutSc1.bin F0932CC9, from nhl94.bin 9438F5DD:
+  `analysis/scoring_map/gen_round2_check.py`): the two patches, the 32 bye-pair draws at $5576, the 10-team counts and
+  the checksum word as listed, and one change not listed: the boot's `jsr $FFAC0` at $300 (retail's ROM checksum
+  test) is three nops and the routine at $FFAC0 is cleared.
+  - New Playoffs entered by the pad from Regular Season, every Team 1 from 0 to 9 at three seeds (30 cases, one
+    emulator a case): the tree is the draw row, round 2 its even slots, gamelevel 1, Team 1 at an even slot, every time.
+    The tree screen at round 2: "Quarterfinals", the 8 teams at 0-0; its side pages show round 1 with each team twice.
+    (A test that writes Play Mode in RAM instead runs FigureJoy first, which copies Team 1 from the empty tree: team 0.)
+  - Best of 7 for team 8, the computer on both sides with team 8's side put ahead at the end of regulation: rounds 2
+    and 3 to their ends (WinBits $0100, then $3100, as the series went), two games of the final. Single games for team
+    9 (made to win) and team 5 (as played): each through to the final's result, gamelevel 4, then Play Mode back to New
+    Playoffs and the saved bits cleared. Titles by gamelevel: the ticker's Quarterfinal / Stanley Cup Semifinal, the
+    tree's Quarterfinals / Semifinals / Finals.
+  - Continue Playoffs across a console reset (save memory kept): after round 2 game 1 and game 2, every saved value back
+    (round, game, draw, Team 1's slot, WinBits, the tree, the four series' wins; only gstruct's unused slots 5-8 hold
+    the game's filler matchups), and the series played on from there into round 3. (Save memory copied into a fresh
+    emulator before power-on was rewritten at boot: copied mid-write, so not a test of the game.)
+  - Shooters: Shootout from Game Setup, teams 1 v 9 and 8 v 0: both lists are each team's Sc1 (RW, C, LW, RD, LD, G),
+    not NLC (which differs for all four); Shootout SetUp's C, DOWN, C changes the home first shooter and it stays. The
+    season shootout (the same 4 bytes laid on NOSE4Web's fight-once shootout build): Sc1 for both teams; the unchanged
+    build NLC.
