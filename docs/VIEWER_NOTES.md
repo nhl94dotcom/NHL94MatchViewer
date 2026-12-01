@@ -2430,7 +2430,8 @@ box score (the user's point), so two ways to more were tried on the games alread
     on background), and 92% of its pixel values sit exactly on the eight levels, the rest codec rounding that
     snapping to the nearest level removes (inverse.py does): **a clean recording is the emulator's picture**, so
     frames made this way need no other dressing for recordings (streams will: scaling, blur, compression).
-  - **The plan** (not run: the PyTorch install, about 5 GB, and the frame batch wait for the user's go-ahead; training
+  - **The plan** (PyTorch installed 2026-12-01: torch 2.14.1+cu126 on Python 3.14, the laptop's RTX 4070, 8 GB, seen
+    and running; about 7 GB of disk with the download cache. The frame batch waits for the user's go-ahead; training
     on the laptop's GPU only with the user there, or on a GPU service with only the frames uploaded):
     - Input: three frames in a row (t-2, t-1, t), level-coded, 256 x 224. A small U-Net (1-2 million weights).
     - Outputs, dense at a quarter of the frame: the puck's point (a heat map, plus its height), each skater's feet
