@@ -2465,14 +2465,34 @@ box score (the user's point), so two ways to more were tried on the games alread
       much. The emulator's held-out frames aren't the test: the recordings are.
     - Black frames: 6% of the batch (2.6% more part dark) are fades between scenes the game still flags as play;
       found in the misses, now left out of training and scoring (`BLANK`). The first score with them in was 84.8%.
+  - **The trial network on the 12 recorded videos** (2026-12-01, `analysis/vision/nn/video_test.py`: the video's
+    native columns taken back from the 320-wide stretch, or as they are in a 256-wide video (the 2026-11-01 BOS-TOR
+    session's), snapped to the levels, frames n-4 / n-2 / n, every 4th frame of live play; the labels from the
+    recordings through video_sync's timeline, each sample with its own camera). The old reader's camera tracks and
+    reads (`runs/vision`) are no longer on the drive: none needed; the BOS-WPG and BOS-TOR timelines were made again
+    (`nn_models/video_test/*.timeline.json`), every game placed.
+    - **The puck within 6 pixels (puck_eval's rule, any of the 13 samples round the frame): BOS-CHI 87.5%, BOS-WPG
+      91.8%, BOS-TOR 90.7%; 90.0% of 64,747 frames** (the hand-built reader: 31% on BOS-CHI). Every game 85-93%. At
+      one fixed sample offset (the best: 0 on all three; the timing is right) 84.6%, median error 1.6 px. Carried
+      and clear 96-98%, loose and clear 91-94%, loose on a skater 61-70%. BOS-TOR is another ROM (9438f5dd), the
+      network trained on retail only: no worse.
+    - Skaters found (any class) 93.2% of 353,172, goalies 89.1% of 37,770; carried or loose right 90-92%.
+    - **Home and away by colour fails, as feared:** the road team's skaters marked home 64% (Winnipeg) and 91%
+      (Toronto) when Boston was at home; with the other team at home both sides 80-97% right. Boston's road uniform,
+      never trained on, read right. The carrying team (72.9-90.6%) inherits it. Hence the rule below: no team from
+      colours.
+    - A first BOS-TOR read at 1% was the 256-wide video taken as 320: decode now checks the size.
   - **Before any costly run (a big batch, long training, AWS): the checklist** (2026-12-01, the user's request; add
     cases as they turn up, and say in each proposal which items the run covers):
     - *Teams:* every team home once and away once (both uniforms); the first batch's `n % 26` / `(7n + 3) % 26` left
       team 25 never home and team 22 never away, and no All-Star teams. Hold out a whole team (and later a whole ROM)
       to test colours never seen, not only held-out games of seen teams.
-    - *Home and away:* learnt from uniform colours, so an unseen team can be swapped; better a "skater" class plus a
-      same-uniform grouping, the home side settled from the game (the attack direction by period, the score box),
-      and colour shifts in training.
+    - *Home and away: never from uniform colours* (the user, 2026-12-01: "white = home" is common, above all on the
+      Classic ROM, but many custom ROMs don't follow it). The trial's home / away classes swapped Winnipeg's road
+      skaters for home 64% of the time in BOS-WPG. The network marks skaters and goalies and which skaters share a
+      uniform (a grouping, colour-blind as to which is which); the home group is settled from the game: the goalie
+      each group matches and the net he defends (home attacks up in periods 1 and 3), the end each group attacks,
+      the score box's goals. Colour shifts in training keep it from leaning on any team's colours.
     - *ROMs:* the retail ROM, then the league ROMs videos actually use, and NOSE4Web builds that change the picture
       (skate marks, net colours, blood, crowd off, rink and score-box logos, edited sprites). One network on several
       ROMs, fine-tuned per ROM only if a test needs it. A video's ROM must be known. SNES: its own network.
