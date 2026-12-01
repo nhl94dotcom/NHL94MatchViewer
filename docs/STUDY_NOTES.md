@@ -10721,3 +10721,36 @@ maps the manual to the code; two items followed up from the code:
   window "Sc1 NLC" / "Sc2 NLC". Line changes On with no pad: line 0 Sc1 through the intermission on the NLC build,
   as on the original. (One retail run showed the PP1 five, the same players as MTL's NLC, still on at period 2's
   start with tmline 0 and the flag off: the skaters weren't refreshed at the period start, not NLC.)
+
+## Fights after the whistle: NHL 94's late hits, chaos's checkfight, NHL 92's odds (2026-11-30, for NOSE4Web)
+
+- **NHL 94 keeps NHL 92's hook.** CCStart (collide94): a body check that lands (the hitter in SPAburst) while the
+  clock is stopped sets both players' impact to $100 ("increased fight chance after clock stops"); with that the
+  knockdown is certain (`sub.w impact(a2),d0` negative: `.down`), so late hits always knock down (12 of 12,
+  2026-11-09). checkcx (checkint, checkcheck and, on fight builds, checkfight) runs with the clock stopped. A late hit
+  draws no roughing: AddPenalty returns while gmclock is set (icing aside), so pflags2 bit 4 is set only on the
+  player called for the penalty that stopped play. chaos's SF uses AddPenalty2 (no clock test).
+- **The league build already lets checkfight run with the clock stopped:** chaos's release (nhl94_fight_v1.01.bin)
+  has `btst #0,(gmode).w / bne.w` at $200232; every GLHL league build here (glhl_box_floor, keep-boxes, the user's
+  GLHL_1_1_1_1_1_1, glhl_fight_pair_box4) has the bne as two NOPs. What stops late fights there: the ratings
+  (ChkFightValue's thresholds), the pfalock test (CCStart locks the hitter before checkfight runs), pf2pen, goalies,
+  gsp > 2, the puck's fight flag and the pfaceoff test, which barely applies: after a whistle the puck goes
+  pucknorm ($18) -> puckunflip ($1A, the penalty and fight phase) -> puckfaceoff ($1B, a frame with line changes Off;
+  the boxes with On) -> puckfaceoff2 ($1C, the line-up, not excluded) -> pucknorm at the drop.
+- **The window, played** (`whistle_fight_probe.py`: league build, pad 1 home idle in play, after each whistle its
+  skater charges the nearest visitor and presses C): an ordinary whistle keeps the puck on pucknorm 338 frames (5.6 s
+  real, 14 game s), then puckfaceoff2 230-330 frames to the drop; a penalty whistle 287 frames, then the penalty
+  scene; the period end ($028E) 386. With fight ratings 14 only while the clock was stopped (0 in play): 6 fights
+  1-292 frames after whistles, each logging both majors (+ an instigator once), then puckfaceoff2 and the drop, no
+  hang; one 63 frames after a period-end whistle (clock 0): period 2 started normally. An instant replay after a late
+  fight played and went back to play. Natural league ratings: no late fights in 4 games' stoppages (the fights there
+  started in play). Not seen: a fight at the game's final whistle (McMarkis's SNES checkfight skips gameclock 0:
+  the fight's penalty scene would take the end scene's place).
+- **NHL 92** (NHL92VERS1C.bin): checkcheck at $B324 gives both impact $100 when the clock is stopped ($D814 bit 0);
+  checkfight at $B552 (called next, every frame of contact) has no clock test: exits on pflags2 bit 6, either player's
+  +$34 zero (`and.w`), a highlight, the puck's fight flag or puckfaceoff ($1B); then a fight when
+  random((40 - both +$73 ratings) x 128) + 64 <= impact(a3) + impact(a2). After a whistle that is 512: each frame of
+  contact a chance of 449 / ((40 - s) x 128) (s = the two ratings; 3-12 for skaters in one NHL 92 game: s 14 -> 13.5%,
+  s 20 -> 17.5% a frame); in play two impacts must add to over 64. Over the frames a check touches this compounds
+  (not measured). McMarkis's SNES After Whistle mode counts each check once and makes the n-th of a stoppage fight
+  when random((40 - both fight ratings) x 128) < n x WhistleOdds.
