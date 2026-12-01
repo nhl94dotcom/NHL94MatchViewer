@@ -10986,3 +10986,29 @@ bytes, falls) on 1996_World_Cup_of_Hockey_update (2E8759F1), Slovakia against Ph
     over half a second of timing are away slot 25's first five stats (and one of away slot 9's), and over any spread
     of timings a person produces those come out as random as the rest (cold 44-48%). The second word, $F527 after
     power-on here, moves during a game, so a session's later games start from another one.
+
+## Two late checks start a fight: where it would go (Genesis, chaos's fight patch; 2026-12-01, for NOSE4Web)
+
+Read in the disassembly and chaos's source (github.com/Chaos81/nhl94-patches `94_fight/scripts/fight_patch.asm`), the
+addresses found in retail, chaos's v1.01 and three GLHL league builds (the same in all); not played.
+- **The late check:** CCStart (collide94), a3 the checker (in SPAburst), a2 the one hit; checkcx reaches checkcheck
+  only for opposing players in contact, and CCStart only when a3 is in SPAburst, which its own SetSPA ends: so once a
+  check, on its first contact frame, and only for a check that touches (a miss never gets there). The late part:
+  `btst #gmclock,(gmode).w / beq .nofight / move.w #$100,impact(a3) / move.w #$100,impact(a2)` - the two stores at
+  **$13D0A** (377C 0100 0032 357C 0100 0032, 12 bytes: a `jsr` and 6 more). After it CCStart picks the check
+  animation (`bset #pfalock` on a3, SetSPA) and, the impact being $100, knocks a2 down (FallDown) unless a2 is a goalie.
+- **Clearing:** Endfaceoff's `bclr #gmclock,(gmode).w / bclr #pf2fight,pflags2(a3)` at **$FE40** (the drop, every
+  faceoff); StartPer at **$7866** (`cmpi.w #3,(gsp).w / bne`, then sflags7, faceoffanim, the stack: every period and
+  so every game).
+- **chaos's start** (checkfight, after ChkFightValue has set pflags2 bit 0 on both): ChkCnt cleared, crowd, the pass /
+  shot direction modes off, puckc = a3's SCnum, the y scroll lock (yc1, sflags bit 6) between them, facing each other,
+  SF on a3 then a2 (impactp = the other's SCnum, AddPenalty2 PenFighting $26, setd0player, assfight, flip, x speed
+  -/+$400, unavailable / anim / no-collision on, the lock off, SPAfight), every other skater but goalies and the
+  unavailable assfwatch, the puck's fight flag (pflags2 bit 0) and punflip, collflag. checkfight's exits: OptFight
+  0, either impact under 10, either locked, either pf2pen, either a goalie, the clock (two NOPs on the league builds),
+  a highlight, the puck's fight flag, gsp > 2, the puck on puckfaceoff ($1B).
+- **Penalties:** each fighter PenFighting ($26, 5:00 or NOSE4Web's fight time; AddPenalty2: no clock or OptPen
+  test); at .FightFall the winner's entry becomes $28 "Fighting *" (same minutes); PenInst ($2A, 2:00) one time in
+  four by the frame counter, to a teammate (chaos: the first eligible; NOSE4Web's F_SetInst: skips the hitter).
+  **AddPenalty2 drops a second penalty for a player who has one** (`bset #pf2pen / beq / clr.w (a1)`), so an
+  instigator minor on the checker himself is lost after his major (and given first it would drop the major).
