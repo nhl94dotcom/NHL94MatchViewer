@@ -10891,3 +10891,8 @@ second (0.29 losing), check starts 15.6 a minute, knockdowns 7.2, chase starts 2
   and its own fixes' code over that area; the bytes at $578A and $57AA (the penalty list's Fighting entries) go 02 ->
   05; version 2's two changes at $1C3657 / $1C3680 are back to the original. Its animations are as the SA-1 build's
   (the swing 22, the rest as version 2); fights still happen (12 in 3 games).
+- **Rebuilt as 3b** (1996_World_Cup_of_Hockey_update_sixty_fps3b F7C020CB; NOSE4Web: version 3 had been built from the
+  plain 1996 World Cup of Hockey ROM, 216B4903): 20 bytes from version 2, all in $7FDC-$F7F89 (the header checksum,
+  the hook and its code, the same code as the SA-1 build's); the ten jsls and the update's code at $9B:FD89-FE91 byte
+  for byte the update's. One computer game: the swing 22 (37 runs), pass 35, falls 139, one-timer 25, sweep check 23,
+  stumble 43, upended 155, the reverse pull 7 / 14; 3 fights, as version 2's game on the same seed.
