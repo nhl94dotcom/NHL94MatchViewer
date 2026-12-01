@@ -10977,3 +10977,12 @@ bytes, falls) on 1996_World_Cup_of_Hockey_update (2E8759F1), Slovakia against Ph
   - **A trap in testing, not in play:** Game Setup left alone for 4,800 frames runs the demo; my script then pressed
     through with the same timing every time and got the same table in 208 games. A person spends a different time on
     Game Setup after the demo, so tables vary again.
+  - **"You can steer it with the START press" (a player's claim): half right.** The table is filled the moment Player
+    Select is left, from the seed exactly as Game Setup's START press left it: no other draw in between (the fill runs
+    over three frames; the simulation from that seed gives all 624 bytes). The first word counts every second frame on
+    Game Setup (presses only spend time), so the START moment decides the whole table. But it is filled from its end:
+    the first draws go to the away team's last roster slot (index 25, which 2 of the update's 28 teams fill) and the home
+    team's first player is drawn last. Moving START by 2 frames changes 94% of the bytes; the only ones that stay put
+    over half a second of timing are away slot 25's first five stats (and one of away slot 9's), and over any spread
+    of timings a person produces those come out as random as the rest (cold 44-48%). The second word, $F527 after
+    power-on here, moves during a game, so a session's later games start from another one.
