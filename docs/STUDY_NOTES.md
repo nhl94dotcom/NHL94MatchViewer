@@ -10793,3 +10793,43 @@ the description. Played (scratch copies; `puck_friction_play.py`, 2 computer gam
 - Choppy ice on the fix by quarter of the period: 0.886, 0.879, 0.870, 0.862 (fresh ice to worn; its design gives about
   0.879 / 0.873 / 0.866 after the first).
 - Gliding skaters (pflags bit 0) are about 1% of skater time; the skating speeds match the originals.
+
+## NOSE4Web's "60 fps timing fixes (SA-1)", played (2026-11-30)
+
+Builds nhl94snes_SA1_sixty_fps 758C45FD and 1996_World_Cup_of_Hockey_update_sixty_fps 82B47910 (both with the friction
+fix), against retail NHL94.smc and the unfixed SA-1 builds. McMarkis's original-teams build nhl94_SA1_Original
+(D0012A3D) has the same engine (banks $9B-$9F byte for byte, every patched site identical): NOSE4Web's 280 changed bytes
+laid on a scratch copy (54153943) played exactly as the fixed release, and the unfixed original exactly as the release.
+Every site's bytes checked against the description (the routines: updateanim 2 / 0 by gameframes parity; puckstick's
+roll $FFFF on odd steps; the carried puck an arithmetic 1/8 + 1/128; StopNA pulls its return and `rtl`s on odd steps,
+safe: nothing pushed before it). The World Cup update's $F2890 change is idle (its own `bra` after it: drain off).
+Tools (scratch): sixty_play.py (computer games, every frame: animations through snes_layout, positions, speeds,
+impact, temp3, puck, penalties, energy), sixty_placed.py (still puck, penalty-shot drift-back, pad goalie, from live
+states, timestep logged), sixty_shots.py (A held 4-60 frames, 4 spots x 3 aims). 3 games x 24,000 frames a ROM.
+
+| Item | Retail | SA-1 unfixed | SA-1 fixed | Verdict |
+|---|---|---|---|---|
+| 1 Animation frames: pass / fall / sweep check / stumble / upended / one-timer | 34 / 137 / 21 / 43 / 152.5 / 24 | 32 / 134 / 14 / 38 / 148 / 23 | 34 / 138 / 22 / 42.5 / 154 / 24 | right |
+| 1 Faceoff: ready $F600 / each swing step $F62A | 21-24 / 6-7 | 22 / 7 | 24 / 6 | a frame short at times (global parity) |
+| 2 Shot release speed, A held 4 / 12 / 24+ | 12136 / 17320 / 23921 | 10702 / 15041 / 19756 | 9068 / 12974 / 18705 | worse: slower |
+| 3 Energy a second on the ice (share of seconds losing) | -14.2 (0.30) | -22.5 (0.46) | -14.0 (0.31) | right |
+| 4 Computer check starts / knockdowns a minute | 16.2 / 6.6 | 17.6 / 8.2 | 14.2 / 7.4 | right by code (per step); small in play |
+| 6 Still-puck whistle (frames) | 150-156 parked (mostly 1 frame a step); 4 s in loaded play | 122 | 242 | right for loaded play |
+| 8 Carried puck from carrier: median [IQR] | 14.0 [8.5-17.3] | 14.3 [9.2-17.7] | 14.3 [10.0-19.2] | slightly further back |
+| 9 Pad goalie: frames under $100 / units moved | 6 / 5 | 3 / 2 | 6 / 5 (speeds frame for frame) | right |
+| 10 Penalty-shot drift-back (frames) | 48 (retail runs it at 1 frame a step) | 48 | 96 | wrong: drop |
+| 11 Chase starts (temp3 to $F0) a minute | 23.6 | 22.5 (WC 24.8) | 14.4 (WC 17.4) | wrong: drop |
+| 12 Wing / centre spot re-pick | (code) | | | wrong by code: drop |
+
+- 11 and 12: the rolls sit behind the assignment timer (temp1 less d7 each step, reloaded from aioff / aidef), which
+  already runs in real time, so the roll comes as often a second on both engines; halving it halves the behaviour.
+  check4check (4) is reached every step from assnearest's `.9`, so its change is right.
+- 10 and the parked case of 6: the original engine runs a step a frame when it keeps up (a penalty shot, a parked
+  rink); its game timing isn't fixed at 30 a second. In the 15 retail game runs: 2 frames a step 85-90% of play.
+- 2: placed shots, the same 60 trials on each ROM; the goalie had the puck within 120 frames after more of the slower
+  shots. The World Cup update is slower still (15441 at full power fixed, 18676 unfixed).
+- Steals (5) and breakaways (7): too few in 37 minutes a ROM to judge (stick steals about 1 a minute on all three;
+  breakaway release medians 36 / 26 / 42 frames).
+- Contact (the question left out): opponents within 16 last a median 2 frames on all three (hits with a check animation
+  on: 2 [1-7] retail, 2 [1-8 to 10] SA-1); impact gained a second of sustained contact (6+ frames) 120 retail, 148-155
+  unfixed SA-1, 168-170 fixed (untouched by the fix): about 25-40% faster than retail, not double.
