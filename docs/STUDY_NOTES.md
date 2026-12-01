@@ -10764,3 +10764,32 @@ maps the manual to the code; two items followed up from the code:
   s 20 -> 17.5% a frame); in play two impacts must add to over 64. Over the frames a check touches this compounds
   (not measured). McMarkis's SNES After Whistle mode counts each check once and makes the n-th of a stoppage fight
   when random((40 - both fight ratings) x 128) < n x WhistleOdds.
+
+## The SA-1 puck friction fix, played (2026-11-30, for NOSE4Web)
+
+NOSE4Web's puckFrictionFix (the bug: SNES_MECHANICS 7.8): a `jsl` in place of `and #$FF / sta d2` after `lda.l
+.22-1,x` (file $F8796); the routine does them, then with d2 $FF, timestep 1 and gameframes ($7D6D, Gameloop's `inc` at
+$F851F, cleared at $FB05A) odd it drops the return address, `tyx`, `jml .10` ($9F:87B4): the two multiplies are
+skipped every other step. 35 bytes at $9B:FFDD (nhl94snes_SA1 34F0B622) and $9B:FD51 (the World Cup update 11112955,
+in $FF room clear of its own code); nhl94snes_SA1_friction_fix_choppy 7A7829CD with Choppy ice. Bytes checked against
+the description. Played (scratch copies; `puck_friction_play.py`, 2 computer games a ROM, every frame):
+
+| ROM | Puck on the ice, kept a second | In the air | Skater speed, median / 90th | Loose slide / release speed |
+|---|---|---|---|---|
+| Retail NHL94.smc | 0.879 (18 stretches) | 1.000 | 6176 / 8788 | 5.03 |
+| SA-1 original | 0.784 (35) | 1.000 | 6510 / 8840 | 4.25 |
+| SA-1 fix | 0.887 (30) | 1.000 | 6499 / 8807 | 4.91 |
+| World Cup original | 0.783 (20) | 1.000 | 6445 / 8720 | 4.07 |
+| World Cup fix | 0.886 (30) | 1.000 | 6453 / 8770 | 4.60 |
+| SA-1 fix + Choppy | 0.880 (31) | 1.000 | 6366 / 8825 | 4.73 |
+
+- A placed slide (snes_gen_settings_check puck, the puck at $3000 / $1800 with everyone parked; first second, before
+  the boards): retail 0.867-0.873, both originals 0.786-0.789, both fixes and fix + Choppy 0.887-0.888 ((255/256)^30 =
+  0.889). Retail's played 0.879 is a little lower because some of its steps are 3 frames ($FE).
+- Timestep in play was 1 on every SA-1 frame; the replay alternates 1 and 2 (the fix then idle); the first step after
+  a pause is long (31-34: the paused frames; `.22-1,x` then reads past the table, the original's own quirk; the fix
+  only acts at 1). Pause and instant replay on all three fixes, play went on (one pause fell at the period's end: the
+  intermission, then period 2); the puck after the replay 0.888 / 0.8875.
+- Choppy ice on the fix by quarter of the period: 0.886, 0.879, 0.870, 0.862 (fresh ice to worn; its design gives about
+  0.879 / 0.873 / 0.866 after the first).
+- Gliding skaters (pflags bit 0) are about 1% of skater time; the skating speeds match the originals.
