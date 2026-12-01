@@ -293,13 +293,32 @@ def main():
         c["best"] = max(c["best"], s["war"])
         for j, k in enumerate(("gen", "fin", "sup", "kee")):
             c["parts"][j] += s["war_" + k]
+    po = defaultdict(lambda: dict(games=0, war=0.0, var=0.0, waa=0.0, wins=0.0))
+    for (coach, lg), s in playoffs.items():
+        q = po[coach]
+        q["games"] += s["games"]
+        q["war"] += s["war"]
+        q["waa"] += s["waa"]
+        q["var"] += s["war_se"] ** 2
+        q["wins"] += s["wins"]
     out2 = DATA / f"coach_war_{system}_{group}_career.csv"
     with out2.open("w", newline="", encoding="utf-8") as fh:
         wr = csv.writer(fh)
-        wr.writerow(["coach", "seasons", "games", "WAR", "WAR_se", "WAA", "WAR_per_50", "best_season_WAR", "WAR_gen", "WAR_fin", "WAR_sup", "WAR_kee"])
-        for coach, c in sorted(career.items(), key=lambda kv: -kv[1]["war"]):
-            wr.writerow([coach, c["seasons"], c["games"], round(c["war"], 1), round(c["var"] ** 0.5, 1), round(c["waa"], 1),
-                         round(50 * c["war"] / c["games"], 2), round(c["best"], 1), *(round(v, 1) for v in c["parts"])])
+        head = ["coach", "seasons", "games", "WAR", "WAR_se", "WAA", "WAR_per_50", "best_season_WAR", "WAR_gen", "WAR_fin", "WAR_sup", "WAR_kee"]
+        if playoffs:
+            head += ["playoff_games", "playoff_win_share", "playoff_WAR", "playoff_WAR_se", "playoff_WAR_per_50",
+                     "combined_games", "combined_WAR", "combined_WAR_se", "combined_WAR_per_50"]
+        wr.writerow(head)
+        for coach, c in sorted(career.items(), key=lambda kv: -(kv[1]["war"] + po[kv[0]]["war"] if playoffs else kv[1]["war"])):
+            row = [coach, c["seasons"], c["games"], round(c["war"], 1), round(c["var"] ** 0.5, 1), round(c["waa"], 1),
+                   round(50 * c["war"] / c["games"], 2), round(c["best"], 1), *(round(v, 1) for v in c["parts"])]
+            if playoffs:
+                q = po[coach]
+                pg = q["games"]
+                row += [pg, round(q["wins"] / pg, 3) if pg else "", round(q["war"], 1), round(q["var"] ** 0.5, 1),
+                        round(50 * q["war"] / pg, 2) if pg else "", c["games"] + pg, round(c["war"] + q["war"], 1),
+                        round((c["var"] + q["var"]) ** 0.5, 1), round(50 * (c["war"] + q["war"]) / (c["games"] + pg), 2)]
+            wr.writerow(row)
     cw = sorted((c["war"] for c in career.values()), reverse=True)
     print(f"careers: {len(career)}; career WAR top {cw[0]:.0f}, 10th {cw[9]:.0f}, median {S.median(cw):.1f}; "
           f"with WAR above 0: {sum(v > 0 for v in cw)}")

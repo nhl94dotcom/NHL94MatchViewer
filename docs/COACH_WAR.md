@@ -92,7 +92,8 @@ all coaches have a career above replacement.
   family of experienced players can sit at or above average: read WAA there.
 - `--playoffs` also scores the playoff games, kept apart from the season (`..._playoffs.csv`): each playoff game against
   what an average coach would expect from the same regular-season fit, with the season's replacement level and goals to
-  wins. The regular-season tables and checks are unchanged by it.
+  wins. The regular-season tables and checks are unchanged by it; the career table then adds playoff games, win share,
+  WAR (with its range and rate) and the combined regular season + playoffs, and is ordered by the combined WAR.
 
 ## What it can't tell you yet
 
