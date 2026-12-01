@@ -19,6 +19,8 @@ from lowload import breathe, gentle  # noqa: E402
 
 STEPS = (("ratings", "the all-leagues coach ratings", ["analysis/coach_rating.py"]),
          ("groups", "ratings by league group", ["analysis/coach_rating.py", "groups"]),
+         ("war_genesis", "coaches' wins above replacement, Genesis Classic, private", ["analysis/coach_war.py", "genesis"]),
+         ("war_snes", "coaches' wins above replacement, SNES Classic, private", ["analysis/coach_war.py", "snes"]),
          ("levels", "Classic teams by level of player", ["analysis/coach_team_levels.py"]),
          ("elo", "team Elo adjustments, on the league's method", ["analysis/league_team_elo.py"]),
          ("team_guides", "the team guides", ["analysis/classic_team_guide.py"]),
