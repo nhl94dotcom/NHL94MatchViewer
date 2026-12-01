@@ -10896,3 +10896,24 @@ second (0.29 losing), check starts 15.6 a minute, knockdowns 7.2, chase starts 2
   the hook and its code, the same code as the SA-1 build's); the ten jsls and the update's code at $9B:FD89-FE91 byte
   for byte the update's. One computer game: the swing 22 (37 runs), pass 35, falls 139, one-timer 25, sweep check 23,
   stumble 43, upended 155, the reverse pull 7 / 14; 3 fights, as version 2's game on the same seed.
+
+## Genesis playoffs from round 2, and the shootout's shooters (2026-12-01, read for NOSE4Web)
+
+Read in the disassembly (setup94 NewPO / MakeTree / GetShifter / FigureJoy / ResolveGames / EncodePW, tables94
+PlayoffScreen_setup, shootout94 InitShooters) and found in the league ROMs; not played.
+- **The tree:** potree holds the draw row's 16 teams (playoffseats + 16 x postarts), then 15 winners, each picked from
+  its pair by the next WinBits bit (rounds at bits 0, 8, 12, 14: GetShifter). Everything after the draw runs from
+  gamelevel: this round's games (gstruct), the series, the password (gamelevel 0-3, WinBits 14 bits, postarts,
+  potreeteam), the tree screen's layout (.l1 draws round 1's 16 blocks in the outer columns and the 8 of round 2),
+  the ticker's round label, the other series' scores (InitScores, rounds 1-2), the crowd (gamelevel x 16).
+- **Starting at round 2** needs one change and a draw shape: NewPO's `clr.w (gamelevel).w / move.w #7,(bosgames).w`
+  ($17D52 on the league ROMs: 4278 CEEC 31FC 0007 CEEA; bosgames $CEEA and gamelevel $CEEC are adjacent) becomes
+  `move.l #$00070001,($CEEA).w / nop` (21FC 0007 0001 CEEA 4E71), and each 16-slot draw row holds the 8 teams twice
+  over (A A B B ...: a bye pair, so any WinBits bit picks the team; round 2 is pair 0-1's winner against pair 2-3's).
+  NewPO takes Team 1's first slot (even), so potreeteam is a team that goes on. A menu team in no draw still freezes
+  NewPO (it searches the rows for ever), and one past playoffLast plays as playoffLast.
+- **The shooters:** homeshooters / awayshooters are filled only by InitShooters (from ClearShootout: the main menu's
+  Shootout mode through SetupStart, and NOSE4Web's season shootout start code), from the team data's line 1 in ROM
+  (the NLC line, not tmlines: Edit Lines don't reach it), slots G, LD, RD, LW, C, RW stored in reverse, so the order
+  is RW, C, LW, RD, LD, G. Sc1 (the data's line 2) instead, for every shootout: InitShooters' `move.w #5,d0` after
+  `adda.w LineSets(a1),a1` ($FC59C: 303C 0005) becomes `moveq #5,d0 / addq.w #8,a1` (7005 5049).
