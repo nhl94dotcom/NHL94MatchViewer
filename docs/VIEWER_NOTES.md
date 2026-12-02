@@ -2558,6 +2558,13 @@ box score (the user's point), so two ways to more were tried on the games alread
     - **People's goalies move:** v7 misses a goalie who dives (`SPAgdive`) or skates out (`SPAgskate`): 3% of goalie
       frames in these games, 0.7% in the training games, and on the shots that score (one team's 5.86 read 2.9 low). v8:
       `--acts 0.35 --moves 0.3`.
+    - **The whole chain** (`shots_xg.py`: its own shots, each with its own xG; small logistic models for real / false and
+      one-timer / shot, always fitted on the other sessions). xg_inputs_test had still taken the goalie's frame, facing and
+      controller from the recording: here nothing but the camera, the period, the running clock and the ratings. v7, 12
+      games: **225 of 379 attempts found, 71 of 87 goals, 99 of 123 with xG 0.3+, 46 false** (4.0 of the 65.6 xG found);
+      the kind right 200 of 215. A team's xG off by 1.26 a game, 1.19 low, the wrong side ahead in 3 of 11; the recorded
+      shots handed over instead 0.69 and 1. The first run had 1.82 and 5: one-timers rated as plain shots (about 11 of 93
+      xG) and the release up to 27 frames early (skating at the net before the shot). Left: shots with no mark (about 16).
   - **Before any costly run (a big batch, long training, AWS): the checklist** (2026-12-01, the user's request; add
     cases as they turn up, and say in each proposal which items the run covers):
     - *Teams:* every team home once and away once (both uniforms); the first batch's `n % 26` / `(7n + 3) % 26` left
