@@ -38,7 +38,7 @@ def CP_EVENTS(m):
     return _cp_cache[key]
 
 K = 12
-HOW = ("pass picked off", "lost the puck", "hit", "burst", "poke check", "hook", "stolen")
+HOW = ("pass picked off", "lost the puck", "hit", "burst", "poke check", "hook", "stick steal", "stolen")
 
 
 def summary(name):

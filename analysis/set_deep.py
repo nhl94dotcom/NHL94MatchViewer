@@ -587,8 +587,8 @@ def main():
                         per_game[lab].append(v)
                 if p.stem in set_names and m["abbr"][tm] in teams:
                     mine[m["abbr"][tm]] += c
-        w(f"{n_games} recorded Genesis games with a person on each side ({2 * n_games} person-games, these three included). "
-          "Each measure for this set (all three games pooled), and the middle half of the per-game values (25th to 75th "
+        w(f"{n_games} recorded Genesis games with a person on each side ({2 * n_games} person-games, these {len(names)} included). "
+          "Each measure for this set (all the games pooled), and the middle half of the per-game values (25th to 75th "
           "percentile) with the median. The measures are ordered by how strongly they go with winning (reports/coach_predict.md).")
         w("")
         w("| Measure | " + " | ".join(teams) + " | league: 25th / median / 75th |")
@@ -602,7 +602,7 @@ def main():
             w(f"| {lab} | " + " | ".join(fmt(fn(mine[t])) if fn(mine[t]) is not None else "-" for t in teams)
               + f" | {fmt(q[0])} / {fmt(q[1])} / {fmt(q[2])} |")
         w("")
-        w("Counts (passes across the slot, last-man checks, wasted pokes, goalie takeovers, risky passes) are for three games "
+        w("Counts (passes across the slot, last-man checks, wasted pokes, goalie takeovers, risky passes) are for the whole set "
           "here and for one game in the league columns.")
     except Exception as ex:  # the league comparison is a bonus: never lose the rest of the report to it
         w(f"(not available: {ex})")

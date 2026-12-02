@@ -121,7 +121,7 @@ for the user's online league community (RetroArch 1.17, Genesis Plus GX and Snes
   `set_report.py <TEAM> <TEAM> <match> ...` (both systems; its docstring lists the rules a write-up keeps) and
   `set_deep.py` (Genesis, deeper); `coach_report.py` (how the two people played, Genesis; league tables from
   `coach_models.py`) and `coach_predict.py`; `check_pass.py <match> ... | --all [ABBR]` (passing out of a check, both
-  systems: the converter's `find_check_passes`); `assist_loss_study.py` (assists lost to a2touchpuck's same-player exit); `knockdown_study.py` (knockdowns, poke trips,
+  systems: the converter's `find_check_passes`); `rub_study.py TEAM TEAM <match> ...` (pucks lost on a defender's rub, Genesis: rates, who, what followed, against every recorded people's game); `assist_loss_study.py` (assists lost to a2touchpuck's same-player exit); `knockdown_study.py` (knockdowns, poke trips,
   holds and injuries per game, both systems); `injury_risk_estimate.py` (the injury risk option's
   effect in the recorded games, both systems; `--self` the knockdown counting itself); `stickhandling_study.py` (wobbles against falls and passes bobbled by Stickhandling, both systems: RATING_VALUES); `one_timer_misses.py` (C presses
   that started no one-timer, and why); `snes_shot_count_study.py` (SNES saves the game didn't count as shots, and why). `reports/<set>_writeup.md` are the written analyses.
