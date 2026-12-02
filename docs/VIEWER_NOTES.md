@@ -2503,11 +2503,19 @@ box score (the user's point), so two ways to more were tried on the games alread
     - **v4: the ROM's own frames** (v3 fine-tuned 15 minutes with CDL games 0-6 added, 21,000 frames): CDL's held-out
       games grouping 74.0% -> **98.5%**, the carrying team 67.5% -> 98.5%, retail and GLHL unchanged (99.6%, 99.7%).
       **So each ROM a video uses gets its own frames (about 30 quiet minutes) and a short fine-tune.**
+    - **Correction (2026-12-01, late): both frame batches were one matchup per ROM.** Writing Game Setup's team
+      words (Opt1team $D04C / Opt2team $D04E) leaves the game MTL against LA (team ids 11 / 10 in play) whatever is
+      written; picked by RIGHT presses on the Home and Visitor lines the teams are right. So the "every team home once
+      and away once" above is wrong: retail was LA-MTL in every game, the GLHL ERF-CAW, CDL CGS-SJS; v1-v4 learnt to
+      tell those uniform pairs apart, and CDL's "98.5% after its own frames" is the same matchup in other games.
+      `gen_frames.py --shift` now picks by presses and checks the ids in play (CDL's menu doesn't change its team
+      words on any line: its teams are chosen elsewhere, not found yet). The weak video games were the network not
+      separating those uniforms, not the game-wide sort: each frame split on its own and oriented by the truth gives
+      78-79% there too, and sorting by period changes nothing.
     - **v4 on the 12 videos:** the puck within 6 px 89.5 / 92.9 / 91.3% (BOS-CHI, BOS-WPG, BOS-TOR), players found
       95-97.5%, the goalie's net 99.8-99.9%, **the home group right in all 12 games**, players' teams over the game
       86.5 / 88.3 / 94.1% (eight games 92-99%; CHI-BOS and BOS-WPG games 75-77%), the carrying team 82.1 / 83.8 /
-      89.4%. The weak games' frames split right far more often than the game-wide sort does: the next step is that
-      sort, not the network.
+      89.4%. (The weak games are the network's uniforms, not the sort: see the correction above.)
   - **Before any costly run (a big batch, long training, AWS): the checklist** (2026-12-01, the user's request; add
     cases as they turn up, and say in each proposal which items the run covers):
     - *Teams:* every team home once and away once (both uniforms); the first batch's `n % 26` / `(7n + 3) % 26` left

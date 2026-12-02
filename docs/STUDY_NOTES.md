@@ -11142,3 +11142,15 @@ nhl94_latefights) each differs only in the checksum, the 24 bytes (GLHL $1E2B54,
 - **Returns:** both paths run (late fights through the hook's `jsr $2004CA` got their instigators; ordinary ones
   through checkfight); every stoppage of the 45 games resumed but each game's final whistle (the longest 6,282
   frames, a fight lengthened by the forced ratings), the table empty at every drop.
+
+### Caveat: Game Setup's team words written in RAM don't choose the teams (2026-12-01)
+
+Found by the video network's frame batches: Opt1team $D04C / Opt2team $D04E written at Game Setup (after
+`gen_ot_check.to_setup`) read back as written, but the game goes on MTL against LA (team ids $C6F7 / $CA5B 11 / 10 on
+retail, the boot's default matchup; the GLHL ERF-CAW, CDL CGS-SJS); RIGHT presses on the Home and Visitor lines
+(`gen_team_play_check.pick`) give the teams asked for. Scripts that write the words without presses, whose games are
+then probably the default matchup throughout, to be checked against their saved outputs before their team claims
+are relied on: `gen_awareness_cvc.py` (RATING_VALUES chunk C: meant as a mirror match), `gen_untested_fixes_check.py`
+(teams meant to vary by game). `gen_round2_check.py` and `gen_banner_colour_check.py` write on later screens (the
+playoff tree, a banner screen, with presses after) and may work there: not checked. The video network's batches are
+fixed (`gen_frames.py --shift` picks by presses and checks the ids in play).
