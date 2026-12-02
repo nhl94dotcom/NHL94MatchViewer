@@ -11091,13 +11091,13 @@ idx & 7, idx = roster + $20 for the visitors; a marked player -> `.exit`).
 - **Late checks (latefights):** 78 late fights in 12 games (8 short, 4 whole), 77 on the second landed late check of
   a pair at count 1; the other was an ordinary fight in a stoppage (no pair). Both fighters in $1B96, both majors,
   a winner in 69 of 78. Two checkers on one victim (8 stoppages) started nothing. Two-pad and goalie runs as on retail.
-  **Fighting Off** ($DF00 0 at Game Setup, the menu's Off value): no fight of any kind in 4 short and 2 whole games
-  (128 late hits), the word still 0 at every stoppage and at the end.
+  **Fighting Off** ($DF00 0 at Game Setup, the menu's Off value): no fight of any kind in 4 short games and a whole
+  one (128 late hits; the base's whole game alike), the word still 0 at every stoppage and at the end.
 - **Ordinary fights after the whistle (item 3):** with the game's own ratings, one ordinary fight with the clock stopped
   in the 12 latefights games and none in the base's 2 short games. With every fight rating held at 14 through stoppages
   (`--force14-always`): latefights pair runs 12 stopped-clock fights (4 from a pair, 8 ordinary rolls), idle runs 3;
   the base 1 in 2 games. **Never two fights in one stoppage** (the puck's fight flag turns every later hit away:
-  about 500 such hits), every stoppage resumed (longest 6,248 frames: a fight made long by the forced ratings), the
+  over 700 such hits), every stoppage resumed (longest 6,248 frames: a fight made long by the forced ratings), the
   table empty at every drop and cleared at period starts as on retail. One logging note: in that long fight one
   fighter's fight bit stayed set about 2,000 frames after the other's, while he sat in the box (position $FF); play
   went on normally.
@@ -11109,7 +11109,7 @@ idx & 7, idx = roster + $20 for the visitors; a marked player -> `.exit`).
 - **Fight momentum (all4):** 46 knockouts in 2 games, the timer 90 to the winner's team every time; -1 a clock second
   (763 drops, one in the same second and one skipped, as the drop lands a frame either side of the tick); kept through
   the intermissions.
-- **No instigator penalties (all4):** none in 26 games (late fights 20, ordinary 43). On latefights late fights got one
+- **No instigator penalties (all4):** none in 20 games (late fights 20, ordinary 89). On latefights late fights got one
   17 times in 78 (22%), ordinary ones as before (14-20%).
 - **RAM:** the base in a whole computer game with the pause menu and replays: nothing written from $FFE000 to $FFF9A0
   ($FFF064-$F07F and $FFF750-$F75B free); all4 writes only its own $F750 / $F753 / $F755-$F75A there; latefights
