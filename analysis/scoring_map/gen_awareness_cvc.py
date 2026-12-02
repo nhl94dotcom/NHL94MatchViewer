@@ -27,7 +27,13 @@ GOALS, SHOTS = (0xC6DA, 0xCA3E), (0xC6CE, 0xCA32)
 def game(rom, n, out, high, low, mid):
     e = Emu(rom)
     G.to_setup(e, out)
-    e.setw(TEAM2, e.w(TEAM1))
+    # The same team both sides, picked by presses on Game Setup's Visitor line (2026-12-02: the words written in RAM
+    # don't choose the teams; the 2026-11-11 run played the boot's MTL against LA throughout).
+    import gen_team_play_check as TP
+    TP.press(e, "DOWN")
+    TP.press(e, "DOWN")
+    TP.press(e, "DOWN")
+    TP.pick(e, TEAM2, e.w(TEAM1), out, "visitor")
     e.setw(PERLEN, 0)
     e.setw(OPTPEN, 2)
     e.setw(OPTLINE, 1)
@@ -59,7 +65,7 @@ def game(rom, n, out, high, low, mid):
     hi, lo = (0, 1) if high_home else (1, 0)
     g, s = [e.w(a) for a in GOALS], [e.w(a) for a in SHOTS]
     return {"game": n, "rating": "OfA" if test == AIOFF else "DfA", "high_home": high_home, "frames": frame,
-            "periods": e.w(GSP), "team": e.w(TEAM1), "levels": [high, low, mid],
+            "periods": e.w(GSP), "team": e.w(TEAM1), "ids_in_play": [e.b(0xC6F7), e.b(0xCA5B)], "levels": [high, low, mid],
             "goals_high": g[hi], "goals_low": g[lo], "shots_high": s[hi], "shots_low": s[lo]}
 
 

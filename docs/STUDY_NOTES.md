@@ -11148,9 +11148,16 @@ nhl94_latefights) each differs only in the checksum, the 24 bytes (GLHL $1E2B54,
 Found by the video network's frame batches: Opt1team $D04C / Opt2team $D04E written at Game Setup (after
 `gen_ot_check.to_setup`) read back as written, but the game goes on MTL against LA (team ids $C6F7 / $CA5B 11 / 10 on
 retail, the boot's default matchup; the GLHL ERF-CAW, CDL CGS-SJS); RIGHT presses on the Home and Visitor lines
-(`gen_team_play_check.pick`) give the teams asked for. Scripts that write the words without presses, whose games are
-then probably the default matchup throughout, to be checked against their saved outputs before their team claims
-are relied on: `gen_awareness_cvc.py` (RATING_VALUES chunk C: meant as a mirror match), `gen_untested_fixes_check.py`
-(teams meant to vary by game). `gen_round2_check.py` and `gen_banner_colour_check.py` write on later screens (the
-playoff tree, a banner screen, with presses after) and may work there: not checked. The video network's batches are
-fixed (`gen_frames.py --shift` picks by presses and checks the ids in play).
+(`gen_team_play_check.pick`) give the teams asked for. **The exact rule** (2026-12-02, each script's route replayed
+and the ids read in play): written words are ignored only when nothing on Game Setup is pressed before START; a
+cursor move (DOWN then UP) or a Play Mode change by the pad afterwards makes the menu take them. So:
+- `gen_banner_colour_check.py` (DOWN, UP after the write): San Jose against New Jersey as meant (ids 19 / 12).
+- `gen_round2_check.py` (Play Mode changed by the pad after the write): the shootout route plays the teams written
+  (5 / 9), the playoff route builds its tree on Team 1.
+- `gen_untested_fixes_check.py`: its write-up already says the pair didn't take (every NHL '94 game the same two
+  teams); its findings compare each player's ratings with his own, so they stand.
+- `gen_awareness_cvc.py` (RATING_VALUES chunk C): played Montreal (home) against Los Angeles in all 80 games, not the
+  same team both sides. Its design put the faster team home in 20 games and away in 20 for each rating, so the team
+  difference cancels with the home edge: the results stand, measured on those two rosters (RATING_VALUES corrected).
+  The script now picks the visitor by presses (Montreal against Montreal, checked) and logs the ids in play.
+- The video network's batches: fixed (`gen_frames.py --shift` picks by presses and checks the ids in play).

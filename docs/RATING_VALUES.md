@@ -354,11 +354,16 @@ to Stk / 2 + 20, no checks). With the stealer straight in the carrier's path (of
 
 ### Chunk C, played (2026-11-11, `analysis/scoring_map/gen_awareness_cvc.py`, one process)
 
-80 whole games, the computer against itself, the same team (Game Setup's first, team 11) on both sides, 5-minute periods, penalties on
-except offsides, line changes off. Every 2 frames each skater's working timer for the rating tested (aioff +$6A or
+80 whole games, the computer against itself, Montreal (home) against Los Angeles in every game (meant as the same team
+on both sides, but Game Setup's team words written in RAM don't choose the teams: the boot's MTL-LA was played; found
+2026-12-02, STUDY_NOTES "Caveat: Game Setup's team words"), 5-minute periods, penalties on except offsides, line
+changes off. Every 2 frames each skater's working timer for the rating tested (aioff +$6A or
 aidef +$6B: the frames between decisions) was set to 8 (rating 6) on one team and 14 (rating 1) on the other, the other
 Awareness rating 11 on both; goalies untouched. The rating tested alternated game by game, and the faster team home and
-away in turn (the home side scored about 0.7 goals a game more, a hidden home bonus plus chance, cancelled this way).
+away in turn (the home side scored about 0.7 goals a game more, the hidden home bonus, Montreal against Los Angeles
+and chance together, all cancelled this way: each rating had 20 games with the faster team home and 20 away, so the
+faster team was Montreal in half and Los Angeles in half). The effects stand; they are measured on those two rosters
+only.
 Regulation only (`gen_awareness_report.py`):
 
 | Rating moved 1 -> 6 | Games | Goals a game, faster - slower team | A step | Shots a game, difference | Faster team W-L-T |
