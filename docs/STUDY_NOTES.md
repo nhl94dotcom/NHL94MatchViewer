@@ -11346,3 +11346,26 @@ period while the clock is stopped, before the faceoff (original too), never in p
 
 **Caveat for scripts:** `emu.Emu` is one core to a process: a second Emu replaces the first's game, so builds compared side by side
 in one process all run the last one loaded. One process a build (both scripts above do).
+
+## Other scores from the league's teams only; PIM and Checks on the card (2026-12-02, NOSE4Web)
+
+(teams - 2) / 2 other games, picked from the league's first N teams; outside the playoffs GetShifter returns no more than that.
+Genesis: `scoring_map/gen_other_scores_check.py` (the ticker $133B2, Other Scores $8218 and the highlights $13534 hooked in a scratch
+copy), `gen_card_rows_check.py`. SNES: `snes_other_scores_check.py` (no hooks: TickerNum $0D31, listend $1DC1). Builds: Genesis 10, 10
+(GLHL) and 4 teams; SNES 10 (1 MB), SA-1 8 and 14.
+
+- Regular games, after a demo, after the play mode taken round and in shootouts, every set of games made was of league teams, none
+  twice, neither of the two playing. SNES: 122 sets of games, no fault; Other Scores lists 4, 3 and 6 games, the 6 scroll.
+- Genesis regular season after playoffs saved at rounds 2, 3 and the final: 4 / 2 / 1 games (GLHL 2 / 1), so a later round shows fewer. With 4
+  teams the one other game shows in the ticker and the highlights, and Other Scores lists nothing.
+- Genesis playoffs to the Cup, single games and best of 7, against a control with the original bytes back: every game shown is in its
+  round's tree; a few highlights are of the round just finished, in the control too.
+- SNES playoffs: round 1 played (single and best of 7); the later rounds by the code. The new GetShifter gives the original's d1 and d2 for
+  rounds 0-4, its limit is skipped for play modes 1-3, and each of the 12 calls (10 routines) reads d1 / d2 afresh (none uses A).
+- SNES: a ticker that says nothing in an intermission isn't a fault. NewTicker3 skips a game that is over or has a highlight waiting, and the
+  other games are often over by then when the clock is cut short. The SNES plays other games' highlights in the playoffs only.
+- PickStartingGoalie ($17BE4, Genesis): nothing refers to it in the original or the builds.
+- The card's PIM (+$102) and Checks (+$11C; +$102 in the bodychecks build) fit for both teams; 678 digits read on three builds, all right. +$11C is
+  checks given (in the bodychecks build +$102 given, +$11C taken).
+- Caveat: a saved state leaves out save memory, so a state loaded in a fresh emulator and Player Cards opened stops with ADDRESS ERROR, with
+  the original card code too.

@@ -2642,3 +2642,20 @@ check_season, viewer_smoke and viewer_stat_sums clean.
   correction, which averages over every shot that could have been taken over); the viewer's one-timer and takeover
   rows count the unblocked shots with xG as season.py does. Season VERSION 41; library re-converted, checks clean.
 
+## The video's shots by a sequence network (2026-12-02)
+
+`analysis/vision/nn/shot_seq.py`: a small 1D convolution network over what the video network saved for each picture, about 1.2 s (real) each side.
+For each team: is a shot released now, its kind, its xG. It replaces `shots_xg.py`'s candidate rules. Twelve people's games, each series tested by
+networks that never saw it; mean error a game, and the side with more xG wrong (of 11):
+
+| | Team xG | Margin | Wrong side |
+|---|---|---|---|
+| The old rules | 1.25 | 1.53 | 3 |
+| The old rules, one factor from the other series | 1.03 | 1.78 | 3 |
+| Sequence network, people's games only | 0.84 | 1.26 | 2 |
+| with 33 bot games | 0.87 | 1.27 | 3 |
+| both networks averaged | 0.76 | 1.22 | 2 |
+
+The average was chosen on these 12 games, so it is not proof; the bot's games didn't clearly help. At a chance of 0.3 it finds 294 of 369
+shots with 29 false, the release about 20 ms (real) off, the kind right 97-99%; each shot's xG correlates 0.69 with the recording's. Eight exam games
+(BOS-DAL 2026-10-17, BOS-LA 2026-10-23) stay untouched for the last test.

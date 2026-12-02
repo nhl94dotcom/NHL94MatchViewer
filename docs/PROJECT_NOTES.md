@@ -1067,3 +1067,20 @@ rebuilt the season (1.1 s) after every game, and the old batch script rested 3 s
   nibbles, `passbits` the playoff state, `outputbuffer` the packed playoff stat totals from +$4A up, `marker`). The
   disassembly notes room below $1EF6 ($E20-$1EF5 unused in retail).
 
+## Games played in a browser (2026-12-02)
+
+The sites people play on run EmulatorJS: RetroArch's cores built as WebAssembly. `tools/systems/browser.py` finds the game in the browser's process and
+gives the helper the same `Emulator` reads as RetroArch. Read only. Not yet part of the helper or the exe: the plan is a setting, off by default.
+
+- The emulator's whole memory is one committed read / write block in the tab's process (512 MB), with 32-bit pointers counted from its start; Firefox puts
+  a header page in front (`size & 0xFFFF` skipped). Genesis Plus GX: 256 map entries of 20 bytes, $E0-$FF sharing one base, "ESAG" at
+  entry 0's $100. Snes9x: a page map of 4-byte pointers, as in RetroArch.
+- `python tools/systems/browser.py [snes] [pid=N]` prints what the game is doing for 10 s. `browser.ONLY` / `pid=` limits the search to one process: a
+  browser holds its owner's other pages, so search only the one they said yes to.
+- Found in 0.5-2 s (real) in Edge (Genesis, SNES) and Firefox 161 (Genesis): 599 of 600 frames seen in 10 s.
+- `tests/helper_browser.py HOME [SECONDS] [PID]`: the real helper on a browser game, in its own folder and on port 9495. A whole Genesis
+  game in Edge, and most of one on a real site in Firefox (joined in P1): `check_matches.py` finds every count right; samples 15 ms apart
+  (median), as from RetroArch (29 ms in Edge with other tests running).
+- Not tried yet: a game between two people, SNES in Firefox, a browser game from the opening faceoff in Firefox.
+- A site's own bot plays as controller 2, so its games look like people's. The name is only on the page, not in the game: such games need
+  marking by hand (planned: a button on the games list, kept with `tools/bot_games.py`'s).
