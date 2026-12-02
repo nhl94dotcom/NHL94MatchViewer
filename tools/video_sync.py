@@ -48,6 +48,7 @@ from export_match import Capture  # noqa: E402
 SYSTEMS = {"genesis": {"fps": 59.92, "cam": (0xBD18, 0xBD1C)},
            "snes": {"fps": 60.0988, "cam": (0x0D39, 0x0CED)}}
 FPS = SYSTEMS["genesis"]["fps"]
+DRIFT = 0.005        # the recording's clock against the video's: at most this share of the time apart (path(), the runs)
 SMOOTH = 8           # frames: both scroll series are averaged over this many (smooth())
 MEASURE_VERSION = 2  # measure()'s method: a cache made by another version (or of another file) is measured again
 HOME = Path(os.environ.get("NHL94_HOME") or Path.home() / "Documents" / "NHL94 Viewer")
@@ -184,53 +185,46 @@ def candidates(vy, vx, dy, dx, lo=0, hi=None, L=600, hop=300, K=12):
     return out
 
 
-def path(games, change=2.0, per_s=0.1, longest=400.0):
+def path(games, change=2.0, per_s=0.1, longest=600.0, dear=10.0, keep=60, back=6.0):
     """The best consistent placing of every stretch (Viterbi): within a game a stretch's offset (video - recording) is
     at or past the previous one's (the video only adds pauses), by at most `longest` seconds, each change costing
-    `change` plus `per_s` a second (a long jump needs much more agreement than a pause's few seconds); the games follow one another in the video. A stretch may be left out (score 0). Returns per game the
-    taken (recording frame, offset, score)."""
+    `change` plus `per_s` a second, `dear` at most (a long jump needs much more agreement than a pause's few seconds,
+    but a game can wait six minutes: BOS-PHI 2026-12-02 game 3); the games follow one another in the video. A stretch may
+    be left out (score 0): the `keep` best histories go on past it, each with its own last placing, and the empty one
+    (until 2026-12-02 only the best did: two false matches early in a game then shut out every earlier place for good).
+    The two clocks drift apart by up to DRIFT of the time since the last placing (beside 12 frames), no change of offset; a
+    step back of up to `back` seconds is allowed at 2 x `change` (a recording a few seconds longer than the video: TOR-EDM
+    2026-11-21 game 2, the third period, 2.4 s).
+    Returns per game the taken (recording frame, offset, score)."""
     items = [(gi, s, c) for gi, cands in enumerate(games) for s, c in cands]
-    # states: per item, its candidates plus "left out" (None); the best total ending in each
-    prev_states = [(None, None, 0.0, None)]   # (item index, candidate, total, back-pointer)
-    layers = []
-    for n, (gi, s, cands) in enumerate(items):
-        layer = []
-        for cand in list(cands) + [None]:
+    states = [(0.0, None, None)]              # total, (game, recording frame, video frame) of the last placing, its chain
+    for gi, s, cands in items:
+        new = []
+        for v, sc in cands:
             best = None
-            for k, st in enumerate(prev_states):
-                tot = st[2]
-                if cand is not None:
-                    ok, add = True, cand[1]
-                    last = st[4] if len(st) > 4 else None
-                    if last is not None:
-                        lgi, ls, lv = last
-                        off, loff = cand[0] - s, lv - ls
-                        if lgi == gi:
-                            if off < loff - 12 or off > loff + longest * FPS:
-                                ok = False
-                            elif abs(off - loff) > 12:
-                                add -= change + per_s * (off - loff) / FPS
-                        elif cand[0] <= lv:
-                            ok = False
-                    if not ok:
+            for tot, last, chain in states:
+                add = sc
+                if last is not None:
+                    lgi, ls, lv = last
+                    off, loff = v - s, lv - ls
+                    if lgi == gi:
+                        slack = 12 + DRIFT * (s - ls)
+                        if off < loff - back * FPS or off > loff + longest * FPS:
+                            continue
+                        if abs(off - loff) > slack:
+                            add -= min(change + per_s * (off - loff) / FPS, dear) if off > loff else 2 * change
+                    elif v <= lv:
                         continue
-                    tot += add
-                if best is None or tot > best[2]:
-                    lastref = (gi, s, cand[0]) if cand is not None else (st[4] if len(st) > 4 else None)
-                    best = (n, cand, tot, k, lastref)
+                if best is None or tot + add > best[0]:
+                    best = (tot + add, (gi, s, v), ((gi, s, v - s, sc), chain))
             if best:
-                layer.append(best)
-        layers.append(layer)
-        prev_states = layer
-    # back-track
-    k = max(range(len(prev_states)), key=lambda i: prev_states[i][2])
-    taken = []
-    for n in range(len(layers) - 1, -1, -1):
-        st = layers[n][k]
-        if st[1] is not None:
-            gi, s, _ = items[n]
-            taken.append((gi, s, st[1][0] - s, st[1][1]))
-        k = st[3]
+                new.append(best)
+        on = sorted(states, key=lambda x: -x[0])
+        states = new + on[:keep] + [x for x in on[keep:] if x[1] is None]
+    taken, chain = [], max(states, key=lambda x: x[0])[2]
+    while chain:
+        taken.append(chain[0])
+        chain = chain[1]
     taken.reverse()
     return [[(s, off, sc) for g, s, off, sc in taken if g == gi] for gi in range(len(games))]
 
@@ -294,7 +288,7 @@ def timeline(video, names):
             raise SystemExit(f"{name}: not found in the video")
         runs = [[kept[0]]]
         for k in kept[1:]:
-            (runs[-1] if abs(k[1] - runs[-1][-1][1]) <= 12 else runs.append([k]) or runs[-1]).append(k)
+            (runs[-1] if abs(k[1] - runs[-1][-1][1]) <= 12 + DRIFT * (k[0] - runs[-1][-1][0]) else runs.append([k]) or runs[-1]).append(k)
         bounds = [0]
         for a, b in zip(runs, runs[1:]):
             r1, r2 = a[-1][0] + 300, b[0][0] + 300

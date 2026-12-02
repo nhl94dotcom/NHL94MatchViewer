@@ -660,6 +660,12 @@ with no clock-of-day time, so a timer started with the video would drift at the 
     make_replay notes it (the panel holds those seconds, then catches up) instead of refusing.
   Result: every game in 1-6 runs of 5-69 checks; the 25 goal stills all within a game second of the goal's time;
   the overlay followed the SNES pack through the stand-in OBS. The Genesis video gave the same checks as before.
+- **The placing search, corrected** (2026-12-02, the user's BOS-PHI series: six games, 62 minutes, game 3 paused nearly six minutes):
+  make_replay refused its first try, games 2-6 misplaced. `video_sync.path` kept only the best history past a left-out stretch, so two
+  false matches early in game 2 shut out every earlier place for good. Now the 60 best histories go on; a change of offset
+  costs at most 10; the clocks may drift apart by 0.5% of the time since the last match (DRIFT, the runs' grouping
+  too); and a step back of up to 6 s is allowed. All 38 goal stills right; the three older videos all pass the checks, goals the same
+  or nearer (TOR-EDM game 2's third period had been about 2.4 s late; TOR-NYI game 1 up to 1.4 s).
 - **The video's length** (2026-11-13): the pack keeps its video's name and length (replay_data.js `video`,
   `duration`); OBS reports the Media Source's length with every position (`mediaDuration`), and the overlay shows a
   warning under the panel when they differ by more than 3 s (another file, or one cut or trimmed). "About this
