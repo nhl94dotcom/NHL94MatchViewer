@@ -34,7 +34,9 @@ import lowload
 from emu import Emu
 
 MIN_FREE_GB = 25
-TEAMS_OVERRIDE = None    # --teams=N: the menu's own team count when it offers fewer than the ROM's slots (the GLHL: 10)
+TEAMS_OVERRIDE = None    # --teams=N: the menu's own team count when it offers fewer than the ROM's slots (the GLHL: 10,
+                         # CDL Season 12: 24)
+BOOT_STARTS = 2          # --boot-starts=1: START presses from power-on to Game Setup (CDL Season 12: 1)
 CHUNK = 500
 TEAM1, TEAM2, PERLEN, OPTPEN, OPTLINE = 0xD04C, 0xD04E, 0xD050, 0xD056, 0xD058
 SEED, CONT1, CONT2, GSP, CLOCK, SCREEN = 0xD066, 0xC328, 0xC32A, 0xC466, 0xC468, 0xFFF7
@@ -82,7 +84,12 @@ def save(out, n, chunk, pics, labs, recs, frames, teams=(-1, -1)):
 
 def game(rom, out, n, frames_wanted, every, shift=None):
     e = Emu(rom)
-    G.to_setup(e, out)
+    if BOOT_STARTS == 1:                 # CDL Season 12: one START from power-on reaches Game Setup (two go past it)
+        e.run(900)
+        e.run(4, hold=["START"])
+        e.run(320)
+    else:
+        G.to_setup(e, out)
     if shift:
         sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tools"))
         from systems import genesis as GS
@@ -160,6 +167,8 @@ def main():
     shift = next((int(x.split("=", 1)[1]) for x in flags if x.startswith("--shift=")), None)
     global TEAMS_OVERRIDE
     TEAMS_OVERRIDE = next((int(x.split("=", 1)[1]) for x in flags if x.startswith("--teams=")), None)
+    global BOOT_STARTS
+    BOOT_STARTS = next((int(x.split("=", 1)[1]) for x in flags if x.startswith("--boot-starts=")), 2)
     out.mkdir(parents=True, exist_ok=True)
     lowload.gentle()
     for n in range(first, first + games):

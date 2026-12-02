@@ -2525,6 +2525,12 @@ box score (the user's point), so two ways to more were tried on the games alread
       right in all 12 games (97-99.6% of the goalies' votes), the puck within 6 px 90.5 / 93.5 / 92.2%, players found
       95.6-97.8%, the goalie's net 99.8-99.9%. Next: the second stage (shots, the release, the aim, the goalie at the
       shot) on v5's puck and carrier, and each team's xG on these 12 games against the bar.
+    - **CDL's teams found** (2026-12-02): one START from power-on reaches its Game Setup (two, as `to_setup` presses,
+      go on to the matchup screen, which is why its team words never moved); its menu offers 24 teams (0-23).
+      `gen_frames.py --boot-starts=1 --teams=24`: 10 games x 3,000 frames, each a different matchup
+      (`nn_frames_v3/cdl12`). **v5 on them, a ROM never trained on: grouping 96.3%, the carrying team 95.3%**, the
+      goalie's net 99.9%, the puck within 6 px 84.6%, players found 84.7%. The 82.4% on the old CDL frames was their
+      one matchup (CGS-SJS), a hard pair of uniforms.
     - **v4 on the 12 videos:** the puck within 6 px 89.5 / 92.9 / 91.3% (BOS-CHI, BOS-WPG, BOS-TOR), players found
       95-97.5%, the goalie's net 99.8-99.9%, **the home group right in all 12 games**, players' teams over the game
       86.5 / 88.3 / 94.1% (eight games 92-99%; CHI-BOS and BOS-WPG games 75-77%), the carrying team 82.1 / 83.8 /
