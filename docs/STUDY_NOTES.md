@@ -11143,6 +11143,38 @@ nhl94_latefights) each differs only in the checksum, the 24 bytes (GLHL $1E2B54,
   through checkfight); every stoppage of the 45 games resumed but each game's final whistle (the longest 6,282
   frames, a fight lengthened by the forced ratings), the table empty at every drop.
 
+### Never fewer than three skaters: the original's lost substitute, confirmed and fixed (2026-12-02)
+
+NOSE4Web's reading is right. setpersonel's second pass ($15800) puts each wanted player not on the ice into the team's
+first object nobody asked for that is on the ice, else the last such one; one counter (d3) is stepped by both a `dbmi`
+and a `dbpl`. With the sixth object taken and off the ice it goes to -1, then -2, and the search runs on into the next
+objects: the substitute is written there and lost. `gen_skaters_check.py` (`count` makes a scratch copy whose write at
+$1581A is counted; `gen_late_fight_check.py` logs each team's tmap, players, box and objects at every restart and once a
+second in play).
+- **The cause, played:** fight-heavy pads, 6 games a build. Retail always-instigator (96D72799): 62 of 410 substitutes
+  written outside the team's objects, 38 of 252 team restarts short of tmap (24 by two, 14 by one: 1 or 2 skaters 37
+  times), each with such a write since the last restart, and no restart without one short (38 and 88). GLHL (A27C05C7):
+  24 of 297, 17 of 186 short, the same link. The taken sixth object needn't be a boxed player's: an empty one (pnum $FF) shows in
+  many of them, which fits the 3-on-3 notes' seed 11 (two boxed and an empty object; it can't be replayed).
+- **The two searches compared over every state of six objects** (taken or not, on the ice or not: 4,032): where the old
+  one stays inside the team the new one takes the same object, always; the old one runs on only with the sixth taken and off the ice.
+- **The fix** (nhl94_skaters AA7DF1D4, glhl_skaters 43F71D6E): 430 team restarts, every one with tmap on the ice in the right
+  positions, 3 skaters or more, up to 22 in the box; no write outside (670); 8,578 team-seconds in play all equal to
+  tmap. (With the goalie pulled at tmap 4 two men hold LD, on the old builds too.)
+- **Substitutes in called players' objects** (`force`: four minors through PenBuf): both play, the right position, name and
+  number under the pad's star, and skate.
+- **Coming back** (`force`): two at once 4 -> 6 (16 of 16 where no new penalty came); three called, 6, 6 and 5 seconds: 4 -> 5 -> 6, not
+  past it: updatepentime_ut checks only the second server for release while exactly three are listed, so the first of two
+  who end together with a third waiting comes out of the box with no man change. releasepl with the team full has to be forced
+  (`full`: a man put in the box list with six on the ice): the old build makes tmap 7 with six on the ice; the new one
+  leaves tmap 6, and he is on the bench (tmpdst -2) at the next restart.
+- **3-on-3 overtime** (nhl94_skaters_ot3 9BC8AE6E, `ot`): 23 cases with two, three or four of a team called: tmap 4, the
+  goalie and three skaters, the other side 6; on the ice = tmap in all 424 seconds; the power play clock 2:00, 3:58, 3:58
+  (the third and fourth wait). When the last is served both sides have 5 or 6 until the next whistle.
+- **Ordinary play:** computer games with line changes (4 a build), pulled goalies: on the ice = tmap every second;
+  penalty shots 29 on the fixed builds, 14 on the old, full teams after. (Games can't be compared frame by frame: this
+  core doesn't replay a seed.)
+
 ### Instigator penalties "always after the whistle", played (2026-12-02)
 
 NOSE4Web's fourth choice: the same `jsr` + `nop` at $2004DA, 30 bytes (GLHL $1E2B54, retail $0FFC2A): the clock stopped,

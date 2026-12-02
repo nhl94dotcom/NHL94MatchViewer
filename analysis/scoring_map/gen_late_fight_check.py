@@ -120,6 +120,16 @@ class Run:
         """Each record's side of the instigator search at $2004F0: (its +$34 word, pflags2, roster index)."""
         return [(s16(self.e.w(self.rec(k) + 0x34)), self.e.b(self.rec(k) + 0x63), self.e.b(self.rec(k) + 0x66)) for k in range(12)]
 
+    def team_state(self, t):
+        """A team's count and who fills it (2026-12-02, the three-skater fix): tmap, the goalie word, the records with a
+        position (slot, position, roster index, pflags2), the box (roster index: tmpdst word) and gen_skaters_check's
+        counters of substitutes written outside the team's six objects / over a taken one ($F200 / $F208)."""
+        a, e = (0xC6CE, 0xCA32)[t], self.e
+        on = [(k, s16(e.w(self.rec(k) + 0x34)), e.b(self.rec(k) + 0x66), e.b(self.rec(k) + 0x63)) for k in range(6 * t, 6 * t + 6)
+              if s16(e.w(self.rec(k) + 0x34)) >= 0]
+        return dict(tmap=e.w(a + 0x24), goalie=s16(e.w(a + 0x26)), on=on, box={i: e.w(a + 0x66 + 2 * i) for i in range(26) if 0 < s16(e.w(a + 0x66 + 2 * i))},
+                    objs=[(e.b(self.rec(k) + 0x66), e.b(self.rec(k) + 0x63)) for k in range(6 * t, 6 * t + 6)])
+
     # --- driving
     def steer(self, me, tg, hold):
         (mx, my), (tx, ty) = self.xy(me), self.xy(tg)
@@ -182,7 +192,9 @@ class Run:
         e = self.e
         stops, periods, cur, self.f, last_clock, still, gsp_seen, over = [], [], None, 0, None, 0, None, 0
         prev_tab, prev_imp, fights_seen, ends_done = self.table(), {}, set(), set()
-        self.prev_mates = self.mates()
+        self.prev_mates, self.inplay, self.odd = self.mates(), {}, []
+        for a in range(0xF200, 0xF20A, 2):
+            e.setw(a, 0)
         while self.f < FR:
             f = self.f
             st = e.b(GMODE) & 1
@@ -257,7 +269,7 @@ class Run:
                     fights_seen.clear()
                 if not st and k_now > 5 and play:
                     pens = self.pensum()[cur["pens_before"]:]
-                    cur.update(skaters=[sum(1 <= self.pos(k) <= 6 for k in range(t, t + 6)) for t in (0, 6)], resumed_at=k_now, table_at_drop=bytes(self.table()).hex(), pens=[dict(p, name=PEN_NAMES.get(p["code"], hex(p["code"]))) for p in pens])
+                    cur.update(teams=[self.team_state(0), self.team_state(1)], count=[e.w(a) for a in (0xF200, 0xF208, 0xF204)], skaters=[sum(1 <= self.pos(k) <= 6 for k in range(t, t + 6)) for t in (0, 6)], resumed_at=k_now, table_at_drop=bytes(self.table()).hex(), pens=[dict(p, name=PEN_NAMES.get(p["code"], hex(p["code"]))) for p in pens])
                     cur.pop("pens_before")
                     stops.append(cur)
                     print(json.dumps(dict(stop=len(stops), period=cur["period"], clock=cur["clock"], gmode=cur["gmode"],
@@ -274,6 +286,13 @@ class Run:
             self.f += 1
             if cur is not None and cur["gmode"] & 0x40 and f - cur["f"] > 2400:
                 break                                  # 100 s (real 40) after the game's final whistle
+            if self.f % 60 == 0 and play and not st:            # in play, once a second: as many on the ice as tmap says?
+                for t in (0, 1):
+                    q = self.team_state(t)
+                    n = len(q["on"])
+                    self.inplay[f"{n - q['tmap']:+d}"] = self.inplay.get(f"{n - q['tmap']:+d}", 0) + 1
+                    if n != q["tmap"] or n < 4 or len({o[1] for o in q["on"]}) < n or len({o[2] for o in q["on"]}) < n:
+                        self.odd.append(dict(f=self.f, period=e.w(GSP) + 1, clock=e.w(CLOCK), team=t, **q))
             if self.f % 60 == 0:
                 if self.f % 3600 == 0:
                     lowload.breathe()
@@ -286,7 +305,7 @@ class Run:
                 if (play and e.w(GSP) >= 3) or over > 40:   # overtime, or 40 s off the ice after the game's end
                     break
         return dict(mode=self.mode, optfight=self.optfight, optfight_menu=self.optfight_menu, optpen=self.optpen, stops=stops,
-                    periods=periods, open=cur, frames=self.f, final_pens=self.pensum(),
+                    periods=periods, open=cur, frames=self.f, final_pens=self.pensum(), inplay=self.inplay, odd=self.odd[:400],
                     optfight_end=e.w(self.optaddr), marks_end=[e.b(MARKS + i) for i in range(8)])
 
 
