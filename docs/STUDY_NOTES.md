@@ -11318,3 +11318,31 @@ cursor move (DOWN then UP) or a Play Mode change by the pad afterwards makes the
 `analysis/loose_battles.py TEAM TEAM <match> ...`: a puck come loose (no shot or pass), the skaters on their feet within 60
 units 0.2 s (real) later, and who next held it 0.5 s (real). In 32 recorded people's games the side with more men near won 68%
 (332 of 485), two or more extra men 73%, after its own check on the carrier with more near 78% (126 of 162), the same number 50%.
+
+## The SNES release guard built (2026-12-02, NOSE4Web)
+
+`scoring_map/skaters_95_snes_check.py` on their six release builds (1 MB, 2 MB, SA-1; with and without 3 on 3): tmap stayed 6 in 65 of 65
+forced releases with six on; minors whose box times run out second man first (14 / 6 / 8 s): reached 7 in 0 of 23 in regulation and 0 of 23 in
+overtime (the unguarded 2 MB overtime build 7 of 8); two at once 4 to 6; 18 games with the box kept full without a fault.
+
+## Injury penalties under four names (2026-12-02, NOSE4Web, Genesis)
+
+Penalty $12 shown as Roughing, Elbowing, Kneeing or Boarding by the low two bits of PerTimeTotal - gameclock.
+`scoring_map/gen_injury_names_check.py` on glhl_names (3EDA9969) and nhl94_names (34043A41), every carrier's knockdown made an injury, 8 whole
+games each into overtime: 120 calls (34 Roughing, 31 Elbowing, 25 Kneeing, 30 Boarding), all in the
+penalty box view, each name one picture; the name's number steady from the call to the restart and equal to the summary entry's; 4,664
+summary pages scrolled down and up, every row right (away men, all four periods); box 4:00 and 2:00. Every other code from $02 to $2E and the
+period's end called on both builds and their originals from the same moments: the same message text; only the crowd and then the skaters'
+timing drift by a few frames (a few more instructions in prefmes; a control copy of the original had no difference).
+
+## Fight injuries halved, quartered or never (2026-12-02, NOSE4Web, Genesis)
+
+Chaos's roll at $200814: the loser is hurt when randomd0(60; Arcade Mode 45) is no more than the winner's Checking (+$75): (Checking + 1) / 60.
+The option doubles or quadruples the range. `scoring_map/gen_fight_injury_rate.py`, 1,500 falls a cell from kept states (GLHL / NHL 94):
+Checking 15: 27 / 27% before, 14 / 13% half, 7 / 6% quarter; 30: 53 / 50%, 26 / 24%, 15 / 13%; Arcade 30: 70 / 68%, 34 / 33%, 17 / 17%; never 0 of 18,000.
+Whole fights from 120 frames before on every build (140 a build, 88 falls): the same winner, loser, moment of the fall and penalties; a loser
+the original spared was never hurt; the same memory on "never" when he wasn't. A hurt loser stands in his team's records at the start of a later
+period while the clock is stopped, before the faceoff (original too), never in play.
+
+**Caveat for scripts:** `emu.Emu` is one core to a process: a second Emu replaces the first's game, so builds compared side by side
+in one process all run the last one loaded. One process a build (both scripts above do).

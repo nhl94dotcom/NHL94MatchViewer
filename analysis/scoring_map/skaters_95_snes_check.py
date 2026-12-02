@@ -274,12 +274,16 @@ def games(rom, out, n, ot, first=0):
 
 
 def force(rom, out, ot, png=None):
-    g = make(rom, 3, ot)
-    bases = []
-    for k in range(4):
-        wait(g, g.run_, 9000); g.e.run(40 + 50 * k if ot else 150 + 90 * k); wait(g, g.run_, 9000)
-        assert g.gsp() == 3 or not ot, "the overtime ended"
-        bases.append(bytes(g.e.serialize()))
+    for seed in range(3, 15):                                        # a start whose overtime lasts through the four bases
+        g, bases = make(rom, seed, ot), []
+        for k in range(4):
+            wait(g, g.run_, 9000); g.e.run(40 + 50 * k if ot else 150 + 90 * k); wait(g, g.run_, 9000)
+            if g.gsp() != (3 if ot else 0):
+                break
+            bases.append(bytes(g.e.serialize()))
+        if len(bases) == 4:
+            break
+    assert len(bases) == 4, "no overtime long enough"
     for n, times in ((2, (7, 7)), (3, (7, 7, 6)), (4, (9, 9, 6, 6)), (3, (14, 6, 8))):   # the last: the second served before the first
         for t in (0, 1):
             for b, st in enumerate(bases):

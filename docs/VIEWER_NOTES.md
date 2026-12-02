@@ -2584,6 +2584,12 @@ box score (the user's point), so two ways to more were tried on the games alread
       read by v8: 8 minutes (quiet mode) and 178 MB a game, 5 minutes to read. The read is like the people's videos (puck seen 91% of live frames,
       teams right 98.9%). Rules fitted on the 12 people's games sort its candidates with AUC 0.978; fitted on this one game alone
       they sort the people's with 0.966. `shots_xg.py ... --extra READS` adds bot games to every fit. Releases: half are within 60-83 ms (real).
+    - **The shots never made candidates, by kind** (2026-12-02; the 12 people's games, v8, 369 shots with xG): 41 of 265 ordinary shots (7.5
+      of 54.6 xG), 6 of 94 one-timers (2.8 of 38.4), 1 of 10 pass shots (0.0 of 1.1). So passing marks as starts add
+      little; ordinary shots without a mark or with the puck unseen are the gap. The release time also costs: 50 ms (real) or more out moves a shot's xG by 0.14-0.18.
+    - **Next, with NOSE4Web's ideas** (2026-12-02): a small sequence network over the saved read, about 1 s (real) each side of every moment, for the
+      chance of a release by team, its kind, time and xG, taught on the bot's games; then the swing picture as an output (a shot's follow-through
+      is a pass's pictures), frames after as well as before, sound, the box score's shots on goal where known. The 8 BOS-DAL / BOS-LA games stay untouched as the final test.
   - **Before any costly run (a big batch, long training, AWS): the checklist** (2026-12-01, the user's request; add
     cases as they turn up, and say in each proposal which items the run covers):
     - *Teams:* every team home once and away once (both uniforms); the first batch's `n % 26` / `(7n + 3) % 26` left
