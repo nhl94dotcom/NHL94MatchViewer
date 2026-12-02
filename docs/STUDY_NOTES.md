@@ -11143,6 +11143,43 @@ nhl94_latefights) each differs only in the checksum, the 24 bytes (GLHL $1E2B54,
   through checkfight); every stoppage of the 45 games resumed but each game's final whistle (the longest 6,282
   frames, a fight lengthened by the forced ratings), the table empty at every drop.
 
+### Instigator penalties "always after the whistle", played (2026-12-02)
+
+NOSE4Web's fourth choice: the same `jsr` + `nop` at $2004DA, 30 bytes (GLHL $1E2B54, retail $0FFC2A): the clock stopped,
+the return dropped and `jmp $2004F0` (past the HV-counter roll, at the teammate search); the clock running or Penalties
+Off, `rtss` at $20013E as before. glhl_instigator_always A27C05C7 (the league's current ROM), nhl94_instigator_always
+96D72799 (against last round's build only those bytes and the checksum). 37 games (`gen_late_fight_check.py`, each
+fight now with every record's +$34, pflags2 and roster index the frame before: the search's own tests).
+- **Late-check fights: 93 instigators in the 99 whose penalties were in the summary**, every one to the first
+  eligible teammate in record order, none to the starter himself or the other side. The 6 without: the starter's team
+  had no other skater on the ice (every other record -1 but the goalie). The search skips the starter, +$34 <= 0 (goalie,
+  off the ice) and pflags2 bits 4 and 2.
+- **GLHL, ordinary fights with the clock stopped:** 9, 6 with their penalties in the summary, an instigator in all 6.
+- **In play:** none in 266 logged fights. **Penalties Off:** none (12 late, 1 ordinary stopped, 59 in play); majors as ever.
+- Both majors every time; up to 4 penalties in a stoppage; all 717 stoppages resumed (longest 7,915 frames), the table
+  clear at every drop. (The summary holds 59 entries: later fights in the forced games can't be judged.)
+- **Teams run out of skaters sooner.** Skaters a team at restarts, four games a build with pads starting a fight at
+  nearly every whistle: retail always 1 skater 17 times and 2 14 times in 222 (70 fights), the roll build and the
+  no-instigator one never under 3 (15 and 25 fights); GLHL always 1: 5, 2: 10 of 116 (41 fights), the roll build 1: 2,
+  2: 2 of 94 (36 fights). So the roll could do it too. Play goes on; no hang.
+
+### New Cup screen pictures, played (2026-12-02, for NOSE4Web)
+
+`analysis/scoring_map/gen_cup_build_check.py`: each build against its own control (its three operands $173D8, $173F6,
+$FED32 put back, the checksum right), so any difference is the new pictures'. nhl94_cup_bg 68C58FF3 (423 tiles, the old
+cup), nhl94_cup_both D224B832 (a new cup too), glhl_cup_full 9946F63E (627 tiles, the new cup). PlayoffScreen with
+gamelevel 0-3 set in RAM as it opens (rounds 1-4), every page: 22 pages a build. Which pixels the background and the cup
+draw is found by changing their colours in the saved state.
+- **Every background and cup pixel is its PNG's on all 66 pages** (the see-through disc the cup's $600), but the 471 of
+  "Press [ or ] to page" from round 2, the same as the control's. The banners, small font, arrows and scores the same
+  pixels and colours, the blinking banner the same pixels and colours; tiles 1 to the background's first, the window's
+  two rows and plane A the same.
+- **GLHL: 630 is right.** Arrows from 628, the background from 634, so 1408 - 634 - 144 = 630; with 627 the cup is tiles
+  1261-1404, 3 free under the window table.
+- **The other screens pixel for pixel the same** (boot and the High Score screen, splash and credits, Game Setup, seven
+  matchup pages, name entry (the reader in records94), play, the pause items with the line editor and stats pages,
+  scores, the shootout's set-up): 144 pictures a build, none different.
+
 ### The Stanley Cup screen's background, measured (2026-12-02, for NOSE4Web)
 
 `analysis/scoring_map/gen_cup_screen_check.py ROM OUT`: New Playoffs, START into PlayoffScreen (VBint VBlank_Playoff
@@ -11152,7 +11189,7 @@ logochars $B016, homepicchars $D430, vispicchars $D432, BigFontchars $B010, smal
 hoticonchars $DEE4, coldiconchars $DEE6) and each picture's count (+8; bit 15 = packed). Retail:
 - **EASportsBGMap ($54E24)**: 40 x 28, 64 tiles (packed), its map on palette 0 only. **Read at seven operands**:
   $870E (DrawTeamScreen, the line editor), $9C52 and $9C84 (the stats screens' background redraw), $173D8
-  (PlayoffScreen), $FB0EA (the records screen), $FC99C (the shootout screen), $FCD4C (ScoutingReport). A new picture
+  (PlayoffScreen), $FB0EA (NameEntryScreen, the user records' name entry), $FC99C (the shootout screen), $FCD4C (ScoutingReport). A new picture
   for the Cup screen alone: point $173D8 only.
 - **PlayoffScreen:** planes A $E000 (128 x 32), B $C000, window $B000 (two rows), sprites $BC00. Tiles: the team blocks
   1-502, the small font 503-596, the arrows 597-602, **the background 603-666 on plane B**, the cup 667-810 (sprites).

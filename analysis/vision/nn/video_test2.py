@@ -9,7 +9,8 @@ from the recordings through the timeline). Then, with no colours named anywhere:
 - scored: the puck within 6 px (as video_test), players found (either class), the goalie's net, each matched mark's
   team, the carrying team (the mark nearest the carrier map's peak), and the votes.
 
-python analysis/vision/nn/video_test2.py VIDEO MODEL.pt OUT_PREFIX [STEP] [--timeline=FILE] [--max-frames=N]"""
+python analysis/vision/nn/video_test2.py VIDEO MODEL.pt OUT_PREFIX [STEP] [--timeline=FILE] [--max-frames=N] [--all]
+--all reads the frames with the clock stopped too (rows' `live` tells them; the scores take the live ones only)."""
 import json
 import math
 import pickle
@@ -27,6 +28,14 @@ import video_test as VT  # noqa: E402
 
 H, W, HUD = VT.H, VT.W, VT.HUD_TOP
 MID = VT.WINDOW
+
+
+ALL = False          # --all: frames with the clock stopped too (a goal's shot loses its last frames otherwise)
+
+
+def best_peak(h):
+    y, x = divmod(torch.argmax(h).item(), V.WW)
+    return V.S * x + 0.5, V.S * y + 0.5, h.max().item()
 
 
 def read(video, model_path, step, timeline, max_frames=None):
@@ -50,6 +59,7 @@ def read(video, model_path, step, timeline, max_frames=None):
             cy, cx = divmod(torch.argmax(hm[k, 4]).item(), V.WW)
             rows.append(dict(meta, puck=(V.S * px + 0.5, V.S * py + 0.5, hm[k, 0].max().item()),
                              marks=V.marks_with_emb(hm[k], em[k]),
+                             gbest={c: best_peak(hm[k, c]) for c in (2, 3)},
                              acts={c: V.T.peaks(hm[k, c], 0.3) for c in (5, 6)},   # shooting / passing players (v6)
                              carrier=(V.S * cx + 0.5, V.S * cy + 0.5, hm[k, 4].max().item())))
         batch.clear()
@@ -65,12 +75,12 @@ def read(video, model_path, step, timeline, max_frames=None):
         if n % step or n < 4:
             continue
         cam = truth.camera(n / fps)
-        if not cam or not cam[6]:
+        if not cam or not (cam[6] or ALL):
             continue
         c = truth.caps[tl["games"][cam[3]]][0]
         puck, pl, pos, carried, carrier = VT.truth_at(c, cam[4])
         gy = [VT.s16(c.word(cam[4], VT.BASE + VT.SZ * k + 0x14)) for k in range(12)]
-        meta = dict(n=n, game=cam[3], i=cam[4], period=c.word(cam[4], 0xC466), puck_t=puck, pl_t=pl, pos=pos,
+        meta = dict(n=n, live=bool(cam[6]), game=cam[3], i=cam[4], period=c.word(cam[4], 0xC466), puck_t=puck, pl_t=pl, pos=pos,
                     gy=gy, carried=carried, carrier_t=carrier)
         batch.append((meta, np.stack([ring[n - 4], ring[n - 2], ring[n]])))
         if len(batch) == 64:
@@ -99,6 +109,7 @@ def match(r):
 
 
 def score(rows, tl):
+    rows = [r for r in rows if r.get("live", True)]
     res = {"frames_read": len(rows)}
     on = [r for r in rows if 0 <= r["puck_t"][MID, 0] < W and 0 <= r["puck_t"][MID, 1] < HUD]
     d = np.array([min(math.hypot(r["puck"][0] - r["puck_t"][a, 0], r["puck"][1] - r["puck_t"][a, 1]) for a in range(2 * MID + 1)) for r in on])
@@ -181,6 +192,8 @@ def main():
     step = int(a[3]) if len(a) > 3 else 4
     timeline = next((x.split("=", 1)[1] for x in sys.argv if x.startswith("--timeline=")), str(video) + ".timeline.json")
     mf = next((int(x.split("=", 1)[1]) for x in sys.argv if x.startswith("--max-frames=")), None)
+    global ALL
+    ALL = "--all" in sys.argv
     VT.lowload.gentle()
     prefix.parent.mkdir(parents=True, exist_ok=True)
     pk = Path(str(prefix) + ".pkl")

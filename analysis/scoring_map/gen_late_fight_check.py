@@ -116,6 +116,10 @@ class Run:
         return dict(slot=k, key=self.key(k), pos=self.pos(k), anim=f"{self.e.w(self.rec(k) + 0x58):04X}",
                     pflags2=self.e.b(self.rec(k) + 0x63))
 
+    def mates(self):
+        """Each record's side of the instigator search at $2004F0: (its +$34 word, pflags2, roster index)."""
+        return [(s16(self.e.w(self.rec(k) + 0x34)), self.e.b(self.rec(k) + 0x63), self.e.b(self.rec(k) + 0x66)) for k in range(12)]
+
     # --- driving
     def steer(self, me, tg, hold):
         (mx, my), (tx, ty) = self.xy(me), self.xy(tg)
@@ -178,6 +182,7 @@ class Run:
         e = self.e
         stops, periods, cur, self.f, last_clock, still, gsp_seen, over = [], [], None, 0, None, 0, None, 0
         prev_tab, prev_imp, fights_seen, ends_done = self.table(), {}, set(), set()
+        self.prev_mates = self.mates()
         while self.f < FR:
             f = self.f
             st = e.b(GMODE) & 1
@@ -247,12 +252,12 @@ class Run:
                 if fset and play and fset not in fights_seen:
                     fights_seen.add(fset)
                     cur["fights"].append(dict(at=k_now, clock_stopped=bool(st), ass=a, who=[self.who(k) for k in fighting],
-                                              pad1=p1, pad2=p2))
+                                              pad1=p1, pad2=p2, mates=self.prev_mates, npens=len(self.pensum())))
                 if not fighting:
                     fights_seen.clear()
                 if not st and k_now > 5 and play:
                     pens = self.pensum()[cur["pens_before"]:]
-                    cur.update(resumed_at=k_now, table_at_drop=bytes(self.table()).hex(), pens=[dict(p, name=PEN_NAMES.get(p["code"], hex(p["code"]))) for p in pens])
+                    cur.update(skaters=[sum(1 <= self.pos(k) <= 6 for k in range(t, t + 6)) for t in (0, 6)], resumed_at=k_now, table_at_drop=bytes(self.table()).hex(), pens=[dict(p, name=PEN_NAMES.get(p["code"], hex(p["code"]))) for p in pens])
                     cur.pop("pens_before")
                     stops.append(cur)
                     print(json.dumps(dict(stop=len(stops), period=cur["period"], clock=cur["clock"], gmode=cur["gmode"],
@@ -264,6 +269,7 @@ class Run:
                 elif k_now > 3000 and not cur.get("stuck"):
                     cur["stuck"] = True
             prev_tab = self.table()
+            self.prev_mates = self.mates()                 # as they stood before the frame a fight starts in
             e.run(1, hold=hold, hold2=hold2)
             self.f += 1
             if cur is not None and cur["gmode"] & 0x40 and f - cur["f"] > 2400:

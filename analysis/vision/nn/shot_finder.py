@@ -154,7 +154,7 @@ A_MOUTH = 60        # units: the flight's crossing of the goal line, the shootin
 def find_anim(rs, tl, truth):
     """v6's shooting marks (rows' acts[5]): a shooting player at the puck, the puck's next move at his team's net."""
     is_home = teams(rs)
-    out, last_n = [], -999
+    out, last_n, live_n = [], -999, -999
     rink = []
     for r in rs:
         c = truth.caps[tl["games"][r["game"]]][0]
@@ -163,7 +163,9 @@ def find_anim(rs, tl, truth):
         rink.append((c.ms(r["i"]), (p[0] - 128 + hp, 107 - p[1] + vp) if p else None, p))
     for ri, r in enumerate(rs):
         shooters = r.get("acts", {}).get(5, [])
-        if not shooters or r["n"] - last_n <= ONE_SHOT:
+        if r.get("live", True):
+            live_n = r["n"]
+        if not shooters or r["n"] - last_n <= ONE_SHOT or r["n"] - live_n > 12:      # not in a stoppage
             continue
         p = rink[ri][2]
         if p is None:
