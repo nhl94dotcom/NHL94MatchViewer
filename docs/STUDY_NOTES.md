@@ -11143,6 +11143,40 @@ nhl94_latefights) each differs only in the checksum, the 24 bytes (GLHL $1E2B54,
   through checkfight); every stoppage of the 45 games resumed but each game's final whistle (the longest 6,282
   frames, a fight lengthened by the forced ratings), the table empty at every drop.
 
+### The Stanley Cup screen's background, measured (2026-12-02, for NOSE4Web)
+
+`analysis/scoring_map/gen_cup_screen_check.py ROM OUT`: New Playoffs, START into PlayoffScreen (VBint VBlank_Playoff
+$17692), START again into ScoutingReport (vb2 $15E4C); each screen's VDP tables, cells, sprites and colours from the
+saved state, each piece's tiles from the start tiles the code stores (listing: smallfontchars $FFB012, ExtraChars $B026,
+logochars $B016, homepicchars $D430, vispicchars $D432, BigFontchars $B010, smallfont2chars $B014, framercset $B01E,
+hoticonchars $DEE4, coldiconchars $DEE6) and each picture's count (+8; bit 15 = packed). Retail:
+- **EASportsBGMap ($54E24)**: 40 x 28, 64 tiles (packed), its map on palette 0 only. **Read at seven operands**:
+  $870E (DrawTeamScreen, the line editor), $9C52 and $9C84 (the stats screens' background redraw), $173D8
+  (PlayoffScreen), $FB0EA (the records screen), $FC99C (the shootout screen), $FCD4C (ScoutingReport). A new picture
+  for the Cup screen alone: point $173D8 only.
+- **PlayoffScreen:** planes A $E000 (128 x 32), B $C000, window $B000 (two rows), sprites $BC00. Tiles: the team blocks
+  1-502, the small font 503-596, the arrows 597-602, **the background 603-666 on plane B**, the cup 667-810 (sprites).
+  The background follows the arrows and the cup follows it, so **a background may have 661 tiles** (603 to the window
+  table at tile 1408, less the cup's 144). Colours: dobitmap's d5 = 3 copies the picture's palette rows 0 and 1;
+  `.pal` then moves row 0 to CRAM row 3 and row 1 to row 2, and puts the cup's palette in row 0. The background draws
+  with row 3 (colours 11-15 on retail); on this screen row 3 is otherwise used only by "Press [ or ] to page" (the small
+  font, colours 1-2, rounds 2 and on). **Row 2 is the picture's palette row 1 and the team blocks draw with it**
+  (colours 1-4, 9, 13): a new picture must keep its row 1 or the team blocks change colour. Free for a new picture:
+  its row 0, colours 3-15 (1-2 also show the page text).
+- **ScoutingReport:** the same tables (plane A 64 wide). Tiles: the home and visitors pictures 2-37 and 38-73, the big
+  font 74-205, the small fonts 206-299 and 300-393, the frames 394-402, **the background 403-466 on plane B**, Ron
+  Barr 467-527, the hot icon 528-539, the cold icon 540-557 (18 tiles; shown only with a cold player). After the
+  background come 91 tiles, so **a background may have 914** (to the window table at 1408). Colours: no shuffle; the
+  background draws with CRAM row 0, which the small fonts share (colours 1, 2, 10); row 1 is the team pictures' (their
+  palettes replace the picture's row 1); Ron Barr, the big font and the frames row 3. Free: row 0's colours 3-9 and
+  11-15.
+- **StanleyCupSprite ($F3098)**: a sprite .anim, not a dobitmap picture: +0 the palette's offset ($120A, 16 colours,
+  8 used: the odd ones), +4 the frame list's ($128A), +8 the tile count (144, not packed), the tiles from +10; drawn
+  by DrawPlayoffSprite as frame 1 only, 10 sprites (eight 4 x 4, two 4 x 2: 64 x 144 pixels) at screen (128, 32)
+  (playoffspritey $A0), high priority, palette row 0. Read at $173F6 and $FED32. **HiScoreScreen reads its own
+  background at StanleyCupSprite + $12E0 ($FEDD4)**: the cup's data is exactly $12E0 bytes, so a new cup must go to
+  free room with both pointers moved (and the old data left in place), never written over the old one.
+
 ### Caveat: Game Setup's team words written in RAM don't choose the teams (2026-12-01)
 
 Found by the video network's frame batches: Opt1team $D04C / Opt2team $D04E written at Game Setup (after
