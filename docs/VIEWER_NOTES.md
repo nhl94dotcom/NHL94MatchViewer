@@ -2580,6 +2580,10 @@ box score (the user's point), so two ways to more were tried on the games alread
       in candidates the real / false model turns away, 9 in what a video can't know or the read has off, 6 in the release's time
       (half within 3 frames); one-timers' kind another few. The real / false and the release rules are learnt from 8 games:
       more labelled games is the next thing to try, not another training of the network.
+    - **Bot games to teach the shot rules** (2026-12-02, `bot_frames.py`, one game so far): the bot's game recorded with every 2nd picture,
+      read by v8: 8 minutes (quiet mode) and 178 MB a game, 5 minutes to read. The read is like the people's videos (puck seen 91% of live frames,
+      teams right 98.9%). Rules fitted on the 12 people's games sort its candidates with AUC 0.978; fitted on this one game alone
+      they sort the people's with 0.966. `shots_xg.py ... --extra READS` adds bot games to every fit. Releases: half are within 60-83 ms (real).
   - **Before any costly run (a big batch, long training, AWS): the checklist** (2026-12-01, the user's request; add
     cases as they turn up, and say in each proposal which items the run covers):
     - *Teams:* every team home once and away once (both uniforms); the first batch's `n % 26` / `(7n + 3) % 26` left

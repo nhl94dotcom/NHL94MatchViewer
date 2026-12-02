@@ -13,7 +13,7 @@ by its chance of being real. Still the recording's: the camera, the period, the 
   found    the candidates over P_MIN, full xG each
   weighted every candidate's chance x xG
 
-python analysis/vision/nn/shots_xg.py READ.pkl READ.pkl READ.pkl   (a session each)"""
+python analysis/vision/nn/shots_xg.py READ.pkl READ.pkl READ.pkl [--extra BOT_READS]   (a session each)"""
 import bisect
 import json
 import math
@@ -30,6 +30,7 @@ import rink_mosaic as RM  # noqa: E402
 import shot_finder as SF  # noqa: E402
 import video_test as VT  # noqa: E402
 import xg as XG  # noqa: E402
+from share_game import load_js_object  # noqa: E402
 from xg_inputs_test import HEIGHTS, TYPICAL, side_of  # noqa: E402
 
 FR, GOAL = 1000 / 60, 264
@@ -59,9 +60,15 @@ class Game:
                     t, p = (0 if self.home[j, k] else 1), self.rink(j, r["marks"][k]) + (r["marks"][k][3] > 1,)
             self.team.append(t)
             self.who.append(p)
-        self.rec, self.m = SF.recorded(self.name)
-        self.rom = next((Path.home() / "Documents/NHL94 Viewer/roms").glob(json.loads((
-            Path.home() / "Documents/NHL94 Viewer/captures" / self.name / "capture.json").read_text())["rom_crc32"][0] + "_*.bin")).read_bytes()
+        if tl.get("bot"):                                      # a bot game (bot_frames.py): its own folder, the retail ROM
+            self.m = json.loads(load_js_object(Path(tl["bot"]) / "matches" / f"{self.name}.js"))
+            self.rec = [dict(ms=self.m["t"][x["f"]], team=x["team"], kind=x["kind"], result=x["result"], xg=x.get("xg"), counted=x.get("counted"))
+                        for x in self.m["shotList"]]
+            self.rom = (Path.home() / "NHL94_scoring_map" / "nhl94_retail.bin").read_bytes()
+        else:
+            self.rec, self.m = SF.recorded(self.name)
+            self.rom = next((Path.home() / "Documents/NHL94 Viewer/roms").glob(json.loads((
+                Path.home() / "Documents/NHL94 Viewer/captures" / self.name / "capture.json").read_text())["rom_crc32"][0] + "_*.bin")).read_bytes()
         first = {}
         for w in self.m["work"]:
             first.setdefault(w[1], w[2:])
@@ -248,11 +255,19 @@ def label(g, cs):
         c.setdefault("real", None)
 
 
+def bot_truth(tl):
+    from bot_frames import Caps
+    c = Caps(tl["bot"])
+    for n in tl["games"]:
+        c.need(n)
+    return c
+
+
 def load(paths):
     S = []
     for p in paths:
         rows, tl = pickle.loads(Path(p).read_bytes())
-        truth, gs = RM.Truth(tl), []
+        truth, gs = bot_truth(tl) if tl.get("bot") else RM.Truth(tl), []
         for gi in range(len(tl["games"])):
             g = Game(rows, tl, gi, truth)
             g.rec = [s for s in g.rec if g.ms[0] <= s["ms"] <= g.ms[-1]]
@@ -263,12 +278,12 @@ def load(paths):
     return S
 
 
-def report(S):
+def report(S, extra=()):
     from lowload import gentle
     gentle()
     allr = []
     for si, gs in enumerate(S):
-        tr = [c for sj, o in enumerate(S) if sj != si for g in o for c in g.cs]
+        tr = [c for sj, o in enumerate(S) if sj != si for g in o for c in g.cs] + [c for o in extra for g in o for c in g.cs]
         model = fit([c["x"] for c in tr], np.array([c["real"] is not None for c in tr], float))
         sh = [c for c in tr if c["real"] and c["real"]["kind"] in ("shot", "one-timer")]
         onet = fit([c["o"] for c in sh], np.array([c["real"]["kind"] == "one-timer" for c in sh], float))
@@ -310,4 +325,6 @@ def report(S):
 
 
 if __name__ == "__main__":
-    report(load(sys.argv[1:]))
+    a = sys.argv[1:]                                           # --extra DIR: bot games' reads added to every fit, never scored
+    ex = a[a.index("--extra") + 1] if "--extra" in a else None
+    report(load([x for x in a if x not in ("--extra", ex)]), load(sorted(Path(ex).glob("*.pkl"))) if ex else ())
