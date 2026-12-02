@@ -2482,6 +2482,32 @@ box score (the user's point), so two ways to more were tried on the games alread
       never trained on, read right. The carrying team (72.9-90.6%) inherits it. Hence the rule below: no team from
       colours.
     - A first BOS-TOR read at 1% was the 256-wide video taken as 320: decode now checks the size.
+  - **The second version: no team colours** (2026-12-01; `train_v2.py`, `video_test2.py`). Outputs: the puck,
+    skaters, a goalie at the top net, at the bottom net, the carrier, and a 2-number "uniform" value per pixel trained
+    as an associative embedding (teammates pulled together, the two teams pushed apart: same or different only). The
+    home group is settled in each game by the goalies: the home goalie keeps the bottom net in periods 1 and 3, the top
+    in period 2 (checked on the labels: period 1 5,390 of 5,390 frames, period 2 92%). Second frame batch
+    (`gen_frames.py --shift=5`, `nn_frames_v2`): retail 28 games x 12,000 (every team home once and away once, the
+    All-Stars too), the GLHL league build 28 x 6,000, CDL Season 12 10 x 3,000 (2.8 GB, one quiet worker, about 70
+    minutes); black fades left out.
+    - v2 (25 minutes, three channels swapped at random): held-out retail / GLHL frames grouping 99.7% / 99.9%, the
+      goalie's net 100% / 99.5%, the carrying team 98.6% / 98.7%; **CDL, a ROM never trained on: grouping 68.5%**. On
+      the 12 videos the home group right in all 12 games (from the nets alone) but players' teams over a whole game
+      63-99%.
+    - v3 (25 more minutes, every palette colour randomised in half the frames: `--recolour 0.5`): CDL grouping 74.0%.
+      Pictures of its misses split the green and the white team on both sides: the network leans on something other
+      than colour on a ROM it hasn't seen (perhaps which way the players face). A plain colour histogram of each
+      player's sprite (the ice's colours out) groups CDL 88.8% but the GLHL's two blue teams only 72.1%: neither wins.
+      Following the groups frame to frame instead of sorting the whole game at once: 53% (a frame forced into two
+      halves with one team on screen flips the naming for everything after): dropped.
+    - **v4: the ROM's own frames** (v3 fine-tuned 15 minutes with CDL games 0-6 added, 21,000 frames): CDL's held-out
+      games grouping 74.0% -> **98.5%**, the carrying team 67.5% -> 98.5%, retail and GLHL unchanged (99.6%, 99.7%).
+      **So each ROM a video uses gets its own frames (about 30 quiet minutes) and a short fine-tune.**
+    - **v4 on the 12 videos:** the puck within 6 px 89.5 / 92.9 / 91.3% (BOS-CHI, BOS-WPG, BOS-TOR), players found
+      95-97.5%, the goalie's net 99.8-99.9%, **the home group right in all 12 games**, players' teams over the game
+      86.5 / 88.3 / 94.1% (eight games 92-99%; CHI-BOS and BOS-WPG games 75-77%), the carrying team 82.1 / 83.8 /
+      89.4%. The weak games' frames split right far more often than the game-wide sort does: the next step is that
+      sort, not the network.
   - **Before any costly run (a big batch, long training, AWS): the checklist** (2026-12-01, the user's request; add
     cases as they turn up, and say in each proposal which items the run covers):
     - *Teams:* every team home once and away once (both uniforms); the first batch's `n % 26` / `(7n + 3) % 26` left
