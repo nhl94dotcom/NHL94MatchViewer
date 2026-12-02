@@ -887,6 +887,12 @@ What it covers:
   any left so at the next start (a helper closed mid-game); the converter reads a cut-off gzip up to the cut; the
   new-game test doesn't assume 5-minute periods; a bad Content-Length is refused; a game-file request for a missing
   game answers with an error the page shows.
+- **Out of memory at the end of a game** (2026-12-01): a SNES game's conversion failed with "MemoryError: Unable to
+  allocate output buffer" while other programs (big test batches) had taken Windows' commit (RAM + page file). A
+  conversion peaks at about 1.5 GB (this 670-second SNES game: 672 MB of fast.bin unpacked in one piece). The helper now
+  waits and tries again after a MemoryError (`MEMORY_RETRIES`: 1 minute, then 3, in the conversion's own thread,
+  "Not enough memory to convert ...: trying again in 1 min" on the status line); any other error is reported at once,
+  and a recording that never converts keeps its `unconverted` mark for the next start.
 - Live broadcast: begin() waits for the last game's update loop; the viewer's deserve-to-win treats a live game as
   over only when the broadcast says final, and its cached clock lengths follow the growing match.
 - share_season.py leaves roms/names_scan.json out of the share (it lists every ROM file's full path, the Windows

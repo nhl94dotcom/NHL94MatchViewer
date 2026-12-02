@@ -438,8 +438,33 @@ class Recording:
                     pass  # keeps the first name
 
 
+MEMORY_RETRIES = (60, 180)  # seconds to wait before each new try after running out of memory
+
+
+def run_converter(args):
+    """Convert one recording: None when it worked, else the error's last line."""
+    if getattr(sys, "frozen", False):
+        # The packaged helper has no Python to run the converter with: run it here.
+        import export_match
+        try:
+            export_match.main(args)
+        except SystemExit as e:
+            if e.code:
+                return str(e.code)
+        except MemoryError as e:
+            return f"MemoryError: {e}"
+        return None
+    command = [sys.executable, str(Path(__file__).resolve().parent / "export_match.py")] + args
+    result = subprocess.run(command, capture_output=True, text=True, cwd=ROOT)
+    if result.returncode != 0:
+        lines = (result.stderr or result.stdout).strip().splitlines()
+        return lines[-1] if lines else f"exit code {result.returncode}"
+    return None
+
+
 def convert(rec, why):
-    """Convert a finished recording (in the background) and add it to the list."""
+    """Convert a finished recording (in the background) and add it to the list. Out of memory, it waits and tries again
+    (MEMORY_RETRIES); if every try fails the recording keeps its UNFINISHED file and the next start converts it."""
     try:
         if rec.live_ms / 1000 < MIN_GAME_S and rec.view.score == (0, 0):
             shutil.rmtree(rec.folder, ignore_errors=True)
@@ -447,21 +472,20 @@ def convert(rec, why):
             return
         status.set("converting", f"Converting {rec.name} ({why})")
         args = [str(rec.folder)] + (["--rom", str(rec.rom_path)] if rec.rom_path else [])
-        if getattr(sys, "frozen", False):
-            # The packaged helper has no Python to run the converter with: run it here.
-            import export_match
-            try:
-                export_match.main(args)
-            except SystemExit as e:
-                if e.code:
-                    status.set("idle", f"Could not convert {rec.name}: {e.code}")
-                    return
-        else:
-            command = [sys.executable, str(Path(__file__).resolve().parent / "export_match.py")] + args
-            result = subprocess.run(command, capture_output=True, text=True, cwd=ROOT)
-            if result.returncode != 0:
-                status.set("idle", f"Could not convert {rec.name}: {(result.stderr or result.stdout).strip().splitlines()[-1:]}")
+        for attempt, wait in enumerate(MEMORY_RETRIES + (None,)):
+            error = run_converter(args)
+            if error is None:
+                break
+            if wait is None or "MemoryError" not in error:
+                status.set("idle", f"Could not convert {rec.name}: {error}")
                 return
+            # 2026-12-01: a conversion needs about 1.5 GB; with the computer's memory taken by other programs it
+            # failed ("MemoryError: Unable to allocate output buffer"). Memory usually frees up: try again later.
+            status.set("converting", f"Not enough memory to convert {rec.name}: trying again in {wait // 60} min")
+            import gc
+            gc.collect()
+            time.sleep(wait)
+            status.set("converting", f"Converting {rec.name} ({why}, try {attempt + 2})")
         try:
             (rec.folder / UNFINISHED).unlink()
         except OSError:

@@ -12,8 +12,12 @@ Play: power-on to Game Setup, the teams from the game number, 5-minute periods, 
 off; the computer on both sides (pads cleared every second, as gen_awareness_cvc). One process, gentle; it stops early
 when the drive's free space falls under MIN_FREE_GB.
 
-python gen_frames.py ROM OUT_DIR GAMES FRAMES_A_GAME [EVERY] [FIRST_GAME]
-  EVERY: keep every Nth frame of live play (default 2). Output: OUT_DIR/g<n>_<chunk>.npz (frames, palettes, labels)."""
+python gen_frames.py ROM OUT_DIR GAMES FRAMES_A_GAME [EVERY] [FIRST_GAME] [--shift=K]
+  EVERY: keep every Nth frame of live play (default 2). Output: OUT_DIR/g<n>_<chunk>.npz (frames, palettes, labels).
+  --shift=K (2026-12-01, the second batch): game n is team n against team n + K, both modulo the ROM's team count
+  (tools/systems/genesis.team_count: 28 on retail, the All-Stars included), so a run of that many games has every team
+  home once and away once. Without it, the first batch's pairing (n % 26 against (7n + 3) % 26: team 25 never home,
+  team 22 never away). Each chunk keeps its game's team numbers (`teams`)."""
 import shutil
 import sys
 import time
@@ -63,21 +67,28 @@ def labels(e):
     return g, rec
 
 
-def save(out, n, chunk, pics, labs, recs, frames):
+def save(out, n, chunk, pics, labs, recs, frames, teams=(-1, -1)):
     pal, idx = np.unique(np.stack(pics), return_inverse=True)
     assert len(pal) <= 256, len(pal)
-    np.savez_compressed(out / f"g{n:04d}_{chunk:03d}.npz", pal=pal.astype(np.uint16),
+    np.savez_compressed(out / f"g{n:04d}_{chunk:03d}.npz", pal=pal.astype(np.uint16), teams=np.array(teams, np.int32),
                         pix=idx.reshape(len(pics), *pics[0].shape).astype(np.uint8), glob=np.array(labs, np.int32),
                         rec=np.array(recs, np.int32), frame=np.array(frames, np.int32), glob_names=np.array(GLOBAL),
                         rec_words=np.array(WORDS), rec_bytes=np.array(BYTES))
 
 
-def game(rom, out, n, frames_wanted, every):
+def game(rom, out, n, frames_wanted, every, shift=None):
     e = Emu(rom)
     G.to_setup(e, out)
-    teams = 26
-    e.setw(TEAM1, n % teams)
-    e.setw(TEAM2, (n * 7 + 3) % teams if (n * 7 + 3) % teams != n % teams else (n + 1) % teams)
+    if shift:
+        sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tools"))
+        from systems import genesis as GS
+        teams = GS.team_count(Path(rom).read_bytes())
+        pair = (n % teams, (n + shift) % teams)
+    else:
+        teams = 26
+        pair = (n % teams, (n * 7 + 3) % teams if (n * 7 + 3) % teams != n % teams else (n + 1) % teams)
+    e.setw(TEAM1, pair[0])
+    e.setw(TEAM2, pair[1])
     e.setw(PERLEN, 0)
     e.setw(OPTPEN, 2)
     e.setw(OPTLINE, 1)
@@ -113,27 +124,33 @@ def game(rom, out, n, frames_wanted, every):
             fr.append(f)
             kept += 1
             if len(pics) == CHUNK:
-                save(out, n, chunk, pics, labs, recs, fr)
+                save(out, n, chunk, pics, labs, recs, fr, pair)
                 pics, labs, recs, fr, chunk = [], [], [], [], chunk + 1
     if pics:
-        save(out, n, chunk, pics, labs, recs, fr)
-    return f"game {n}: {kept} frames kept of {f}"
+        save(out, n, chunk, pics, labs, recs, fr, pair)
+    (out / f"g{n:04d}.done").write_text(f"{pair[0]} {pair[1]} {kept}\n")
+    return f"game {n} (teams {pair[0]} v {pair[1]}): {kept} frames kept of {f}"
 
 
 def main():
-    rom, out, games, per = sys.argv[1], Path(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4])
-    every = int(sys.argv[5]) if len(sys.argv) > 5 else 2
-    first = int(sys.argv[6]) if len(sys.argv) > 6 else 0
+    flags = [x for x in sys.argv[1:] if x.startswith("--")]
+    a = [x for x in sys.argv[1:] if not x.startswith("--")]
+    rom, out, games, per = a[0], Path(a[1]), int(a[2]), int(a[3])
+    every = int(a[4]) if len(a) > 4 else 2
+    first = int(a[5]) if len(a) > 5 else 0
+    shift = next((int(x.split("=", 1)[1]) for x in flags if x.startswith("--shift=")), None)
     out.mkdir(parents=True, exist_ok=True)
     lowload.gentle()
     for n in range(first, first + games):
-        if list(out.glob(f"g{n:04d}_*.npz")):
+        if (out / f"g{n:04d}.done").exists() or (not shift and list(out.glob(f"g{n:04d}_*.npz"))):
             continue
+        for f in out.glob(f"g{n:04d}_*.npz"):          # a game cut short (the run stopped): made again whole
+            f.unlink()
         if free_gb(out) < MIN_FREE_GB:
             print("stopped: free space under", MIN_FREE_GB, "GB")
             break
         t = time.time()
-        print(game(rom, out, n, per, every), f"{time.time() - t:.0f} s", flush=True)
+        print(game(rom, out, n, per, every, shift), f"{time.time() - t:.0f} s", flush=True)
 
 
 if __name__ == "__main__":
