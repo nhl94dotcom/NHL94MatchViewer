@@ -147,8 +147,8 @@ STICK = 30          # pixels: a shooting mark this close to the puck (feet to bl
 ONE_SHOT = 30       # video frames: shooting marks this close in time are one shot
 FLIGHT = 24         # video frames after the mark the puck's flight is looked for
 MIN_VY = 2.2        # units a video frame toward the net (tuned on BOS-CHI only, as A_MOUTH and MIN_PEAK)
-MIN_PEAK = 0.3      # the shooting mark's peak
-A_MOUTH = 60        # units: the flight's crossing of the goal line, the shooting-mark rule (looser than MOUTH)
+MIN_PEAK = 0.4      # the shooting mark's peak
+A_MOUTH = 30        # units: the flight's crossing of the goal line, the shooting-mark rule (looser than MOUTH)
 
 
 def find_anim(rs, tl, truth):

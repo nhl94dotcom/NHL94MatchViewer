@@ -49,6 +49,7 @@ NP = 13          # records 0-11 and the puck
 NPTS = NP + 1 + 12   # + the carrier, + each player again when he is shooting or passing
 SHOOT_ANIMS = {0x07FC, 0x092E}   # Genesis ACTIONS: shoot (wrist), shoot (slap / one-timer)
 PASS_ANIMS = {0x0718, 0x078A}
+GOALIE_MOVES = {0x02F4, 0x03D8, 0x0250, 0x02A2, 0x0366, 0x01EC, 0x021E, 0x148E, 0x14C0, 0x0146, 0x0178}
 
 
 def points(g, rec):
@@ -115,8 +116,8 @@ def load_init(model, path):
 
 
 class Frames(torch.utils.data.IterableDataset):
-    def __init__(self, files, open_chunks=3, per_chunk=160, recolour=0.0, acts=0.0):
-        self.files, self.open_chunks, self.per_chunk, self.recolour, self.acts = files, open_chunks, per_chunk, recolour, acts
+    def __init__(self, files, open_chunks=3, per_chunk=160, recolour=0.0, acts=0.0, moves=0.0):
+        self.files, self.open_chunks, self.per_chunk, self.recolour, self.acts, self.moves = files, open_chunks, per_chunk, recolour, acts, moves
 
     def __iter__(self):
         lowload.gentle()
@@ -132,11 +133,16 @@ class Frames(torch.utils.data.IterableDataset):
                     on = rec[:, :12, 8] != 255
                     sh = (np.isin(a, list(SHOOT_ANIMS)) & on).any(1)
                     ps = (np.isin(a, list(PASS_ANIMS)) & on).any(1)
-                    live.append([pix, lut, g, rec, ok, self.per_chunk, [i for i in ok if sh[i]], [i for i in ok if ps[i]]])
+                    # a goalie diving, skating out, stacking or swinging (people's goalies do 4 times as often as the
+                    # computer's, and on the shots that score: v7 missed them)
+                    gm = (np.isin(a, list(GOALIE_MOVES)) & (rec[:, :12, 8] == 0)).any(1)
+                    live.append([pix, lut, g, rec, ok, self.per_chunk, [i for i in ok if sh[i]], [i for i in ok if ps[i]],
+                                 [i for i in ok if gm[i]]])
             c = rnd.randrange(len(live))
-            pix, lut, g, rec, ok, _, shots, passes = live[c]
+            pix, lut, g, rec, ok, _, shots, passes, moves = live[c]
             u = rnd.random()
-            i = rnd.choice(shots if u < self.acts * 0.7 and shots else passes if u < self.acts and passes else ok)
+            i = rnd.choice(shots if u < self.acts * 0.7 and shots else passes if u < self.acts and passes
+                           else moves if self.acts <= u < self.acts + self.moves and moves else ok)
             pts, cls, team = points(g[i], rec[i])
             x = pix[i - 2:i + 1]
             lt = lut
@@ -315,6 +321,7 @@ def main():
     ap.add_argument("--score", default=None)
     ap.add_argument("--recolour", type=float, default=0.0, help="share of frames with every palette colour randomised")
     ap.add_argument("--acts", type=float, default=0.0, help="share of frames picked for a shooter (70%%) or passer (30%%)")
+    ap.add_argument("--moves", type=float, default=0.0, help="share of frames picked for a goalie on the move")
     ap.add_argument("--init", default=None, help="start from these weights")
     a = ap.parse_args()
     out = Path(a.out)
@@ -341,7 +348,7 @@ def main():
         if a.init:
             load_init(model, a.init)
         opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=1e-4)
-        dl = torch.utils.data.DataLoader(Frames(tr, recolour=a.recolour, acts=a.acts), batch_size=a.batch, num_workers=a.workers, pin_memory=True,
+        dl = torch.utils.data.DataLoader(Frames(tr, recolour=a.recolour, acts=a.acts, moves=a.moves), batch_size=a.batch, num_workers=a.workers, pin_memory=True,
                                          persistent_workers=True, prefetch_factor=4)
         Tm = a.minutes * 60
         t0 = time.time()

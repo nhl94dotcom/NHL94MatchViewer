@@ -100,8 +100,8 @@ def main():
             path = [((m["t"][q] - t0) / FR, m["puck"][3 * q], m["puck"][3 * q + 1]) for q in range(f + 1, min(f + 24, len(m["t"])))]
             s_true, s_net = side_of(true_spot, path, gl), side_of(spot, after, gl) if spot else None
             sp = [math.hypot(b[1] - a[1], b[2] - a[2]) / (b[0] - a[0]) for a in [(0, *spot)] + after for b in after
-                  if 3.5 <= b[0] - a[0] <= 9 and b[0] <= 14] if spot else []
-            speed = max(sp) * 4096 if sp else None
+                  if 3.5 <= b[0] - a[0] <= 9 and b[0] <= 10] if spot else []
+            speed = sorted(sp)[int(.6 * (len(sp) - 1) + .5)] * 4096 if sp else None    # the 60th percentile (BOS-CHI): the fastest pair read 33% high
             gk = next((k for k in range((1 - team) * 6, (1 - team) * 6 + 6) if m["role"][f * 12 + k] == "0"), None)
             gpath = []                                              # the goalie's marks round the release
             for j in range(bisect.bisect_left(ms, t0 - 140), bisect.bisect_right(ms, t0 + 80)):

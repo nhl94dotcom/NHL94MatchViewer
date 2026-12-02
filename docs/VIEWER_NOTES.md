@@ -2535,6 +2535,29 @@ box score (the user's point), so two ways to more were tried on the games alread
       95-97.5%, the goalie's net 99.8-99.9%, **the home group right in all 12 games**, players' teams over the game
       86.5 / 88.3 / 94.1% (eight games 92-99%; CHI-BOS and BOS-WPG games 75-77%), the carrying team 82.1 / 83.8 /
       89.4%. (The weak games are the network's uniforms, not the sort: see the correction above.)
+  - **The second stage: shots and xG** (2026-12-02; `shot_finder.py`, `xg_inputs_test.py` / `xg_inputs_report.py`). The
+    camera, the period and the running clock are still the recording's. Rules are fitted on the BOS-CHI session (4 games)
+    and tested on BOS-WPG and BOS-TOR (8).
+    - **v6-v7: two more outputs**, players in a shooting (`$07FC`, `$092E`) or passing animation. v6 left them unsure (a
+      shooter in 4.8% of the frames); v7 picks frames with a shooter or passer half the time (`--acts 0.5`): 76-80% of
+      shooting player-frames found (v6 30-40%), about 3 marks in 10 right.
+    - **The finder** (`--anim`): a shooting mark at the puck, the fastest move of the next 24 video frames at his team's
+      net. It had no time limit at first: after a goal the next read frame is the next faceoff, and most goals were thrown
+      out. v7, every 2nd frame, the clock stopped or not (`video_test2.py ... 2 --all`), the 8 test games: **53 of 60
+      goals, 160 of 202 on goal, 177 of 253 attempts, 119 false** (v6, every 4th, the limit added: 40 goals, 140, 156,
+      134). Next: the false ones.
+    - **Is the aim the wall? No.** The recorded shots handed over (369 in 12 games), each one's xG with one input at a time
+      as a video knows it; a team's error a game, and the wrong side ahead in the 11 games 0.5+ apart: team-mean Shot
+      Accuracy 0.15, 0; the aim's side from the puck's true path, the height averaged, 0.23, 0; **from the network's puck
+      0.28, 0**; a perfect tracker (those two and the goalie's animation unknown) 0.43, 1: the bar (0.5, 1) is close to
+      that ceiling. The aim's side is right 72% from the true path, 60% from the network's.
+    - **Everything from the network:** v6 0.78, 3 wrong (0.50 and 0 while the test kept the recorded value wherever the
+      read had a gap: kinder than a video); v7 **0.65, 1 of 11**; the 8 games not fitted on 0.54, 0 of 7 (ceiling there
+      0.36). The speed is the 60th percentile of sighting pairs 3.5-9 frames apart in the first 10 (the fastest pair read
+      33% high).
+    - **People's goalies move:** v7 misses a goalie who dives (`SPAgdive`) or skates out (`SPAgskate`): 3% of goalie
+      frames in these games, 0.7% in the training games, and on the shots that score (one team's 5.86 read 2.9 low). v8:
+      `--acts 0.35 --moves 0.3`.
   - **Before any costly run (a big batch, long training, AWS): the checklist** (2026-12-01, the user's request; add
     cases as they turn up, and say in each proposal which items the run covers):
     - *Teams:* every team home once and away once (both uniforms); the first batch's `n % 26` / `(7n + 3) % 26` left
