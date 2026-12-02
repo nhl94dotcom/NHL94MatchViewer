@@ -59,7 +59,10 @@ def one(n, out):
             real(self, 1, **kw)
             self.want_frame = False
             if keep and self.frame is not None:
-                S["pics"].append(GF.picture(self))
+                pic = GF.picture(self)
+                if pic.shape[:2] != (224, 256):                          # a menu's wider picture
+                    continue
+                S["pics"].append(pic)
                 S["at"].append(S["k"] - 2)
                 if len(S["pics"]) == CHUNK:
                     flush()

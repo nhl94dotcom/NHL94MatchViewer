@@ -11175,6 +11175,33 @@ second in play).
   penalty shots 29 on the fixed builds, 14 on the old, full teams after. (Games can't be compared frame by frame: this
   core doesn't replay a seed.)
 
+### Never fewer than three skaters on NHL '95, and the SNES 3-on-3 overtime (2026-12-02)
+
+`skaters_95_snes_check.py` (minors called through the penalty buffer in computer games, the box kept full, each box time
+set at random to 8-75 s: the rates say nothing about ordinary games). Builds: nhl95 6A49207D, nhl95_ot3 5A60ED67, w18
+3D450147, w18_ot3 B24F9AE2; SNES 1 MB 73E8B6A0, 2 MB 565F81D9, SA-1 177D3883; each with its "before".
+- **NHL '95: confirmed and fixed.** Team restarts short of tmap: before 17 of 296 in regulation and 36 of 366 in 3-on-3, with
+  118 substitutes written outside the team's objects; fixed 0 of 322 and 0 of 328, none outside of 1,884; never under three skaters, up to
+  nine in the box. Over all 4,032 states of six objects the new search takes the object the old one took, wherever the old one
+  stayed inside the team. Two served in the same second: 4 -> 6, both back. A release with the team full (44 forced): tmap stays
+  6, the player is on the bench; before, tmap 7 (3 forced, the third game never restarted).
+- **Two at one position** for 25 s in one fixed '95 game and 9 s in one SNES game (the right number on the ice, the goalie in,
+  one still in the box): not traced; not from the changed code as far as read (the SNES has it too).
+- **SNES: setpersonel has no such bug** (its counter is tested signed: never outside the team in the same 4,032 states; no
+  restart short of tmap in any game).
+- **SNES 3-on-3:** before, 203 of 308 team restarts with two skaters (three or more boxed); fixed 0 of 252, three to five
+  skaters a side. Substitutes in called players' places skate; served players come back.
+- **SNES releasepl has the Genesis flaw, retail too:** its search for a free object (`.find`) has no end. With tmap 6 and the team full the
+  player goes into another object, usually a net's ($0C / $0D, position 6: a net was seen out by centre ice), else over a player of the
+  other side or further on; tmap 7; after up to eight such releases the game's memory was garbage (retail, 1 MB, 2 MB). Reached
+  without forcing a full team: three boxed, the second served before the first while the third waits (first with more time left): 4 -> 5, then the last
+  two come out together, 7. Regulation in every version; in 3-on-3 overtime only since the limit of 6 less
+  the boxed went (it started such a team at 3): in overtime 0 of 15 such cases before, 12 of 13 fixed, 0 of 15 with the guard below;
+  retail in regulation 8 of 8. 3 of 18 random-time games on the fixed builds. With equal minors it never came up.
+- **The same guard works** (`guard`: releasepl's first 5 bytes, `stx xsave / ldx #0`, become a `jsr` + 2 `nop` to 18 bytes in its bank:
+  `ldy a2 / lda tmap,y / cmp #6 / bcs full / stx xsave / ldx #0 / rts / full: pla / rtl`; releasepl at file $F4071 on the 1 MB build,
+  $F40D9 on the 2 MB and SA-1): 33 forced releases, tmap 6 every time; 18 games, no 7.
+
 ### Instigator penalties "always after the whistle", played (2026-12-02)
 
 NOSE4Web's fourth choice: the same `jsr` + `nop` at $2004DA, 30 bytes (GLHL $1E2B54, retail $0FFC2A): the clock stopped,
