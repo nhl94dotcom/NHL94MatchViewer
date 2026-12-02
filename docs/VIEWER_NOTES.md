@@ -2565,6 +2565,13 @@ box score (the user's point), so two ways to more were tried on the games alread
       the kind right 200 of 215. A team's xG off by 1.26 a game, 1.19 low, the wrong side ahead in 3 of 11; the recorded
       shots handed over instead 0.69 and 1. The first run had 1.82 and 5: one-timers rated as plain shots (about 11 of 93
       xG) and the release up to 27 frames early (skating at the net before the shot). Left: shots with no mark (about 16).
+    - **v8 (goalie moves favoured, 30 minutes): more shots, no better xG.** The whole chain, 12 games, v7 -> v8: attempts
+      found 225 -> 255 of 379, goals 71 -> 71 of 87, xG 0.3+ 99 -> 100 of 123, false 46 -> 58; a team's xG error 1.26 ->
+      1.25, the wrong side 3 -> 4 of 11 (weighted by each shot's chance 3). With the recorded shots handed over 0.69 ->
+      0.78, 1 wrong both: the goalie moves didn't pay. Of the 93 xG recorded: about 10 in shots with no candidate, about 10
+      in candidates the real / false model turns away, 9 in what a video can't know or the read has off, 6 in the release's time
+      (half within 3 frames); one-timers' kind another few. The real / false and the release rules are learnt from 8 games:
+      more labelled games is the next thing to try, not another training of the network.
   - **Before any costly run (a big batch, long training, AWS): the checklist** (2026-12-01, the user's request; add
     cases as they turn up, and say in each proposal which items the run covers):
     - *Teams:* every team home once and away once (both uniforms); the first batch's `n % 26` / `(7n + 3) % 26` left
