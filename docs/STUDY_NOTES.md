@@ -11267,3 +11267,27 @@ cursor move (DOWN then UP) or a Play Mode change by the pad afterwards makes the
   difference cancels with the home edge: the results stand, measured on those two rosters (RATING_VALUES corrected).
   The script now picks the visitor by presses (Montreal against Montreal, checked) and logs the ids in play.
 - The video network's batches: fixed (`gen_frames.py --shift` picks by presses and checks the ids in play).
+
+## NOSE4Web's long power play fix (2026-12-02, Genesis)
+
+- **The bug.** A fighter hurt in chaos's patch ($1000 in his tmpdst word) whose penalty isn't paired counts down past $1000 to
+  $0FFF, a counted penalty of 4,095 game seconds. With fights at 4 minutes and $1228F at 5 (the league's settings) no
+  fight pairs. `glhl_before.bin` (E57E41F9): 29 fights in pad games, 0 men of 58 paired; the long word in every forced case with a
+  hurt player. The power play clock draws it 10 minutes low: 57:41 for a word
+  of 67:41 (51 to 57 minutes in the runs); with another counted man in the box it shows his time, or a mix of the two.
+- **The fix** (four places in the original's bytes: fights paired by number at $1228C, bit 12 counted down apart at $12900, words of $1000
+  and more skipped at $12A42, hurt players passed over at $12874), `scoring_map/gen_long_power_play_check.py`: 23 forced cases x 4 states and
+  sides on glhl_fixed (4DFFF6DF) and nhl94_fights_fixed (CE51C3CE) and their unfixed controls; computer games; `gen_late_fight_check.py`
+  with a pad. No long word; 67 of 67 league fights and 14 of 14 on the original-length build (9 after the whistle) paired; every hurt
+  player's word ended at $1000 (88 of 88); a power-play goal released the first man not hurt; ordinary minors, 5 on 3 and
+  Roughing as before.
+- **Left.** GetLowestPen's second loop (the team on the power play's own box, $12A68) still tests bit 14 only: a hurt player leading
+  that list stops it early (17 shown, level in 137). `72 50 C2 33 20 66` at $12A68 (moveq #$50,d1 / and.b) puts it right (case hurt_on_pp_team3: 118 shown, level in 237, for about two minutes; with the six bytes right throughout, 4 of 4).
+- **The original's own quirk** (unchanged): with three or more counted men in one box the clock shown isn't the time to even strength
+  (the running difference, not the last time, is subtracted).
+
+## Loose pucks with more skaters around them (2026-12-02, Genesis)
+
+`analysis/loose_battles.py TEAM TEAM <match> ...`: a puck come loose (no shot or pass), the skaters on their feet within 60
+units 0.2 s (real) later, and who next held it 0.5 s (real). In 32 recorded people's games the side with more men near won 68%
+(332 of 485), two or more extra men 73%, after its own check on the carrier with more near 78% (126 of 162), the same number 50%.
