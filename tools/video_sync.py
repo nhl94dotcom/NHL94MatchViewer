@@ -185,7 +185,7 @@ def candidates(vy, vx, dy, dx, lo=0, hi=None, L=600, hop=300, K=12):
     return out
 
 
-def path(games, change=2.0, per_s=0.1, longest=600.0, dear=10.0, keep=60, back=6.0):
+def path(games, change=2.0, per_s=0.1, longest=600.0, dear=10.0, keep=60, back=12.0):
     """The best consistent placing of every stretch (Viterbi): within a game a stretch's offset (video - recording) is
     at or past the previous one's (the video only adds pauses), by at most `longest` seconds, each change costing
     `change` plus `per_s` a second, `dear` at most (a long jump needs much more agreement than a pause's few seconds,
@@ -303,6 +303,9 @@ def timeline(video, names):
             fit = np.polyfit(s, o, 1) if len(run) >= 3 and np.ptp(s) > 600 else [0.0, float(np.median(o))]
             off = lambda r: fit[0] * r + fit[1]
             v0, v1 = (b0 + off(b0)) / FPS, (b1 + off(b1)) / FPS
+            if segs and segs[-1][2] == gi and v0 < segs[-1][1] < v1:    # a step back (the recording has a stall the video
+                b0 += (segs[-1][1] - v0) * FPS / (1 + fit[0])           # hasn't): go on where the last stretch ended
+                v0 = segs[-1][1]
             segs.append([round(v0, 3), round(v1, 3), gi, round(b0 / FPS * 1000), round(fit[0], 6), len(run),
                          round(float(np.mean([k[2] for k in run])), 2)])
             print(f"{name}: recording {b0 / FPS:7.1f}-{b1 / FPS:7.1f} s -> video {v0:7.1f}-{v1:7.1f} s "
