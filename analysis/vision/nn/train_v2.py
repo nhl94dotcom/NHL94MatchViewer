@@ -18,7 +18,11 @@ Data: several frame folders (gen_frames.py --shift), each with its held-out game
 the goalie's net right, and the grouping (each frame's marks split in two by their values: the share of marks on the
 right side, the better of the two ways round).
 
-python train_v2.py OUT_DIR --data DIR:HELD,HELD,... [--data ...] [--test DIR] [--minutes M] [--batch B] [--score MODEL.pt]"""
+--recolour P: that share of training frames has every palette colour of its chunk replaced by a random one (the
+channel swap otherwise), so a uniform can't be memorised; --init MODEL.pt starts from saved weights.
+
+python train_v2.py OUT_DIR --data DIR:HELD,HELD,... [--data ...] [--test DIR] [--minutes M] [--batch B] [--recolour P]
+    [--init MODEL.pt] [--score MODEL.pt]"""
 import argparse
 import glob
 import json
@@ -70,8 +74,8 @@ def points(g, rec):
 
 
 class Frames(torch.utils.data.IterableDataset):
-    def __init__(self, files, open_chunks=3, per_chunk=160):
-        self.files, self.open_chunks, self.per_chunk = files, open_chunks, per_chunk
+    def __init__(self, files, open_chunks=3, per_chunk=160, recolour=0.0):
+        self.files, self.open_chunks, self.per_chunk, self.recolour = files, open_chunks, per_chunk, recolour
 
     def __iter__(self):
         lowload.gentle()
@@ -89,7 +93,11 @@ class Frames(torch.utils.data.IterableDataset):
             pts, cls, team = points(g[i], rec[i])
             x = pix[i - 2:i + 1]
             lt = lut
-            if rnd.random() < 2 / 3:
+            if rnd.random() < self.recolour:
+                # every palette colour of the chunk given a new random colour (2026-12-01: v2's grouping learnt the
+                # uniforms it saw, 68% on an unseen ROM): only "these pixels share a colour" survives
+                lt = np.array([[rnd.randrange(8) for _ in range(3)] for _ in range(256)], np.uint8)
+            elif rnd.random() < 2 / 3:
                 lt = lut[:, rnd.sample(range(3), 3)]
             if rnd.random() < 0.5:
                 x = x[:, :, ::-1]
@@ -248,6 +256,8 @@ def main():
     ap.add_argument("--emb-weight", type=float, default=1.0)
     ap.add_argument("--eval-limit", type=int, default=None)
     ap.add_argument("--score", default=None)
+    ap.add_argument("--recolour", type=float, default=0.0, help="share of frames with every palette colour randomised")
+    ap.add_argument("--init", default=None, help="start from these weights")
     a = ap.parse_args()
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -270,8 +280,10 @@ def main():
     if a.score:
         model.load_state_dict(torch.load(a.score))
     else:
+        if a.init:
+            model.load_state_dict(torch.load(a.init))
         opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=1e-4)
-        dl = torch.utils.data.DataLoader(Frames(tr), batch_size=a.batch, num_workers=a.workers, pin_memory=True,
+        dl = torch.utils.data.DataLoader(Frames(tr, recolour=a.recolour), batch_size=a.batch, num_workers=a.workers, pin_memory=True,
                                          persistent_workers=True, prefetch_factor=4)
         Tm = a.minutes * 60
         t0 = time.time()

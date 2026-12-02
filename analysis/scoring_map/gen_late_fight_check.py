@@ -22,13 +22,14 @@ at the drop, how long play took to resume (a stoppage over 3000 frames is marked
 Penalties are read from the summary (PenSum: code $26 fighting, $28 fighting * (winner), $2A instigator).
 
 python gen_late_fight_check.py ROM OUT.json FRAMES SEED MODE [--lines] [--ends] [--force14] [--force14-always]
-    [--optfight=HEX] [--fight-off] [--mark=victim|checker]
+    [--optfight=HEX] [--fight-off] [--mark=victim|checker] [--pen-off]
 
 For the GLHL builds (2026-12-01, chaos's fight tool: the Fighting choice at $FFDF00, checkfight's clock test gone):
 --optfight=DF00 reads (and with --fight-off sets to 0 at Game Setup) that word instead of $FFF080; --force14-always
 keeps every fight rating 14 through stoppages too (ordinary fights after the whistle); --mark=victim|checker sets the
 one-fight-a-game bit ($FFF754 + idx / 8, bit idx & 7, idx = roster index + $20 for the visitors) of pad 1's target or of
-pad 1's skater at each stoppage, as if he had fought (no late fight may start)."""
+pad 1's skater at each stoppage, as if he had fought (no late fight may start). --pen-off: Penalties Off (OptPen 0)
+instead of On Except Off-sides (2), for the instigator choice of 2026-12-01."""
 import json
 import sys
 from pathlib import Path
@@ -52,12 +53,13 @@ MARKS = 0xF754
 
 class Run:
     def __init__(self, rom, seed, mode, lines, ends, force, optfight=OPTFIGHT, fight_off=False, force_always=False,
-                 mark=None):
+                 mark=None, pen_off=False):
         self.e = e = Emu(rom)
         self.mode, self.ends, self.force = mode, ends, force
         self.force_always, self.mark, self.optaddr = force_always, mark, optfight
         G.to_setup(e, Path(sys.argv[2]).parent)
-        e.setw(OPTPEN, 2)
+        e.setw(OPTPEN, 0 if pen_off else 2)
+        self.optpen = e.w(OPTPEN)
         e.setw(OPTLINE, 0 if lines else 1)
         e.setw(PERLEN, 0)
         self.optfight_menu = e.w(optfight)
@@ -277,7 +279,7 @@ class Run:
                 over = over + 1 if e.b(GMODE) & 0x40 and not play else 0
                 if (play and e.w(GSP) >= 3) or over > 40:   # overtime, or 40 s off the ice after the game's end
                     break
-        return dict(mode=self.mode, optfight=self.optfight, optfight_menu=self.optfight_menu, stops=stops,
+        return dict(mode=self.mode, optfight=self.optfight, optfight_menu=self.optfight_menu, optpen=self.optpen, stops=stops,
                     periods=periods, open=cur, frames=self.f, final_pens=self.pensum(),
                     optfight_end=e.w(self.optaddr), marks_end=[e.b(MARKS + i) for i in range(8)])
 
@@ -290,7 +292,8 @@ def main():
     lowload.gentle()
     out.parent.mkdir(parents=True, exist_ok=True)
     r = Run(rom, seed, mode, "--lines" in flags, "--ends" in flags, "--force14" in flags, optfight=opt,
-            fight_off="--fight-off" in flags, force_always="--force14-always" in flags, mark=mark)
+            fight_off="--fight-off" in flags, force_always="--force14-always" in flags, mark=mark,
+            pen_off="--pen-off" in flags)
     res = r.go(FR)
     res.update(rom=Path(rom).name, seed=seed, flags=sorted(flags))
     out.write_text(json.dumps(res, indent=0))

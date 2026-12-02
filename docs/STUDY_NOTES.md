@@ -11117,3 +11117,28 @@ idx & 7, idx = roster + $20 for the visitors; a marked player -> `.exit`).
 - **No plus-minus log on the GLHL:** its code refers to $FFDEF4 / $DEF6 nowhere (short or long); the only code on
   $FFDF00 is chaos's fight code; in the base's game with goals nothing from $FFDEF0 to $FFDF0F changed, and the Off
   games kept $DF00 at 0 through every goal.
+
+### Instigator penalties "only after the whistle", played (2026-12-01)
+
+NOSE4Web's three-way "Instigator penalties" (every / only after the whistle / never); the new choice: ChkFightValue's
+`tst.w (OptPen).w / beq.w rtss` at $2004DA made `jsr` + `nop` to 24 bytes (`tst.w $D056 / beq` -> drop the return,
+`jmp $20013E`; `btst #0,$C2EA / beq` (the clock running) -> the same; else `rts` to the roll at $2004E2). Builds, both
+with Late checks start fights: glhl_instigator_late B4E96C4B (on the GLHL fight-tool build) and
+nhl94_instigator_late C08CE34D (retail with fighting). Against the builds played before (glhl_tool_latefights,
+nhl94_latefights) each differs only in the checksum, the 24 bytes (GLHL $1E2B54, retail $0FFC2A) and the `jsr`.
+41 runs (`gen_late_fight_check.py`, `--pen-off` added) and 4 controls on the earlier builds.
+- **Late fights:** an instigator in 11 of 38 on the GLHL build and 6 of 23 on retail (28% together; 22% and 21%
+  before: the HV-counter roll), every one to the starter's team and none to the starter himself.
+- **Fights in play never get one:** 203 in-play fights with their penalties in the summary (most with every fight
+  rating held at 14), no instigator, both majors each. (The penalty summary holds 59 entries: in the forced games the
+  later fights' penalties never reach it, on any build, so only the logged fights are counted.) Every in-play fight
+  is seen on the frame the clock stops (361 of 361).
+- **Ordinary fights after the whistle (GLHL):** 5, two with an instigator, each to a teammate of a fighter. One of
+  them began two frames after an ordinary whistle (the puck on pucknorm, then punflip as it began), so it is an
+  after-whistle fight, as the build treats it.
+- **Penalties Off:** late fights 6 (GLHL) and 7 (retail), in-play fights 58 and 11 logged: no instigator, both majors
+  logged as with penalties on; the earlier builds with Penalties Off the same (10 fights, majors, no instigator: the
+  old `beq` already skipped the roll).
+- **Returns:** both paths run (late fights through the hook's `jsr $2004CA` got their instigators; ordinary ones
+  through checkfight); every stoppage of the 45 games resumed but each game's final whistle (the longest 6,282
+  frames, a fight lengthened by the forced ratings), the table empty at every drop.
