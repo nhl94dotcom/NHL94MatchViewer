@@ -2512,6 +2512,19 @@ box score (the user's point), so two ways to more were tried on the games alread
       words on any line: its teams are chosen elsewhere, not found yet). The weak video games were the network not
       separating those uniforms, not the game-wide sort: each frame split on its own and oriented by the truth gives
       78-79% there too, and sorting by period changes nothing.
+    - **v5: real teams** (2026-12-02; `nn_frames_v3`: retail 28 games x 10,000 frames, each team home and away
+      once by `--shift=5`, teams picked by presses and checked in play; the GLHL 20 x 5,000 inside its menu's 10 teams
+      (`--teams=10`: the ROM has 28 slots, the menu offers 0-9), each team home and away twice; 1.7 GB). v4 fine-tuned
+      25 minutes, `--recolour 0.5`, two loader workers. Held out: retail games 3, 26 (Calgary in neither training
+      game) and 12, the GLHL's team 7 (games 2, 7, 14, 17), CDL whole. Grouping: retail 99.6% (Calgary unseen),
+      GLHL 94.6% (team 7 unseen; its teams' blues are alike), CDL 82.4% (an unseen ROM, one matchup; v3 74.0%); the
+      goalie's net 99.9-100%; the carrying team 98.0 / 91.2 / 79.8%.
+    - **v5 on the 12 videos: players on the right team 99.4 / 99.5 / 99.3%** (BOS-CHI, BOS-WPG, BOS-TOR; every game
+      99.2-99.6%), **the carrying team 93.5 / 95.0 / 93.7%** (the hand-built reader 84-90%; at the recorded carrier's
+      feet the team is right 99.6-99.8%, so the rest is the carrier mark on the wrong man in a crowd), the home group
+      right in all 12 games (97-99.6% of the goalies' votes), the puck within 6 px 90.5 / 93.5 / 92.2%, players found
+      95.6-97.8%, the goalie's net 99.8-99.9%. Next: the second stage (shots, the release, the aim, the goalie at the
+      shot) on v5's puck and carrier, and each team's xG on these 12 games against the bar.
     - **v4 on the 12 videos:** the puck within 6 px 89.5 / 92.9 / 91.3% (BOS-CHI, BOS-WPG, BOS-TOR), players found
       95-97.5%, the goalie's net 99.8-99.9%, **the home group right in all 12 games**, players' teams over the game
       86.5 / 88.3 / 94.1% (eight games 92-99%; CHI-BOS and BOS-WPG games 75-77%), the carrying team 82.1 / 83.8 /

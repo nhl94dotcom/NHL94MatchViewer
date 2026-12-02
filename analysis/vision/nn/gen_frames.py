@@ -34,6 +34,7 @@ import lowload
 from emu import Emu
 
 MIN_FREE_GB = 25
+TEAMS_OVERRIDE = None    # --teams=N: the menu's own team count when it offers fewer than the ROM's slots (the GLHL: 10)
 CHUNK = 500
 TEAM1, TEAM2, PERLEN, OPTPEN, OPTLINE = 0xD04C, 0xD04E, 0xD050, 0xD056, 0xD058
 SEED, CONT1, CONT2, GSP, CLOCK, SCREEN = 0xD066, 0xC328, 0xC32A, 0xC466, 0xC468, 0xFFF7
@@ -85,7 +86,7 @@ def game(rom, out, n, frames_wanted, every, shift=None):
     if shift:
         sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tools"))
         from systems import genesis as GS
-        teams = GS.team_count(Path(rom).read_bytes())
+        teams = TEAMS_OVERRIDE or GS.team_count(Path(rom).read_bytes())
         pair = (n % teams, (n + shift) % teams)
     else:
         teams = 26
@@ -157,6 +158,8 @@ def main():
     every = int(a[4]) if len(a) > 4 else 2
     first = int(a[5]) if len(a) > 5 else 0
     shift = next((int(x.split("=", 1)[1]) for x in flags if x.startswith("--shift=")), None)
+    global TEAMS_OVERRIDE
+    TEAMS_OVERRIDE = next((int(x.split("=", 1)[1]) for x in flags if x.startswith("--teams=")), None)
     out.mkdir(parents=True, exist_ok=True)
     lowload.gentle()
     for n in range(first, first + games):
