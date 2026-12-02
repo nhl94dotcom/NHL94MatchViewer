@@ -44,16 +44,21 @@ import lowload  # noqa: E402
 import train_trial as T  # noqa: E402
 
 H, W, S, HH, WW = T.H, T.W, T.S, T.HH, T.WW
-NCLS, EMB = 5, 2
+NCLS, EMB = 7, 2
 NP = 13          # records 0-11 and the puck
+NPTS = NP + 1 + 12   # + the carrier, + each player again when he is shooting or passing
+SHOOT_ANIMS = {0x07FC, 0x092E}   # Genesis ACTIONS: shoot (wrist), shoot (slap / one-timer)
+PASS_ANIMS = {0x0718, 0x078A}
 
 
 def points(g, rec):
-    """(NP + 1, 2) screen points, (NP + 1,) classes (-1 none), (NP + 1,) team 0 / 1 (-1 none); the last is the carrier."""
+    """(NPTS, 2) screen points, (NPTS,) classes (-1 none), (NPTS,) team 0 / 1 (-1 none). Slots 0-11 the players, 12
+    the puck, 13 the carrier (class 4), 14-25 a player again in a shooting (class 5) or passing (class 6) animation
+    (2026-12-02, v6: the release seen in the shooter, as the hand-built reader found shots)."""
     hp, vp = g[3], g[4]
-    pts = np.zeros((NP + 1, 2), np.float32)
-    cls = np.full(NP + 1, -1, np.int64)
-    team = np.full(NP + 1, -1, np.int64)
+    pts = np.zeros((NPTS, 2), np.float32)
+    cls = np.full(NPTS, -1, np.int64)
+    team = np.full(NPTS, -1, np.int64)
     for j, k in enumerate(list(range(12)) + [14]):
         x, y = rec[k, 0] - hp + 128, 107 - rec[k, 1] + vp - rec[k, 2]
         pts[j] = x, y
@@ -70,12 +75,48 @@ def points(g, rec):
     if rec[14, 11] == 0 and 0 <= rec[14, 12] < 12 and cls[rec[14, 12]] >= 1:
         c = rec[14, 12]
         pts[NP], cls[NP], team[NP] = pts[c], 4, team[c]
+    for k in range(12):
+        if cls[k] >= 1:
+            a = int(rec[k, 7]) & 0xFFFF
+            act = 5 if a in SHOOT_ANIMS else 6 if a in PASS_ANIMS else -1
+            if act > 0:
+                pts[NP + 1 + k], cls[NP + 1 + k], team[NP + 1 + k] = pts[k], act, team[k]
     return pts, cls, team
 
 
+_grid = {}
+
+
+def heat(pts, cls):
+    """(B, NCLS, HH, WW) targets (train_trial.heat with NCLS classes)."""
+    dev = pts.device
+    if dev not in _grid:
+        yy, xx = torch.meshgrid(torch.arange(HH, device=dev), torch.arange(WW, device=dev), indexing="ij")
+        _grid[dev] = (yy.float(), xx.float())
+    yy, xx = _grid[dev]
+    cx = torch.clamp(torch.div(pts[..., 0], S, rounding_mode="floor"), 0, WW - 1)
+    cy = torch.clamp(torch.div(pts[..., 1], S, rounding_mode="floor"), 0, HH - 1)
+    d2 = (xx[None, None] - cx[..., None, None]) ** 2 + (yy[None, None] - cy[..., None, None]) ** 2
+    g = torch.exp(-d2 / (2 * T.SIGMA ** 2))
+    oh = F.one_hot(cls.clamp(min=0), NCLS).float() * (cls >= 0).float()[..., None]
+    return (g[:, :, None] * oh[..., None, None]).amax(1)
+
+
+def load_init(model, path):
+    """Weights from an earlier version; a head with fewer outputs fills the first channels (the new ones start fresh)."""
+    sd = torch.load(path)
+    own = model.state_dict()
+    for k, v in sd.items():
+        if k in own and own[k].shape != v.shape and own[k].dim() == v.dim() and own[k].shape[0] > v.shape[0]:
+            w = own[k].clone()
+            w[:v.shape[0]] = v
+            sd[k] = w
+    model.load_state_dict(sd)
+
+
 class Frames(torch.utils.data.IterableDataset):
-    def __init__(self, files, open_chunks=3, per_chunk=160, recolour=0.0):
-        self.files, self.open_chunks, self.per_chunk, self.recolour = files, open_chunks, per_chunk, recolour
+    def __init__(self, files, open_chunks=3, per_chunk=160, recolour=0.0, acts=0.0):
+        self.files, self.open_chunks, self.per_chunk, self.recolour, self.acts = files, open_chunks, per_chunk, recolour, acts
 
     def __iter__(self):
         lowload.gentle()
@@ -86,10 +127,16 @@ class Frames(torch.utils.data.IterableDataset):
             while len(live) < self.open_chunks:
                 pix, lut, g, rec, ok = T.load_chunk(rnd.choice(self.files))
                 if ok:
-                    live.append([pix, lut, g, rec, ok, self.per_chunk])
+                    # frames with a player shooting / passing (2026-12-02: 4.8% hold a shooter, the marks stayed unsure)
+                    a = rec[:, :12, 7] & 0xFFFF
+                    on = rec[:, :12, 8] != 255
+                    sh = (np.isin(a, list(SHOOT_ANIMS)) & on).any(1)
+                    ps = (np.isin(a, list(PASS_ANIMS)) & on).any(1)
+                    live.append([pix, lut, g, rec, ok, self.per_chunk, [i for i in ok if sh[i]], [i for i in ok if ps[i]]])
             c = rnd.randrange(len(live))
-            pix, lut, g, rec, ok, _ = live[c]
-            i = rnd.choice(ok)
+            pix, lut, g, rec, ok, _, shots, passes = live[c]
+            u = rnd.random()
+            i = rnd.choice(shots if u < self.acts * 0.7 and shots else passes if u < self.acts and passes else ok)
             pts, cls, team = points(g[i], rec[i])
             x = pix[i - 2:i + 1]
             lt = lut
@@ -185,6 +232,7 @@ def evaluate(model, files, dev, every=6, limit=None):
     gnet = [0, 0]              # goalie marks matched to a goalie label: the net right
     grp = [0, 0]               # marks matched to labelled players: on the right side of the frame's split
     car = [0, 0]
+    act = {5: [0, 0, 0], 6: [0, 0, 0]}        # labels found, labels, marks
     n = 0
     for f in files:
         pix, lut, g, rec, ok = T.load_chunk(f)
@@ -234,6 +282,13 @@ def evaluate(model, files, dev, every=6, limit=None):
                         t = min(range(len(ms)), key=lambda t: math.hypot(ms[t][0] - q[0], ms[t][1] - q[1]))
                         car[0] += (lab[t] ^ flip) == team[NP]
                         car[1] += 1
+                for c in (5, 6):                         # shooting / passing players found
+                    lab_pts = [pts[NP + 1 + j] for j in range(12) if cls[NP + 1 + j] == c]
+                    prs = T.peaks(hm[k, c], 0.3)
+                    hitp = sum(1 for p in lab_pts if any(math.hypot(q[0] - p[0], q[1] - p[1]) <= 8 for q in prs))
+                    act[c][0] += hitp
+                    act[c][1] += len(lab_pts)
+                    act[c][2] += len(prs)
             n += len(bi)
         if limit and n >= limit:
             break
@@ -241,7 +296,9 @@ def evaluate(model, files, dev, every=6, limit=None):
     pc = lambda a, b: round(100 * a / b, 1) if b else None
     return {"frames": n, "puck_within6": [pc(*puck), puck[1]], "players_found": pc(found[0], found[1]),
             "marks_right": pc(found[0], found[2]), "goalie_net_right": [pc(*gnet), gnet[1]],
-            "grouping_right": [pc(*grp), grp[1]], "carrying_team_right (frame's grouping)": [pc(*car), car[1]]}
+            "grouping_right": [pc(*grp), grp[1]], "carrying_team_right (frame's grouping)": [pc(*car), car[1]],
+            "shooting_found": [pc(act[5][0], act[5][1]), act[5][1]], "shooting_marks_right": pc(act[5][0], act[5][2]),
+            "passing_found": [pc(act[6][0], act[6][1]), act[6][1]], "passing_marks_right": pc(act[6][0], act[6][2])}
 
 
 def main():
@@ -257,6 +314,7 @@ def main():
     ap.add_argument("--eval-limit", type=int, default=None)
     ap.add_argument("--score", default=None)
     ap.add_argument("--recolour", type=float, default=0.0, help="share of frames with every palette colour randomised")
+    ap.add_argument("--acts", type=float, default=0.0, help="share of frames picked for a shooter (70%%) or passer (30%%)")
     ap.add_argument("--init", default=None, help="start from these weights")
     a = ap.parse_args()
     out = Path(a.out)
@@ -281,9 +339,9 @@ def main():
         model.load_state_dict(torch.load(a.score))
     else:
         if a.init:
-            model.load_state_dict(torch.load(a.init))
+            load_init(model, a.init)
         opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=1e-4)
-        dl = torch.utils.data.DataLoader(Frames(tr, recolour=a.recolour), batch_size=a.batch, num_workers=a.workers, pin_memory=True,
+        dl = torch.utils.data.DataLoader(Frames(tr, recolour=a.recolour, acts=a.acts), batch_size=a.batch, num_workers=a.workers, pin_memory=True,
                                          persistent_workers=True, prefetch_factor=4)
         Tm = a.minutes * 60
         t0 = time.time()
@@ -296,7 +354,7 @@ def main():
             for gp in opt.param_groups:
                 gp["lr"] = lr
             x, lt, pts, cls, team = (t.to(dev, non_blocking=True) for t in (x, lt, pts, cls, team))
-            gt = T.heat(pts, cls)
+            gt = heat(pts, cls)
             with torch.autocast("cuda", dtype=torch.bfloat16):
                 hm, em = model(T.to_input(x, lt))
             lh = T.focal(hm, gt)

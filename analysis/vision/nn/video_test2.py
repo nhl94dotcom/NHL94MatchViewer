@@ -35,7 +35,7 @@ def read(video, model_path, step, timeline, max_frames=None):
     truth = VT.RM.Truth(tl)
     dev = torch.device("cuda")
     m = V.Net().to(dev).to(memory_format=torch.channels_last)
-    m.load_state_dict(torch.load(model_path))
+    V.load_init(m, model_path)               # an earlier version's 5-output head fills the first channels
     m.eval()
     ring, batch, rows = {}, [], []
 
@@ -50,6 +50,7 @@ def read(video, model_path, step, timeline, max_frames=None):
             cy, cx = divmod(torch.argmax(hm[k, 4]).item(), V.WW)
             rows.append(dict(meta, puck=(V.S * px + 0.5, V.S * py + 0.5, hm[k, 0].max().item()),
                              marks=V.marks_with_emb(hm[k], em[k]),
+                             acts={c: V.T.peaks(hm[k, c], 0.3) for c in (5, 6)},   # shooting / passing players (v6)
                              carrier=(V.S * cx + 0.5, V.S * cy + 0.5, hm[k, 4].max().item())))
         batch.clear()
 

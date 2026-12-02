@@ -11160,16 +11160,19 @@ hoticonchars $DEE4, coldiconchars $DEE6) and each picture's count (+8; bit 15 = 
   table at tile 1408, less the cup's 144). Colours: dobitmap's d5 = 3 copies the picture's palette rows 0 and 1;
   `.pal` then moves row 0 to CRAM row 3 and row 1 to row 2, and puts the cup's palette in row 0. The background draws
   with row 3 (colours 11-15 on retail); on this screen row 3 is otherwise used only by "Press [ or ] to page" (the small
-  font, colours 1-2, rounds 2 and on). **Row 2 is the picture's palette row 1 and the team blocks draw with it**
-  (colours 1-4, 9, 13): a new picture must keep its row 1 or the team blocks change colour. Free for a new picture:
-  its row 0, colours 3-15 (1-2 also show the page text).
+  font, colours 1-2, rounds 2 and on). **CRAM rows 1 and 2 are both the
+  picture's palette row 1**, and the team blocks, the small font and the arrows draw with them (colours 1-10, 12, 13):
+  a new picture must keep its row 1. Free for a new picture: its row 0, colours 3-15 (1-2 also show the page text). The
+  backdrop is CRAM entry 0, here the cup's colour 0 ($600): the picture's see-through pixels show that. The same tiles
+  and colours at gamelevel 0-3 (set in RAM as the screen opens), the page text from level 1.
 - **ScoutingReport:** the same tables (plane A 64 wide). Tiles: the home and visitors pictures 2-37 and 38-73, the big
   font 74-205, the small fonts 206-299 and 300-393, the frames 394-402, **the background 403-466 on plane B**, Ron
   Barr 467-527, the hot icon 528-539, the cold icon 540-557 (18 tiles; shown only with a cold player). After the
   background come 91 tiles, so **a background may have 914** (to the window table at 1408). Colours: no shuffle; the
   background draws with CRAM row 0, which the small fonts share (colours 1, 2, 10); row 1 is the team pictures' (their
   palettes replace the picture's row 1); Ron Barr, the big font and the frames row 3. Free: row 0's colours 3-9 and
-  11-15.
+  11-15. All seven matchup pages alike (highest
+  tile 557, the cold icon's last); the backdrop is the picture's colour 0.
 - **StanleyCupSprite ($F3098)**: a sprite .anim, not a dobitmap picture: +0 the palette's offset ($120A, 16 colours,
   8 used: the odd ones), +4 the frame list's ($128A), +8 the tile count (144, not packed), the tiles from +10; drawn
   by DrawPlayoffSprite as frame 1 only, 10 sprites (eight 4 x 4, two 4 x 2: 64 x 144 pixels) at screen (128, 32)
