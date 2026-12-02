@@ -5,7 +5,9 @@ the top, RIGHT pressed until the menu box comes back to how it started (a line's
 the ROMs; the edited ROM's extra lines are listed. Screenshots of every distinct box go to OUT/<tag>/.
 `--fourway`: the EA 4-Way Play adaptor plugged in (emu.Emu(fourway=True)), which adds its own Players choices.
 
-python gen_menu_compare.py ORIGINAL EDITED OUT [--fourway]"""
+`--watch=HEX` (2026-12-01): a work-RAM word read after each press, printed for any line that changes it (the GLHL
+fight tool's Fighting choice at $FFDF00).
+python gen_menu_compare.py ORIGINAL EDITED OUT [--fourway] [--watch=HEX]"""
 import hashlib
 import sys
 from pathlib import Path
@@ -42,14 +44,19 @@ def walk(rom, out, fourway):
         h0, img = box()
         img.save(out / f"line{i:02d}_00.png")
         seq = [h0]
+        wv = [e.w(WATCH)] if WATCH is not None else None
         for k in range(40):
             press("RIGHT")
             h, img = box()
+            if wv is not None:
+                wv.append(e.w(WATCH))
             if h == h0:
                 break
             seq.append(h)
             img.save(out / f"line{i:02d}_{k + 1:02d}.png")
         lines.append(seq)
+        if wv is not None and len(set(wv)) > 1:
+            print(f"  {out.name} line {i}: ${0xFF0000 + WATCH:06X} over the presses {wv}")
         before = box()[1].crop((0, 112, 320, 214)).tobytes()
         press("DOWN")
         if box()[1].crop((0, 112, 320, 214)).tobytes() == before:      # the cursor didn't move: the last line
@@ -58,9 +65,14 @@ def walk(rom, out, fourway):
     return lines
 
 
+WATCH = None
+
+
 def main():
+    global WATCH
     a, b, out = sys.argv[1], sys.argv[2], Path(sys.argv[3])
     fourway = "--fourway" in sys.argv
+    WATCH = next((int(x.split("=", 1)[1], 16) for x in sys.argv if x.startswith("--watch=")), None)
     la = walk(a, out / "original", fourway)
     lb = walk(b, out / "edited", fourway)
     print(f"lines: original {len(la)}, edited {len(lb)}")

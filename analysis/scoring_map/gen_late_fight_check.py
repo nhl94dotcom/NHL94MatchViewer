@@ -21,7 +21,14 @@ fight (who, both animation words, pflags2, frames from the whistle, the penaltie
 at the drop, how long play took to resume (a stoppage over 3000 frames is marked stuck); per period start, the table.
 Penalties are read from the summary (PenSum: code $26 fighting, $28 fighting * (winner), $2A instigator).
 
-python gen_late_fight_check.py ROM OUT.json FRAMES SEED MODE [--lines] [--ends] [--force14]"""
+python gen_late_fight_check.py ROM OUT.json FRAMES SEED MODE [--lines] [--ends] [--force14] [--force14-always]
+    [--optfight=HEX] [--fight-off] [--mark=victim|checker]
+
+For the GLHL builds (2026-12-01, chaos's fight tool: the Fighting choice at $FFDF00, checkfight's clock test gone):
+--optfight=DF00 reads (and with --fight-off sets to 0 at Game Setup) that word instead of $FFF080; --force14-always
+keeps every fight rating 14 through stoppages too (ordinary fights after the whistle); --mark=victim|checker sets the
+one-fight-a-game bit ($FFF754 + idx / 8, bit idx & 7, idx = roster index + $20 for the visitors) of pad 1's target or of
+pad 1's skater at each stoppage, as if he had fought (no late fight may start)."""
 import json
 import sys
 from pathlib import Path
@@ -40,20 +47,33 @@ def s16(v):
     return v - 0x10000 if v & 0x8000 else v
 
 
+MARKS = 0xF754
+
+
 class Run:
-    def __init__(self, rom, seed, mode, lines, ends, force):
+    def __init__(self, rom, seed, mode, lines, ends, force, optfight=OPTFIGHT, fight_off=False, force_always=False,
+                 mark=None):
         self.e = e = Emu(rom)
         self.mode, self.ends, self.force = mode, ends, force
+        self.force_always, self.mark, self.optaddr = force_always, mark, optfight
         G.to_setup(e, Path(sys.argv[2]).parent)
         e.setw(OPTPEN, 2)
         e.setw(OPTLINE, 0 if lines else 1)
         e.setw(PERLEN, 0)
+        self.optfight_menu = e.w(optfight)
+        if fight_off:
+            e.setw(optfight, 0)
         assert G.into_play(e), "never reached play"
         self.teams = tuple(e.b(a) for a in G.TEAMS)     # an intermission highlight of another game has its own
         e.setl(SEEDA, (0x2545F491 * (seed + 1)) & 0xFFFFFFFF or 1)
         if mode in ("two", "both"):
             e.setw(CONT2, 1)
-        self.optfight = e.w(OPTFIGHT)
+        self.optfight = e.w(optfight)
+
+    def set_mark(self, k):
+        idx = self.e.b(self.rec(k) + 0x66) + (0x20 if self.e.b(self.rec(k) + 0x62) & 0x40 else 0)
+        a = MARKS + (idx >> 3)
+        self.e.setb(a, self.e.b(a) | (1 << (idx & 7)))
 
     # --- reading
     def rec(self, k):
@@ -160,9 +180,9 @@ class Run:
             f = self.f
             st = e.b(GMODE) & 1
             play = e.b(SCREEN) == 0 and tuple(e.b(a) for a in G.TEAMS) == self.teams
-            if self.force:
+            if self.force or self.force_always:
                 for k in range(12):
-                    e.setb(self.rec(k) + 0x74, 0 if st else 14)
+                    e.setb(self.rec(k) + 0x74, 14 if self.force_always or not st else 0)
             g = e.w(GSP)
             if play and g != gsp_seen:
                 periods.append(dict(f=f, period=g + 1, table_at_start=self.table(), clock=e.w(CLOCK), stopped=st))
@@ -177,6 +197,13 @@ class Run:
                 cur = dict(f=f, period=g + 1, clock=e.w(CLOCK), gmode=e.b(GMODE), ass=[[self.puck_ass(), 0]], hits=[], table=[],
                            fights=[], pens_before=len(self.pensum()), p1_hits=0)
                 self.pick_targets(cur)
+                if self.mark and cur.get("t1") is not None:
+                    k = self.find(cur["t1"]) if self.mark == "victim" else self.pad_rec(1)
+                    if k is not None:
+                        self.set_mark(k)
+                        cur["marked"] = self.key(k)
+                cur["marks"] = [e.b(MARKS + i) for i in range(8)]
+                cur["optfight"] = e.w(self.optaddr)
             if cur is not None:
                 k_now = f - cur["f"]
                 a = self.puck_ass()
@@ -250,16 +277,20 @@ class Run:
                 over = over + 1 if e.b(GMODE) & 0x40 and not play else 0
                 if (play and e.w(GSP) >= 3) or over > 40:   # overtime, or 40 s off the ice after the game's end
                     break
-        return dict(mode=self.mode, optfight=self.optfight, stops=stops, periods=periods, open=cur, frames=self.f,
-                    final_pens=self.pensum())
+        return dict(mode=self.mode, optfight=self.optfight, optfight_menu=self.optfight_menu, stops=stops,
+                    periods=periods, open=cur, frames=self.f, final_pens=self.pensum(),
+                    optfight_end=e.w(self.optaddr), marks_end=[e.b(MARKS + i) for i in range(8)])
 
 
 def main():
     rom, out, FR, seed, mode = sys.argv[1], Path(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4]), sys.argv[5]
     flags = set(sys.argv[6:])
+    opt = next((int(x.split("=", 1)[1], 16) for x in flags if x.startswith("--optfight=")), OPTFIGHT)
+    mark = next((x.split("=", 1)[1] for x in flags if x.startswith("--mark=")), None)
     lowload.gentle()
     out.parent.mkdir(parents=True, exist_ok=True)
-    r = Run(rom, seed, mode, "--lines" in flags, "--ends" in flags, "--force14" in flags)
+    r = Run(rom, seed, mode, "--lines" in flags, "--ends" in flags, "--force14" in flags, optfight=opt,
+            fight_off="--fight-off" in flags, force_always="--force14-always" in flags, mark=mark)
     res = r.go(FR)
     res.update(rom=Path(rom).name, seed=seed, flags=sorted(flags))
     out.write_text(json.dumps(res, indent=0))

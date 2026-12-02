@@ -11070,3 +11070,50 @@ on noinst; 579 stoppages on the first.
 - **RAM:** gen_ram_use_check (a whole computer game, the pause menu and replays): nothing written from $FFE000 to
   $FFF9A0 on glhl_fight_pair_box4 ($FFF9A1 is), or to $FFFEB6 on nhl94_box4, nhl94_round2_shootoutSc1 and
   nhl94_latefights (the computer makes no late checks, so the table stayed empty). $FFF064-$F07F is free on all four.
+
+### The GLHL's own fights with the four options, played (2026-12-01)
+
+The GLHL league ROM's fighting was made with chaos's fight tool (its Fighting choice at $FFDF00, checkfight's clock
+test at $200238 made two NOPs, so ordinary fights can start with the clock stopped; chkcnttab 10,15,20,20, fgtatttab
+8,6). NOSE4Web's builds on GLHL_4linesX_playoffs_1_1 (984A728C): glhl_tool_latefights 22534DDF (late checks start
+fights) and glhl_tool_all4 A6C31363 (fight momentum, one fight a game, late checks, no instigator penalties). Against
+the base, each differs only at the hook points listed ($13D0A, $FE40, $7866; on all4 also $77C0 / $77DB StartGame,
+$10C02 / $10C86 playeracc, $128DD the clock, $20025E, $20030C, $2004DE, $2007E4) and the new code at $1E29F0-$1E2C69
+(the base's empty $FF). The late code tests `tst.w $DF00.w` first, then retail's skips, the table at $FFF064; before
+starting a fight it calls the one-fight test when $20025E holds a `jsr` (all4: $1E2AA6, marks $FFF754 + idx / 8, bit
+idx & 7, idx = roster + $20 for the visitors; a marked player -> `.exit`).
+
+`gen_late_fight_check.py` with `--optfight=DF00` (`--fight-off`, `--force14-always`, `--mark=victim|checker` added),
+`gen_fight_momentum_check.py`, `gen_fight_once_check.py`, `gen_ram_use_check.py`, `gen_menu_compare.py --watch=DF00`.
+62 runs (most with 25-second periods for the period-end whistles; 14 whole games).
+- **The menu:** Game Setup's eight lines the same on the base and both builds; the Fighting line (line 7) two choices,
+  $FFDF00 1 -> 0 -> 1 as RIGHT is pressed, the same as the base. It starts On (1).
+- **Late checks (latefights):** 78 late fights in 12 games (8 short, 4 whole), 77 on the second landed late check of
+  a pair at count 1; the other was an ordinary fight in a stoppage (no pair). Both fighters in $1B96, both majors,
+  a winner in 69 of 78. Two checkers on one victim (8 stoppages) started nothing. Two-pad and goalie runs as on retail.
+  **Fighting Off** ($DF00 0 at Game Setup, the menu's Off value): no fight of any kind in 4 short and 2 whole games
+  (128 late hits), the word still 0 at every stoppage and at the end.
+- **Ordinary fights after the whistle (item 3):** with the game's own ratings, one ordinary fight with the clock stopped
+  in the 12 latefights games and none in the base's 2 short games. With every fight rating held at 14 through stoppages
+  (`--force14-always`): latefights pair runs 12 stopped-clock fights (4 from a pair, 8 ordinary rolls), idle runs 3;
+  the base 1 in 2 games. **Never two fights in one stoppage** (the puck's fight flag turns every later hit away:
+  about 500 such hits), every stoppage resumed (longest 6,248 frames: a fight made long by the forced ratings), the
+  table empty at every drop and cleared at period starts as on retail. One logging note: in that long fight one
+  fighter's fight bit stayed set about 2,000 frames after the other's, while he sat in the box (position $FF); play
+  went on normally.
+- **One fight a game with late fights (all4):** with the victim's mark set (as if he had fought) 17 late-check
+  matches were turned away by the test, with the checker's 16: no late fight in either (8 short games); unmarked, 15
+  late fights in 6 games, all from a pair at count 1. The match's count is cleared before the test, so the pair's next
+  hit starts counting again. Natural (gen_fight_once_check, 2 games, ratings 14): 46 fights, no player twice, the marks
+  cleared at the second game's first clock.
+- **Fight momentum (all4):** 46 knockouts in 2 games, the timer 90 to the winner's team every time; -1 a clock second
+  (763 drops, one in the same second and one skipped, as the drop lands a frame either side of the tick); kept through
+  the intermissions.
+- **No instigator penalties (all4):** none in 26 games (late fights 20, ordinary 43). On latefights late fights got one
+  17 times in 78 (22%), ordinary ones as before (14-20%).
+- **RAM:** the base in a whole computer game with the pause menu and replays: nothing written from $FFE000 to $FFF9A0
+  ($FFF064-$F07F and $FFF750-$F75B free); all4 writes only its own $F750 / $F753 / $F755-$F75A there; latefights
+  nothing (the computer makes no late checks).
+- **No plus-minus log on the GLHL:** its code refers to $FFDEF4 / $DEF6 nowhere (short or long); the only code on
+  $FFDF00 is chaos's fight code; in the base's game with goals nothing from $FFDEF0 to $FFDF0F changed, and the Off
+  games kept $DF00 at 0 through every goal.
