@@ -7,6 +7,9 @@ so a puck moving right crossed far wide and the goalie made no save).
   games ROM OUT.jsonl FIRST LAST     whole computer games between the ROM's first two teams (LA at Montreal; snes_timing_check.start's settings, line changes Off,
         no pad on either team), a line a game: every shot (sf2shot turning on) followed until it is stopped, with the puck, the crossing the goalie was given,
         his place and his save move; the game's own shots and goals
+        (since 2026-12-03 also the shooter `by`, his wind-up `wind` in frames, `one` a one-timer, every skater's place `pl`, skaters a side; a game's power plays,
+        penalty shots, frames with a goalie pulled / more skaters)
+  gap OUT.jsonl ...    two ROMs' scoring split: shots by distance, side, type, rebounds, speeds, the goalie's place; power plays, penalty shots, pulled goalies
   report OUT.jsonl ...       per ROM: save moves on shots that reached the goalie, by the way the puck moved; save percentage, goals a game (+- by resampling games)"""
 import json
 import random
@@ -18,6 +21,7 @@ sys.path[:0] = [str(Path(__file__).resolve().parents[2] / "tools"), str(Path(__f
 XPOS, YPOS, PUCKZ, PUCKVX, PUCKVY, PUCKVZ = 0x0D55, 0x0DB7, 0x0DF9, 0x0EDF, 0x0EFF, 0x0E01
 PUCK, PUCKC, TEMP1, CROSS, SPA, POSITION, SFLAGS, SF2SHOT = 0x1C, 0x0AD9, 0x1003, 0x0D17, 0x11A3, 0x0F43, 0x15D8, 0x1000
 PFGOAL = 0x14C3
+SHOOTER, ONETIMER, PENSHOT = 0x0D29, 0x1E89, 0x163A
 SIDE = 136
 SAVES = {0xE1E2, 0xE214, 0xE246, 0xE278, 0xE2AA, 0xE2FC}       # filled from tools/systems/snes.SAVE_MOVES
 
@@ -126,6 +130,8 @@ def games(rom, out, first, last):
     goal, shot = (lambda: [w(0x178E), w(0x1790)]), (lambda: [sum(w(C.SHOTS_P + 4 * q + 2 * t) for q in range(4)) for t in (0, 1)])
     f = still = over = 0
     shots, cur, prev, live, person = [], None, w(SFLAGS) & SF2SHOT, 0, 0
+    wind, SHOOT = [0] * 12, {int(x, 16) for x in snes.ACTIONS['shoot']}      # frames each skater has been in a shooting animation
+    pulled, more, pshot = [0, 0], [0, 0], 0                    # running frames: a team without a goalie, with more skaters on the ice, a penalty shot
     last_goal, last_shot = goal(), shot()
     while f < 70000 and over < 120:
         e.run(1)
@@ -133,13 +139,23 @@ def games(rom, out, first, last):
         run, per, clock = w(C.CLOCKSTOP) == 0, w(C.GSP), w(C.CLOCK)
         live += run
         person += run and any(w(0x1283 + 2 * k) & 8 for k in range(12))
+        if run:
+            pos = [w(POSITION + 2 * k) for k in range(12)]
+            sk = [sum(1 <= p <= 5 for p in pos[6 * t:6 * t + 6]) for t in (0, 1)]
+            ps = w(PENSHOT) != 0
+            pshot += ps
+            for t in (0, 1):
+                pulled[t] += not ps and 0 not in pos[6 * t:6 * t + 6]
+                more[t] += not ps and 0 in pos[:6] and 0 in pos[6:] and sk[t] > sk[1 - t]
+        wind = [n + 1 if L.spa(w(SPA + 2 * k)) in SHOOT else 0 for k, n in enumerate(wind)]
         on = w(SFLAGS) & SF2SHOT
         if on and (not prev) and run:
             if cur:
                 shots.append(cur)
             end = 0 if s16(w(PUCKVY)) > 0 else 1
             g = next((k for k in range(12) if w(POSITION + 2 * k) == 0 and (w(PFGOAL + 2 * k) != 0) == (end == 1)), None)      # the goalie at that end
-            cur = dict(f=f, team=0 if g is None or g >= 6 else 1, end=end, per=per, clock=clock, goalie=g, g0=goal(), s0=shot(), rows=[], on=1)
+            cur = dict(f=f, team=0 if g is None or g >= 6 else 1, end=end, per=per, clock=clock, goalie=g, g0=goal(), s0=shot(), rows=[], on=1,
+                       by=w(SHOOTER) // 2, wind=wind[w(SHOOTER) // 2] if w(SHOOTER) < 24 else None, one=w(ONETIMER), ps=int(ps), sk=sk, pl=[[pos[k], s16(w(XPOS + 2 * k)), s16(w(YPOS + 2 * k)), L.spa(w(SPA + 2 * k))] for k in range(12)])
         if cur:
             g, end = cur["goalie"], cur["end"]
             spa = L.spa(w(SPA + 2 * g)) if g is not None else 0
@@ -162,7 +178,9 @@ def games(rom, out, first, last):
             still = 0
     if cur:
         shots.append(cur)
-    row = dict(rom=Path(rom).name, seed=first, frames=f, live=live, person=person, end=[w(C.GSP), w(C.CLOCK)], goals=goal(), shots=shot(), list=shots)
+    row = dict(rom=Path(rom).name, seed=first, frames=f, live=live, person=person, end=[w(C.GSP), w(C.CLOCK)], goals=goal(), shots=shot(), pulled=pulled, more=more, pshot=pshot,
+               **{k: [w(snes.STAT_ADDRESSES[k]), w(snes.STAT_ADDRESSES[k] + 2)] for k in ("ppGoals", "ppTries", "shGoals", "psTried", "psGoals", "penalties", "breakTried", "breakGoals", "oneTimerTried", "oneTimerGoals")},
+               list=shots)
     with open(out, "a") as fh:
         fh.write(json.dumps(row) + "\n")
     print({k: v for k, v in row.items() if k != "list"}, "shots followed", len(shots), flush=True)
@@ -225,6 +243,88 @@ def report(files):
         print("  goals by game", [sum(g["goals"]) for g in gs], "shots", [sum(g["shots"]) for g in gs])
 
 
+def shot_row(s):
+    """One followed shot that counted or went in, by the game's speed words (4096 = a unit a frame on every build: travel over a few frames misleads, the
+    retail game moves the puck every second frame, the SA-1 builds every frame): distance out and off to the side, speed two frames after the release and as it met the goalie or the line, his place
+    against the puck's line there."""
+    air, ext = flight(s)
+    if s["goalie"] is None or not (s["counted"] or s["goal"]) or len(air) < 2:
+        return None
+    sg = 1 if s["end"] == 0 else -1
+    P = [(r[0], sg * r[1]) for r in air]
+    def speed(k):
+        return (air[k][3] ** 2 + air[k][4] ** 2) ** 0.5
+    n = len(P)
+    last = next((k for k in range(n) if P[k][1] >= 262), n - 1)
+    r, gx, gy = air[0], air[last][9], sg * air[last][10]
+    dy = P[last][1] - P[0][1]
+    at = P[0][0] + (P[last][0] - P[0][0]) * (gy - P[0][1]) / dy if dy > 4 else None          # the puck's x level with the goalie
+    sh = s.get("by")
+    kind = None
+    if sh is not None and sh < 12:
+        w = s["pl"][sh][3]
+        kind = "one-timer" if w in (0xEF6E, 0xF020) else ("slapshot" if s["wind"] >= 48 else "wrist shot") if w in (0xED4A, 0xEE5C) else "other"
+    return dict(goal=s["goal"], counted=s["counted"], out=264 - P[0][1], side=abs(P[0][0]), v0=speed(min(n - 1, 2)), v1=speed(last), frames=last, gout=264 - sg * r[10], gx=abs(r[9]),
+                off=None if at is None else abs(at - gx), before=bool(r[12]), move=bool(next((q[12] for q in ext if q[12]), None)), high=max(q[2] for q in air[:last + 1]), kind=kind, f=s["f"], team=s["team"],
+                ps=s.get("ps"), sk=s.get("sk"))
+
+
+def gap(files):
+    """The scoring of two ROMs (the first file's ROM is the base) split into shots and what became of them."""
+    import numpy as np
+    by = defaultdict(dict)
+    for p in files:
+        for line in open(p):
+            g = json.loads(line)
+            g["m"] = [x for x in map(shot_row, g["list"]) if x]
+            t = {}
+            for x in g["m"]:                                              # a rebound: within 72 frames (1.2 s real) of the same team's last shot that counted
+                x["rebound"], t[x["team"]] = x["f"] - t.get(x["team"], -999) <= 72, x["f"]
+            g["list"] = None
+            by[g["rom"]][g["seed"]] = g
+    rng = np.random.default_rng(1)
+    rows = []
+    def line(label, f, fmt="{:.2f}"):
+        v = []
+        for G in by.values():
+            G = list(G.values())
+            a = f(G)
+            b = [f([G[i] for i in rng.integers(0, len(G), len(G))]) for _ in range(300)]
+            b = [x for x in b if x is not None]
+            v.append((a, float(np.std(b)) if b else 0) if a is not None else None)
+        t = "".join(f"{(fmt.format(x[0]) + ' +-' + fmt.format(x[1])) if x else '-':>18}" for x in v)
+        d = f"{(v[1][0] - v[0][0]) / max(1e-9, (v[0][1] ** 2 + v[1][1] ** 2) ** 0.5):8.1f}" if len(v) > 1 and v[0] and v[1] else ""
+        print(f"{label:46}{t}{d}")
+    print(f"{'':46}" + "".join(f"{r[:16]:>18}" for r in by) + "   d / se")
+    print(f"{'games':46}" + "".join(f"{len(G):>18}" for G in by.values()))
+    a_game = lambda k: (lambda G: sum(sum(g[k]) for g in G) / len(G))
+    line("goals a game", a_game("goals")); line("shots on goal a game", a_game("shots"), "{:.1f}")
+    line("goals per shot on goal, %", lambda G: 100 * sum(sum(g["goals"]) for g in G) / sum(sum(g["shots"]) for g in G), "{:.1f}")
+    line("goals from a followed shot, a game", lambda G: sum(x["goal"] for g in G for x in g["m"]) / len(G))
+    line("live frames a game", lambda G: sum(g["live"] for g in G) / len(G), "{:.0f}")
+    def share(label, c):
+        pick = lambda G: [x for g in G for x in g["m"] if c(x)]
+        line(label + ": shots a game", lambda G: len(pick(G)) / len(G), "{:.1f}")
+        line(label + ": went in, %", lambda G: 100 * sum(x["goal"] for x in pick(G)) / len(pick(G)) if pick(G) else None, "{:.1f}")
+    mean = lambda k, c=lambda x: True: (lambda G: (lambda v: sum(v) / len(v) if v else None)([x[k] for g in G for x in g["m"] if x[k] is not None and c(x)]))
+    for a, b in ((-20, 40), (40, 80), (80, 120), (120, 180), (180, 600)):
+        share(f"{a}-{b} out" if a > 0 else "under 40 out", lambda x: a <= x["out"] < b)
+    share("30 or less to the side", lambda x: x["side"] <= 30); share("more than 30 to the side", lambda x: x["side"] > 30)
+    share("rebound", lambda x: x["rebound"]); share("goalie already in a save move", lambda x: x["before"])
+    for k, lab in (("out", "distance out"), ("side", "to the side"), ("v0", "speed at release"), ("v1", "speed on arrival"), ("frames", "frames in the air"), ("gout", "goalie out from his line at release"),
+                   ("gx", "goalie off the middle at release"), ("off", "goalie off the puck's line as it arrives"), ("high", "puck's highest")):
+        line("mean " + lab, mean(k), "{:.0f}" if k in ("v0", "v1") else "{:.1f}")
+    line("made a save move, %", lambda G: 100 * mean("move", lambda x: not x["before"])(G), "{:.0f}")
+    if all(any(x["kind"] for g in G.values() for x in g["m"]) for G in by.values()):
+        for k in ("wrist shot", "slapshot", "one-timer", "other"):
+            share(k, lambda x: x["kind"] == k)
+        for k in ("ppTries", "ppGoals", "shGoals", "penalties", "psTried", "psGoals", "breakTried", "breakGoals", "oneTimerTried", "oneTimerGoals"):
+            sub = lambda G, k=k: (lambda H: sum(sum(g[k]) for g in H) / len(H) if H else None)([g for g in G if k in g])
+            line(k + " a game", sub)
+        line("frames a goalie was pulled, a game", lambda G: (lambda H: sum(sum(g["pulled"]) for g in H) / len(H) if H else None)([g for g in G if "pulled" in g]), "{:.0f}")
+        line("frames with more skaters, a game", lambda G: (lambda H: sum(sum(g["more"]) for g in H) / len(H) if H else None)([g for g in G if "more" in g]), "{:.0f}")
+
+
 if __name__ == "__main__":
     mode = sys.argv[1]
     if mode == "cross":
@@ -233,5 +333,7 @@ if __name__ == "__main__":
         cross_report(sys.argv[2])
     elif mode == "games":
         games(sys.argv[2], Path(sys.argv[3]), int(sys.argv[4]), int(sys.argv[5]))
+    elif mode == "gap":
+        gap(sys.argv[2:])
     else:
         report(sys.argv[2:])
