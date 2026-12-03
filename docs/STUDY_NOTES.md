@@ -11463,3 +11463,6 @@ The SA-1's Mul16U leaves the low word of the product in A; pucknorm adds puckx t
   team-game, at most 0.55). Steals, checks, penalties, energy and animation timings don't rest on it.
 - In the xG since 2026-12-03 (the user's yes): the 13 recorded SA-1 games 65.1 -> 67.9 xG for 70 goals, a team's game by at most 0.55. The 48 people's SNES games: 292 goals, 291.8 xG; the takeover factors the games now
   give: 0.89 +- 0.05 under 70 units (in use 0.89), 0.54 +- 0.11 at 70-100 (in use 0.43): no refit.
+- The newer World Cup ROM (2E8759F1) with the goalie fix and the fight pairing times at 2:00 (06593A04), three computer games each, fights forced, the loser always hurt: before, the pair's majors didn't offset
+  (`$0078` on both, each side a man short: 5 on 5 counting goalies, 4 with another penalty); after, all 6 fights coincidental (`$4078`), both sides full but for other penalties. Hurt players out for the game once
+  their time was up, none back on the ice (line changes on, 2 more games).
