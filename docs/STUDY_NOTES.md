@@ -11425,7 +11425,9 @@ same ratings. Minutes and seconds are real here. Six games of 24,000 frames a RO
   (-0.14 and +0.16 a minute, each +- about 0.13); over the earlier games half odds was nearer.
 - **Pad 1 is on the Home team after START through Player Select** (the star under Montreal; $cont1team = 1): with nobody pressing anything, a person's idle skater is on the ice and carries the puck much of
   the time. `idle-pad` leaves it so: retail 31.9 +- 1.9 rolls and 2.79 +- 0.21 steals a minute (15 games, 1.25-3.85 a game), twice the computer-only game's. McMarkis's script
-  (tools/reloctest/game.txt) presses the same buttons, replayed here with that result, and its retail figures were 31 rolls and 2.33 steals (1.65-3.60 a game): very likely the same thing, not confirmed in Mesen. A
+  (tools/reloctest/game.txt) presses the same buttons, replayed here with that result, and its retail figures were 31 rolls and 2.33 steals (1.65-3.60 a game): very likely the same thing, not confirmed in Mesen. The
+  same 15 games on the SA-1 builds, steals / rolls a minute: unfixed 3.40 +- 0.28 / 40.6, half odds 2.53 +- 0.16 / 57.1 (drawn 29.2), 1.5 times the range 3.00 +- 0.18 / 52.9: about double on every
+  build, the order unchanged. A
   computer-against-computer test must take the pad off (snes_60fps_cvc.computer_only) or move it to the middle.
 - **Penalty shots on his source** (`snes_ps_fixes_test.py`, 60 trials a case): a puck held in place until the whistle: 57 of 60 retaken before, none of 60
   after; the net knocked off: 7 of 27 retaken before, none of 27 after. Play went on every time.
