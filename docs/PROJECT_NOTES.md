@@ -1102,3 +1102,11 @@ gives the helper the same `Emulator` reads as RetroArch. Read only. Not yet part
 
 It throws a body check within about 30 units of a man and hardly pokes; presses C 90 ms (real) after every one-timer pass, winds slapshots up 315 ms every time,
 never uses A, won 12 of 14 draws, and after a goal against checks an opponent about four times before the faceoff.
+
+## A SNES shot counted before it leaves the stick (2026-12-03)
+
+On a point-blank shot the SNES game can raise the shots-on-goal count one or two samples before the puck's carrier changes. `find_shots` found no shot released yet and made a deflection, which the game's count went to; the wrist shot
+a sample later stayed as a second, uncounted attempt. `leaving` now gives the count to a shot released within 60 ms (real) while the shooter still had the puck. Over the library (97 games re-converted) three SNES games changed, one shot
+each (2026-10-20_2138_CGY-TOR, 2026-10-25_2153_NYI-TOR, 2026-11-28_2215_RUS-FIN).
+
+Known: `check_matches.py` finds one faceoff given to the other team in each of 2026-11-30_2052_CZE-FIN and 2026-12-01_1921_CAN-FIN, before and after this change; not looked into.

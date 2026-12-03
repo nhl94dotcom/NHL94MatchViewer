@@ -343,6 +343,13 @@ def find_shots(m, goals=None):
                 return None
         return best
 
+    def leaving(team, g, idx):
+        # The shot whose puck is still on the shooter's stick as the game counts it: on the SNES a point-blank shot can be
+        # counted a frame or two before the carrier changes (2026-12-03, two games: each had been listed as a deflection
+        # the game counted and a wrist shot it didn't, one shot twice).
+        return next((sh for sh in shots if sh['team'] == team and sh['result'] == 'miss' and 0 < t[sh['f']] - t[g] <= 60 and sh['f'] > g
+                     and idx in (None, sh['idx']) and all(own[q] == sh['k'] for q in range(g, sh['f']))), None)
+
     def add(sh):
         shots.append(sh); shots.sort(key=lambda d: d['f'])
         return sh
@@ -447,10 +454,10 @@ def find_shots(m, goals=None):
             idx = shooter_at(team, g)
         window = 4000 if result == 'goal' else 3500
         if idx is not None:
-            sh = latest(team, g, window, True, idx) or scorer_touch(team, g, idx) or origin(team, g, idx)
+            sh = leaving(team, g, idx) or latest(team, g, window, True, idx) or scorer_touch(team, g, idx) or origin(team, g, idx)
         else:
-            sh = latest(team, g, window, True) or origin(team, g)
-        sh['result'], sh['counted'], sh['resolved'] = result, g not in uncounted, g
+            sh = leaving(team, g, idx) or latest(team, g, window, True) or origin(team, g)
+        sh['result'], sh['counted'], sh['resolved'] = result, g not in uncounted, max(g, sh['f'])
     for p in posts:
         for team in (0, 1):
             sh = latest(team, min(N - 1, p + 3), 2000, False)  # point-blank: the post can register a sample before the release

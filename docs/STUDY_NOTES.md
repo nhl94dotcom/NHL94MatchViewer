@@ -11504,3 +11504,22 @@ the time, a pulled goalie, a line change) and followed every game second.
 - **B2A71969 (NHL '95, 2:00 fights, option off):** 7 fights, both fighters $4000 and no strength lost, five pairs of ordinary minors 4 on 4; three in the box still miscounts as in the original.
 - Setting up: on the Genesis fighting ratings at 14 with Checking at 127 end nearly every fight with no loser; `states ... hurt` wears one fighter down ($44) and takes the injury roll's branch out of a scratch copy; the states are
   played on the untouched ROM. A whistle written into the penalty buffer behind a delayed penalty hangs the retail game too: three runs left out.
+
+## The SA-1 scoring gap: 100 computer games on each ROM (2026-12-03, NOSE4Web)
+
+`snes_goalie_cross_check.py games` / `gap`: LA at Montreal, line changes off, seeds 1-100 on the retail SNES ROM (42212A77) and the SA-1 ROM with both fixes (76EEB3A9). The first 30 games had suggested the gap; games 31-100 test it.
+
+| | Retail | 76EEB3A9 |
+|---|---|---|
+| Goals a game, games 1-30 | 3.53 +- 0.32 | 2.67 +- 0.27 |
+| Goals a game, games 31-100 | 3.01 +- 0.19 | 3.03 +- 0.19 |
+| Goals a game, all 100 | 3.17 +- 0.16 | 2.92 +- 0.15 |
+| Shots on goal a game / that score, all 100 | 36.4 / 8.7% | 37.0 / 7.9% |
+| Wrist shots / one-timers that score, games 31-100 | 4.2% / 15.4% | 3.7% / 15.3% |
+| Puck's speed word two frames after the release, all 100 | 16,513 +- 97 | 15,991 +- 85 |
+| Breakaways tried a game, games 31-100 | 2.69 +- 0.20 | 3.99 +- 0.21 |
+| Penalties / power plays a game, games 31-100 | 2.74 / 2.49 | 3.71 / 3.21 |
+
+- The goals gap is not there in the new games; over all 100 it is 0.25 +- 0.22. The wide and long shots that stood out in the first 30 shrank to within chance.
+- Still apart: breakaways tried (4.4 standard errors), puck speed at the release (4.0, but none in games 1-30), penalties (3.0). About 45 rows were compared. Causes not looked for in the code.
+- Speed from the puck's travel over a few frames misleads: the retail game moves it every second frame, the SA-1 builds every frame. Use the speed words.
