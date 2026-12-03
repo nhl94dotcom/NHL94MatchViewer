@@ -11394,6 +11394,11 @@ same ratings. Minutes and seconds are real here. Six games of 24,000 frames a RO
   matches: LA at Montreal, real ratings, line changes on (24 games) and off (10-11): retail 1.35 +- 0.09 a minute, 1.5 times the range 1.64 +- 0.10, half the odds (version 3)
   1.28 +- 0.09. Even ratings, 23 games: retail 1.28 +- 0.11, McMarkis 1.85 +- 0.13, version 4 1.84 +- 0.13, unfixed 2.06 +- 0.14. McMarkis's own
   measure (Mesen) had retail 2.33, half 1.42, 1.5 times 2.32, and 31 rolls a minute on retail, twice ours; why isn't known.
+- **Version 5** (nhl94snes_SA1_timing5 14BC4F73, WorldCup96_update_timing5 F9144DF0: version 3's half-odds steal routine byte for byte, version 4's
+  carried puck; only the steal hook differs from version 4). LA at Montreal, real ratings, the fixes laid on the original-teams build, 60-61 games a ROM
+  (50 line changes on, 10-11 off): retail 1.41 +- 0.07 a minute (301 minutes, 425 steals), version 5 1.37 +- 0.07 (276, 377), version 3 1.32 +- 0.07
+  (268, 354). These include the games above. The first 28 games of version 5 alone gave 1.50 +- 0.11: a steal rate needs about 60 games.
+  The World Cup build wasn't played.
 - **Penalty shots on his source** (`snes_ps_fixes_test.py`, 60 trials a case): a puck held in place until the whistle: 57 of 60 retaken before, none of 60
   after; the net knocked off: 7 of 27 retaken before, none of 27 after. Play went on every time.
 - **Puck friction on his source:** 8 keeps 0.784 a second, his unchanged 0.885, 10 0.941. Passes reaching a teammate (+- 3): 58 / 58 / 60%
