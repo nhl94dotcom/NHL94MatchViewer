@@ -11466,3 +11466,17 @@ The SA-1's Mul16U leaves the low word of the product in A; pucknorm adds puckx t
 - The newer World Cup ROM (2E8759F1) with the goalie fix and the fight pairing times at 2:00 (06593A04), three computer games each, fights forced, the loser always hurt: before, the pair's majors didn't offset
   (`$0078` on both, each side a man short: 5 on 5 counting goalies, 4 with another penalty); after, all 6 fights coincidental (`$4078`), both sides full but for other penalties. Hurt players out for the game once
   their time was up, none back on the ice (line changes on, 2 more games).
+
+## SNES fights that offset at any length, and Fights 4 on 4 (2026-12-03, NOSE4Web; 4 on 4 unfinished)
+
+`fights_4on4_check.py` (both systems and NHL '95): real fights in computer games kept as save states, each played on through cases (times in full, goals, two more minors, a period end, overtime, whistles at the end of
+the time, a pulled goalie, a line change) and followed every game second.
+- **Offsetting fights, matched by the penalty ($2A / $2C) instead of the time alone** (World Cup 288C55A9, 1 MB 1E8542BC, fights 2:00): 24 fights, 288 runs: both fighters $4000 every time, no strength lost; hurt players $FFFC
+  to the end (142 of 144 runs, 2 ended on an overtime goal); two with an instigator (World Cup) and eight with a player already in the box right. Two ordinary minors at one whistle, one a team: 4 on 4 in 8 of 8 (the older
+  06593A04: 5 on 5, 4 of 4). From the code: the other team's side is still found by the time alone, so a full 2:00 minor can be paired instead of the fighter (same strength).
+- **Three in the box, the original's `updatepentime`** (same code on the Genesis): only the second serving player is looked at, so when the second in the list ends before the first, a skater comes out though two still serve;
+  seen twice (times cut by the test), once going on to a count of 7 until the next whistle. With minors alone it hardly comes up; a 5:00 fighter that counts, ahead of two minors, gets there by himself.
+- **Fights 4 on 4, the first builds (24 fights, stopped at NOSE4Web's word: new builds coming):** every fight opened right: 5 / 5, with an instigator 4 / 5 (6 fights), with a player already in the box 4 / 5 (2). The box list has the
+  fighter ahead of the instigator. The cases after the restart weren't played.
+- From the Genesis code (that build): a hurt fighter ($1000 in his word) now counts against his team but is still skipped by PenGoalStuff ($12874) and GetLowestPen ($12A42, $12A68): the power play clock and the goal's release
+  leave him out. Not played.
