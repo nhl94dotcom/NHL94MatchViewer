@@ -11433,3 +11433,30 @@ same ratings. Minutes and seconds are real here. Six games of 24,000 frames a RO
   after; the net knocked off: 7 of 27 retaken before, none of 27 after. Play went on every time.
 - **Puck friction on his source:** 8 keeps 0.784 a second, his unchanged 0.885, 10 0.941. Passes reaching a teammate (+- 3): 58 / 58 / 60%
   (retail 65%, the unfixed timing not measured; version 4 56%, version 3 58%).
+
+## Hold A to change lines and keep the puck (2026-12-03, NOSE4Web, Genesis)
+
+`gen_hold_a_check.py`: the same moments on the original and on the option (`$B788-$B7FB`, the A hold count in doinput_ispc), pads 1-4 (3 and 4 through 4-Way Play), and the GLHL build with it.
+- A tap (14 frames or fewer) dumps on the same frame as the original. At 15 frames the box opens; the original dumps as well, the option doesn't. The count waits while the carrier is locked in an animation.
+- Box open: he skates; a pick with A / B / C, a pick with A kept held, a later new hold: no dump, the box opens again only on a new press. The other skaters change within about 150-450 frames, the carrier only
+  after he gives up the puck.
+- The puck lost, a whistle, a goal or a period's end with the box open: nothing left on afterwards, the box and the dump work again. A goalie with the puck: tap dumps, hold opens the box.
+- Line changes Off and Auto: dumps at 15 as before. Real penalty shots: the original dumps and opens the box, the option only dumps.
+- A pressed before the puck arrives: the original dumps on the release, or (held 12-15 frames after) opens the box and dumps at once; the option does nothing until a new press. In 38 people's games A was down at 8 of
+  6,259 pickups, and one of them ended in a dump.
+
+## SNES fights on a multitap: a fighter keeps his pad (2026-12-03, NOSE4Web, McMarkis's 6bad7565)
+
+`snes_fight_pads_check.py` (a multitap in port 2 of the Snes9x core: device $101; the game sees it, $1A0C bit 0): four fights from computer games, people's pads laid on 2 frames before each.
+- Before: pads 1 and 2 took pad 3's and pad 4's fighters (or pad 1 took pad 2's on the same team) in every fight, the old pad still naming him but its buttons doing nothing.
+- Fixed: the fighter keeps pad 3 / 4 / 2 to the end, high and low punches and the grab answer only that pad. A fighter nobody has goes to his team's first pad as before. Play goes on, every pad with its own skater.
+- A fighter can lose his pad just before the fight in the ordinary way (a mate gains the puck and the pad moves to the mate): he then counts as nobody's and goes to the first pad.
+
+## The SA-1 builds' computer goalie and pucks moving right (2026-12-03, NOSE4Web, McMarkis; games unfinished)
+
+The SA-1's Mul16U leaves the low word of the product in A; pucknorm adds puckx to A, so a puck moving right is put at the boards (136) and the goalie makes no save move. `snes_goalie_cross_check.py`:
+- 480 pucks on each ROM: unfixed, 119-120 of 120 moving right at each end come out at the boards; moving left right. NOSE4Web's fix, McMarkis's fix and the World Cup build with the fix: within 5 units of retail both ways.
+- Computer games so far (retail 11, the others about 6 each of 30 planned): a save move on shots moving right 96% retail, 0% unfixed, 94-95% fixed; moving left 91-95% on all. Goals a game too few to say.
+- Earlier results that rest on this goalie: the one-timers of 2026-11-28 (right-moving 5.81% retail, 3.98% SA-1; left 5.63 / 5.04%), so "the SA-1 game is harder to score on" comes largely from the fault; the
+  SA-1 xG calibration (right-moving: model 360, with the fault 379, real 390 goals; left unchanged); the 60 fps comparison's goals and saves of 2026-11-08; the xG of recorded SA-1 games (mostly 0.0-0.3 a
+  team-game, at most 0.55). Steals, checks, penalties, energy and animation timings don't rest on it.
