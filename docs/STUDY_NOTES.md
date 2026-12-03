@@ -11442,8 +11442,9 @@ same ratings. Minutes and seconds are real here. Six games of 24,000 frames a RO
   after he gives up the puck.
 - The puck lost, a whistle, a goal or a period's end with the box open: nothing left on afterwards, the box and the dump work again. A goalie with the puck: tap dumps, hold opens the box.
 - Line changes Off and Auto: dumps at 15 as before. Real penalty shots: the original dumps and opens the box, the option only dumps.
-- A pressed before the puck arrives: the original dumps on the release, or (held 12-15 frames after) opens the box and dumps at once; the option does nothing until a new press. In 38 people's games A was down at 8 of
-  6,259 pickups, and one of them ended in a dump.
+- A held from before the pickup: in the original nothing happens while the pickup animation lasts (14-30 frames here; let go by then, no dump); still held after it, the puck is dumped at once (and the box opens, line
+  changes On). With the option nothing happens until a new press, line changes On or Off. Two real pickups and eight with the puck placed on him. In 38 people's games A was down at 8 of 6,259 pickups, and
+  one of them ended in a dump.
 
 ## SNES fights on a multitap: a fighter keeps his pad (2026-12-03, NOSE4Web, McMarkis's 6bad7565)
 
