@@ -144,7 +144,7 @@ class Game:
         px, py = self.sw(XPOS + 2 * k) + rnd.randint(-30, 30), self.sw(YPOS + 2 * k) + up * 60
         self.setw(PUCKC, 0xFFFF)
         vy = -up * 0x40
-        for f in range(200):
+        for f in range(320):                               # 120 frames on retail, 240 on builds with the 60 fps timing fixes
             if f == 3 and self.w(PSPUCKBACK) >= 2:         # counting: the other sign is "forward" here
                 vy = -vy
             self.setw(XPOS + 2 * PUCK, px & 0xFFFF)

@@ -1084,3 +1084,18 @@ gives the helper the same `Emulator` reads as RetroArch. Read only. Not yet part
 - Not tried yet: a game between two people, SNES in Firefox, a browser game from the opening faceoff in Firefox.
 - A site's own bot plays as controller 2, so its games look like people's. The name is only on the page, not in the game: such games need
   marking by hand (planned: a button on the games list, kept with `tools/bot_games.py`'s).
+
+### Happy Jay, a site's own Genesis bot (2026-12-02)
+
+`analysis/bot_quirks.py MATCH.js` (a controller's hands and triggers; `--people FOLDER` the range over people's sides). One game, most of it recorded; people: 76 sides.
+
+| | Happy Jay | People, median (least-most) |
+|---|---|---|
+| Presses a faceoff; the last one's spread (real) | 1; 7 ms | 16 (7-22); 51 ms (31-131) |
+| Possession changes: a new direction within 50 ms (real) | 77% | 18% (9-35) |
+| Steering straight at the puck while chasing | 60% | 24% (16-36) |
+| Their puck in his end: he has the goalie | 34% | 6% (1-21) |
+| C held (real) | 16 ms | 106 ms (61-285) |
+
+It throws a body check within about 30 units of a man and hardly pokes; presses C 90 ms (real) after every one-timer pass, winds slapshots up 315 ms every time,
+never uses A, won 12 of 14 draws, and after a goal against checks an opponent about four times before the faceoff.

@@ -11369,3 +11369,32 @@ copy), `gen_card_rows_check.py`. SNES: `snes_other_scores_check.py` (no hooks: T
   checks given (in the bodychecks build +$102 given, +$11C taken).
 - Caveat: a saved state leaves out save memory, so a state loaded in a fresh emulator and Player Cards opened stops with ADDRESS ERROR, with
   the original card code too.
+
+## The 60 fps timing fixes, version 4, and McMarkis's own (2026-12-02, NOSE4Web)
+
+`analysis/scoring_map/snes_timing_check.py` (computer games, every frame; steals counted exactly by a counter around puckstick's roll in a scratch copy).
+Builds: nhl94snes_SA1_timing4 D9DF0AE7, WorldCup96_update_timing4 4137EB22; McMarkis's new source (NHL94SNES-SA1 main d766e19d) EC8ABAAB, with the
+penalty shot fixes 8EA18490, puck friction 8 / 10 509C1169 / 6C0FD4AC. His build has 32 current teams, so most games were played with every skater given the
+same ratings. Minutes and seconds are real here. Six games of 24,000 frames a ROM (steals: more, below).
+
+| | Retail | SA-1 unfixed | McMarkis | NOSE4Web 4 | World Cup 4 |
+|---|---|---|---|---|---|
+| Pass / one-timer (frames) | 34 / 25 | 32 / 23 | 35 / 25 | 35 / 25 | 35 / 25 |
+| Fall / stumble / upended / sweep check | 137 / 42 / 153 / 21 | 134 / 38 / 148 / 20 | 139 / 43 / 155 / 23 | 139 / 43 / 155 / 23 | 139 / 43 / 155 / 21 |
+| Faceoff swing | 22 | 22 | 22 | 22 | 22 |
+| Loose puck, speed kept a second | 0.878 | 0.786 | 0.885 | 0.886 | 0.886 |
+| Check starts a minute (+- 0.8) | 15.0 | 14.9 | 12.9 | 15.8 | 15.7 |
+| Carried puck from its carrier (median) | 15.8 | 15.5 | 15.2 | 15.3 | 15.3 |
+| Energy a second on the ice | -14.1 | -20.8 | -12.4 | -13.7 | (drain off) |
+| Still-puck whistle (frames) / pad goalie's stop (frames, units) | see version 1 / 6, 5 | 122 / 3, 2 | 241 / 5, 3 | 242 / 6, 5 | |
+
+- **The carried puck** settles where retail's does: by sprite picture, the mean offset from retail within 0.4 both ways round (mirrored or not), the largest for one
+  picture 2.3. With the picture still it goes back and forth by 2 units or more in 0.2% of frames (retail 12%: its steps are 2 frames).
+- **Steals stay above retail at 1.5 times the range.** Rolls come twice as often on the SA-1 (31-33 a minute, retail 15-17), so about half the odds
+  matches: LA at Montreal, real ratings, line changes on (24 games) and off (10-11): retail 1.35 +- 0.09 a minute, 1.5 times the range 1.64 +- 0.10, half the odds (version 3)
+  1.28 +- 0.09. Even ratings, 23 games: retail 1.28 +- 0.11, McMarkis 1.85 +- 0.13, version 4 1.84 +- 0.13, unfixed 2.06 +- 0.14. McMarkis's own
+  measure (Mesen) had retail 2.33, half 1.42, 1.5 times 2.32, and 31 rolls a minute on retail, twice ours; why isn't known.
+- **Penalty shots on his source** (`snes_ps_fixes_test.py`, 60 trials a case): a puck held in place until the whistle: 57 of 60 retaken before, none of 60
+  after; the net knocked off: 7 of 27 retaken before, none of 27 after. Play went on every time.
+- **Puck friction on his source:** 8 keeps 0.784 a second, his unchanged 0.885, 10 0.941. Passes reaching a teammate (+- 3): 58 / 58 / 60%
+  (retail 65%, the unfixed timing not measured; version 4 56%, version 3 58%).
