@@ -987,6 +987,9 @@ docs/EXTENDING.md). Before this the helper saw them running and never a game (20
   the model plays out a frame at a time (`xg_snes.play_out` step 1; every timer it uses counts by d7 / timestep in the
   SA-1 code, and the goalie's hot points and save moves are the retail bytes); the match file says `sa1` and the
   viewer's map follows it. Checked on the game's own shots: docs/STUDY_NOTES.md "SNES xG for SA-1 games: chunk 2".
+  Since 2026-12-03 the model also has those builds' goalie fault (no save move on a puck moving right):
+  `xg_snes.cross_fault` looks for the faulty multiply in the ROM's bytes, the match file says `crossFault`, the
+  viewer's map follows; a ROM with NOSE4Web's or McMarkis's fix doesn't match and is modelled without it.
 - **Checked:** tests/helper_snes_sa1.py runs the 32-team SA-1 ROM in a copy of the Snes9x core in its own process and
   lets the helper find it as it finds RetroArch: 2026-11-07_2221_CAR-VGK recorded whole, converted, every count as the
   game's (check_matches), every animation word a retail one. A retail SNES recording converts byte for byte as before.

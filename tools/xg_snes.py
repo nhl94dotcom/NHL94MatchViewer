@@ -29,6 +29,7 @@ import copy
 import json
 import math
 import random
+import re
 import struct
 
 N_SAMPLES = 400
@@ -139,6 +140,7 @@ class Goalie:
         self.d3, self.gl = (260, 264) if y > 0 else (-260, -264)
         self.timer, self.cross_timer, self.dir = 0, 0, 8
         self.cross, self.save, self.save_t = None, None, 0
+        self.cross_fault = False                  # an SA-1 build's: cross_fault(rom)
 
     def set_internals(self, timer, dir, facing, save_spa, save_elapsed, cross):
         """His inner state at the release, from the game's RAM: the rethink timer (temp1), the direction he is
@@ -162,7 +164,8 @@ class Goalie:
             self.cross = None
             return
         frames = (self.gl - py) * 4096 / pvy
-        self.cross = [max(-136, min(136, px + frames * pvx / 4096)), frames]
+        x = 136 if self.cross_fault and pvx > 0 else px + frames * pvx / 4096
+        self.cross = [max(-136, min(136, x)), frames]
 
     def save_move(self, px, py, pvx, pvy, pz, pvz, rng=None):
         tx, ty = px + int(pvx / 1024), py + int(pvy / 1024)
@@ -364,6 +367,17 @@ def play_out(px, py, tx, ty, tz, pp, sha, perfect, goalie, rng, rebound=False, l
     return "wide"
 
 
+# The SA-1 builds' 16-bit multiply (Mul16U) ends leaving the low word of the product in A, where the retail routine left
+# the high word; pucknorm adds the puck's x straight to it, so a puck moving right is worked out to cross the goal line
+# far wide, at the boards, and the computer goalie makes no save move (found by NOSE4Web and McMarkis, 2026-12-03;
+# analysis/scoring_map/snes_goalie_cross_check.py: 119-120 of 120 such pucks at each end). Their fixes change these bytes.
+CROSS_FAULT = re.compile(rb"\xaf\x06\x23\x00\x7a\x6b\x20..\x85\x08\x86\x0a\x7a\x6b", re.S)
+
+
+def cross_fault(rom):
+    return bool(len(rom) > 0x7FD6 and rom[0x7FD5] == 0x23 and CROSS_FAULT.search(rom))
+
+
 _CACHE = {}  # every input of a shot's play-out -> its xg (the live broadcast re-analyses the game every few seconds)
 
 
@@ -421,6 +435,10 @@ def add_expected_goals(m, rom, notouch=False, internals=None):
     # for one rate; retail 995 / 798 at step 2; docs/STUDY_NOTES.md "SNES xG for SA-1 games").
     step = 1 if layout(data.rom).sa1 else STEP
     m["sa1"] = step == 1                           # for the viewer's map (XG_SNES step)
+    fault = cross_fault(data.rom)
+    m.pop("crossFault", None)
+    if fault:
+        m["crossFault"] = True                     # for the viewer's map and help
     rows = {}
     for r in m["work"]:
         rows.setdefault(r[1], []).append(r)
@@ -462,6 +480,7 @@ def add_expected_goals(m, rom, notouch=False, internals=None):
             frame = int(m["frame"][(f * 12 + gk) * 3:(f * 12 + gk) * 3 + 3], 16)
             goalie = Goalie(data, gx, gy, gvx, gvy, int(m["facing"][f * 12 + gk]), frame, *gw[:4],
                             puck_control=gw[4] if len(gw) > 4 else 10)
+            goalie.cross_fault = fault
             if notouch:
                 goalie.nopuck = touch_timer(m, f, gk)
             if internals and f in internals:
@@ -471,7 +490,7 @@ def add_expected_goals(m, rom, notouch=False, internals=None):
         perfect = (sha + 1) / (sha + 16)
         key = (m.get('name', ''), f, team, sh['idx'], px, py, tx, ty, tz, pp, sha,
                (gx, gy, gvx, gvy, int(m["facing"][f * 12 + gk]), frame, *gw[:4], goalie.nopuck) if goalie else None,
-               sh["kind"], launch, json.dumps(internals.get(f), sort_keys=True) if internals else None, step)
+               sh["kind"], launch, json.dumps(internals.get(f), sort_keys=True) if internals else None, step, fault)
         take = takeover_factor(m, f, team, gk, math.hypot(px, ty - py))
         if key in _CACHE:
             sh["xg"] = round(_CACHE[key] * take, 3)

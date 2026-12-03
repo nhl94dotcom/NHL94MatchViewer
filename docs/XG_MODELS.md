@@ -209,6 +209,9 @@ the real moment of a deke (where the goalie is, his slide and save move), the mo
 
 **Known gaps**, all documented in the two shooting docs:
 
+- SNES SA-1 builds (2026-12-03): an unfixed build's computer goalie makes no save move on a puck moving right (its
+  worked-out crossing lands at the boards). `Goalie.cross_fault`, set from `xg_snes.cross_fault(rom)`, plays it so; set
+  it yourself when using the model outside the project. The 13 recorded SA-1 games: 70 goals, 67.9 xG (65.1 without it).
 - SNES (2026-11-26, corrected): a person can take a computer goalie over while the shot is in flight (a median 11
   samples after the release). In the recorded games the model was right at a person in net (115 goals, 117.2 xG) and
   at a computer goalie with the computer defending (44, 41.6), but 19% high at a computer goalie a defending person

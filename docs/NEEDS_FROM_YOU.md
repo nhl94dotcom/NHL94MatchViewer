@@ -110,7 +110,7 @@ and our recordings agree with each other; the comments are the slips). Checked a
 ## Done (where the answers are)
 
 - An SNES game on a 2026 SA-1 build with the helper running (since 2026-11-07): recorded and converted (PROJECT_NOTES
-  "SNES SA-1 and 2 MB builds"); SNES xG for SA-1 games is still to do.
+  "SNES SA-1 and 2 MB builds"); SNES xG for SA-1 games since 2026-11-10, with their goalie's fault since 2026-12-03.
 - The SNES one-timer that never fires (2026-11-13): explained and traced (SNES_SHOOTING 4.5); NOSE4Web's fix d045e26
   under test.
 

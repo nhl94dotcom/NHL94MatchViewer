@@ -606,7 +606,7 @@ games between your team and one opponent, for the stats of one set; the Games ta
 <dl>
   <dt>Corsi (CF, CA, CF%)</dt><dd>Shot attempts for and against (on goal, wide or blocked), and a team's share of them: the most used measure of who controlled play.</dd>
   <dt>Fenwick (FF, FA, FF%)</dt><dd>The same without blocked attempts.</dd>
-  <dt>xG (expected goals)</dt><dd>The chance a shot goes in, worked out from the game’s own code: the shot is played out hundreds of times with the game’s aim, shooter’s accuracy and random scatter, against a goalie with his real reach who moves the way the game moves him. Shown on each shot, the card (a goalie’s xG against and goals saved above expected) and the team stats. Genesis and SNES games, each by its own game’s rules.</dd>
+  <dt>xG (expected goals)</dt><dd>The chance a shot goes in, worked out from the game’s own code: the shot is played out hundreds of times with the game’s aim, shooter’s accuracy and random scatter, against a goalie with his real reach who moves the way the game moves him. Shown on each shot, the card (a goalie’s xG against and goals saved above expected) and the team stats. Genesis and SNES games, each by its own game’s rules. Some SNES ROMs built for 60 frames a second (SA-1) have a fault: the computer goalie makes no save move on a puck moving right. On those ROMs the xG and the xG map count it.</dd>
   <dt>PDO</dt><dd>Shooting % + save %, times 100. About 100 is normal; well above or below over a few games usually means luck.</dd>
   <dt>Even strength</dt><dd>When both teams have the same number of players in the penalty box.</dd>
   <dt>HDCF, HDCA, HDCF%</dt><dd>High-danger attempts for, against, and the share.</dd>
@@ -1635,6 +1635,7 @@ const XG_SNES = (rom => {
   // frames a game step: 2 for the retail game, 1 for an SA-1 build (60 game frames a second; match.sa1, opts.step;
   // tools/xg_snes.py play_out's step), with updateplayers' friction for that step
   let STEP = 2;
+  let CROSS_FAULT = false;  // an SA-1 build's goalie taking a puck moving right for wide (match.crossFault; tools/xg_snes.py cross_fault)
   const FRICTION = { 1: 0xFD, 2: 0xFA };
   const AIM = [[0, 12], [15, 12], [15, 6], [15, 0], [0, 0], [-15, 0], [-15, 6], [-15, 12], [0, 6]];
   const DIRSTEP = [[0, 6], [4, 4], [6, 0], [4, -4], [0, -6], [-4, -4], [-6, 0], [-4, 4]];
@@ -1702,7 +1703,7 @@ const XG_SNES = (rom => {
     G.crossTimer -= STEP;
     if (G.crossTimer < 0) {
       G.crossTimer += 5;
-      G.cross = pvy === 0 || (G.gl - py) * pvy <= 0 ? null : (() => { const fr = (G.gl - py) * 4096 / pvy; return [Math.max(-136, Math.min(136, px + fr * pvx / 4096)), fr]; })();
+      G.cross = pvy === 0 || (G.gl - py) * pvy <= 0 ? null : (() => { const fr = (G.gl - py) * 4096 / pvy; return [CROSS_FAULT && pvx > 0 ? 136 : Math.max(-136, Math.min(136, px + fr * pvx / 4096)), fr]; })();
     } else if (G.cross) G.cross[1] -= STEP;
     if (G.save) {
       G.saveT += STEP;
@@ -1773,9 +1774,9 @@ const XG_SNES = (rom => {
     return [d0, d1 + d3];
   }
   // xG from (px, py) at the top or bottom net, for each of the nine aims (one-timers too: the SNES lets you aim them).
-  // opts: {speed, sha (working Shot Accuracy 0-15), goalie {weight, agility, speed, aidef}, states, n, step (1: SA-1)}.
+  // opts: {speed, sha (working Shot Accuracy 0-15), goalie {weight, agility, speed, aidef}, states, n, step (1: SA-1), crossFault}.
   function spot(px, py, top, opts) {
-    STEP = opts.step || 2;
+    STEP = opts.step || 2; CROSS_FAULT = !!opts.crossFault;
     const gl = top ? 264 : -264, [sx, sy] = setSpot(px, py, top), sg = top ? 1 : -1;
     const pp = Math.max(1, opts.speed / 136), perfect = (opts.sha + 1) / (opts.sha + 16);
     const start = () => {
@@ -1819,6 +1820,7 @@ function startXgMap(key) {
   const opts = snes
     ? { speed: XG_SHOTS[xgShot].speed, sha: (5 * xgAcc) >> 1, goalie: { weight: 48, agility: 10, speed: 10, aidef: 12 }, n: 120,
         step: match && match.sa1 ? 1 : 2,  // an SA-1 game: the model a frame at a time (tools/xg_snes.py)
+        crossFault: !!(match && match.crossFault),
         states: xgGoalie === 'set' ? null : XG_SNES_GOALIE_STATES[xgShot === 'onetimer' && xgGoalie !== 'person' ? 'onetimer' : xgGoalie === 'person' ? 'person' : 'cpu'] }
     : { speed: XG_SHOTS[xgShot].speed, sha: 5 * xgAcc, oneTimer: xgShot === 'onetimer', person: xgGoalie === 'person',
         goalie: { weight: 48, agility: 20, speed: 20, aidef: 10 }, n: 120, stick: xgGoalie === 'set',
@@ -1854,7 +1856,7 @@ function startXgMap(key) {
   setTimeout(work, 0);
 }
 function drawXgMap() {
-  const key = [match && match.system === 'snes' ? (match.sa1 ? 'snes-sa1' : 'snes') : 'genesis', xgShot, xgAcc, xgGoalie].join('|'), cells = match ? xgMaps.get(key) : null;
+  const key = [match && match.system === 'snes' ? (match.sa1 ? (match.crossFault ? 'snes-sa1-fault' : 'snes-sa1') : 'snes') : 'genesis', xgShot, xgAcc, xgGoalie].join('|'), cells = match ? xgMaps.get(key) : null;
   if (match && !cells) startXgMap(key);
   if (cells && !cells.image) {
     // One small picture per end, a pixel per spot, drawn stretched and smoothed (as the heat map is).

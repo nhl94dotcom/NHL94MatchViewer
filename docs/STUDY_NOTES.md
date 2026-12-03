@@ -11461,3 +11461,5 @@ The SA-1's Mul16U leaves the low word of the product in A; pucknorm adds puckx t
 - Earlier results that rest on this goalie: the one-timers of 2026-11-28 (right-moving 5.81% retail, 3.98% SA-1; left 5.63 / 5.04%), so "the SA-1 game is harder to score on" comes largely from the fault; the
   SA-1 xG calibration (right-moving: model 360, with the fault 379, real 390 goals; left unchanged); the 60 fps comparison's goals and saves of 2026-11-08; the xG of recorded SA-1 games (mostly 0.0-0.3 a
   team-game, at most 0.55). Steals, checks, penalties, energy and animation timings don't rest on it.
+- In the xG since 2026-12-03 (the user's yes): the 13 recorded SA-1 games 65.1 -> 67.9 xG for 70 goals, a team's game by at most 0.55. The 48 people's SNES games: 292 goals, 291.8 xG; the takeover factors the games now
+  give: 0.89 +- 0.05 under 70 units (in use 0.89), 0.54 +- 0.11 at 70-100 (in use 0.43): no refit.
