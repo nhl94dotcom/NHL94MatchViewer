@@ -11453,11 +11453,23 @@ same ratings. Minutes and seconds are real here. Six games of 24,000 frames a RO
 - Fixed: the fighter keeps pad 3 / 4 / 2 to the end, high and low punches and the grab answer only that pad. A fighter nobody has goes to his team's first pad as before. Play goes on, every pad with its own skater.
 - A fighter can lose his pad just before the fight in the ordinary way (a mate gains the puck and the pad moves to the mate): he then counts as nobody's and goes to the first pad.
 
-## The SA-1 builds' computer goalie and pucks moving right (2026-12-03, NOSE4Web, McMarkis; games unfinished)
+## The SA-1 builds' computer goalie and pucks moving right (2026-12-03, NOSE4Web, McMarkis)
 
 The SA-1's Mul16U leaves the low word of the product in A; pucknorm adds puckx to A, so a puck moving right is put at the boards (136) and the goalie makes no save move. `snes_goalie_cross_check.py`:
 - 480 pucks on each ROM: unfixed, 119-120 of 120 moving right at each end come out at the boards; moving left right. NOSE4Web's fix, McMarkis's fix and the World Cup build with the fix: within 5 units of retail both ways.
-- Computer games so far (retail 11, the others about 6 each of 30 planned): a save move on shots moving right 96% retail, 0% unfixed, 94-95% fixed; moving left 91-95% on all. Goals a game too few to say.
+- 30 computer games a ROM (seeds 1-30, standard errors by game; 2026-12-03):
+
+  | ROM | Goals a game | Shots a game | Save % | A save move, shots moving left / right |
+  |---|---|---|---|---|
+  | Retail | 3.53 +- 0.29 | 35.6 | 90.1 +- 0.9 | 96 / 96% |
+  | SA-1, unfixed | 2.17 +- 0.29 | 41.2 | 94.7 +- 0.8 | 94 / 0% |
+  | SA-1, NOSE4Web's timing fixes only | 2.50 +- 0.24 | 39.7 | 93.7 +- 0.7 | 93 / 0% |
+  | SA-1, goalie fix only | 2.97 +- 0.28 | 36.6 | 91.9 +- 0.9 | 95 / 93% |
+  | SA-1, goalie fix and timing fixes | 2.67 +- 0.23 | 35.8 | 92.6 +- 0.7 | 94 / 94% |
+  | SA-1, McMarkis's fix | 2.67 +- 0.30 | 37.8 | 93.0 +- 0.8 | 94 / 94% |
+
+  The fault makes goals rarer, not commoner (a guess, not tested: with no save move the goalie stays standing in the way). With the goalie fixed (the three ROMs together 2.77 +- 0.16) goals are still 0.8 +- 0.3 a game under retail:
+  likely a real gap, its cause not known. The World Cup build, 6 games each: 2.83 before, 3.17 with the fix (too few to say).
 - Earlier results that rest on this goalie: the one-timers of 2026-11-28 (right-moving 5.81% retail, 3.98% SA-1; left 5.63 / 5.04%), so "the SA-1 game is harder to score on" comes largely from the fault; the
   SA-1 xG calibration (right-moving: model 360, with the fault 379, real 390 goals; left unchanged); the 60 fps comparison's goals and saves of 2026-11-08; the xG of recorded SA-1 games (mostly 0.0-0.3 a
   team-game, at most 0.55). Steals, checks, penalties, energy and animation timings don't rest on it.
