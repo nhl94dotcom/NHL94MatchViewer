@@ -11393,12 +11393,20 @@ same ratings. Minutes and seconds are real here. Six games of 24,000 frames a RO
 - **Steals stay above retail at 1.5 times the range.** Rolls come twice as often on the SA-1 (31-33 a minute, retail 15-17), so about half the odds
   matches: LA at Montreal, real ratings, line changes on (24 games) and off (10-11): retail 1.35 +- 0.09 a minute, 1.5 times the range 1.64 +- 0.10, half the odds (version 3)
   1.28 +- 0.09. Even ratings, 23 games: retail 1.28 +- 0.11, McMarkis 1.85 +- 0.13, version 4 1.84 +- 0.13, unfixed 2.06 +- 0.14. McMarkis's own
-  measure (Mesen) had retail 2.33, half 1.42, 1.5 times 2.32, and 31 rolls a minute on retail, twice ours; why isn't known.
+  measure (Mesen) had retail 2.33, half 1.42, 1.5 times 2.32, and 31 rolls a minute on retail, twice ours (a likely reason: an overclocked emulator, below).
 - **Version 5** (nhl94snes_SA1_timing5 14BC4F73, WorldCup96_update_timing5 F9144DF0: version 3's half-odds steal routine byte for byte, version 4's
   carried puck; only the steal hook differs from version 4). LA at Montreal, real ratings, the fixes laid on the original-teams build, 60-61 games a ROM
   (50 line changes on, 10-11 off): retail 1.41 +- 0.07 a minute (301 minutes, 425 steals), version 5 1.37 +- 0.07 (276, 377), version 3 1.32 +- 0.07
   (268, 354). These include the games above. The first 28 games of version 5 alone gave 1.50 +- 0.11: a steal rate needs about 60 games.
   The World Cup build wasn't played.
+- **Retail on an overclocked emulator** (Snes9x's overclock_cycles at max; `snes_timing_check.py steals ... overclock`; the same 10 seeds): every step takes
+  1 frame, and steals are 2.29 +- 0.21 a minute on 23.4 rolls, against 1.29 +- 0.17 on 14.5 at normal speed. McMarkis's retail figure was 2.33 (31 rolls), so his
+  emulator may have been overclocked: not confirmed. A retail baseline must be taken at normal speed.
+- **How the steal counts are set up:** Snes9x 1.60 c557884 (the core RetroArch uses), default options, no overclock; games from power-on through the menus, stopped after 24,000
+  frames (6:40 real, not whole games); 5-minute periods, Penalties On, No Offside, Line Changes On (some Off); Goalie Automatic on retail and Manual on the SA-1
+  builds (read only for a person). A minute is 3,600 frames with the clock running and no pause or replay. A roll is one call of puckstick's roll: a skater's stick on a rival
+  skater's carried puck, once a game step while it stays there; on half odds the skipped ones count too. A goalie's take isn't rolled, so isn't counted.
+  Rolls with the clock stopped are counted, their time isn't (the same on every ROM).
 - **Penalty shots on his source** (`snes_ps_fixes_test.py`, 60 trials a case): a puck held in place until the whistle: 57 of 60 retaken before, none of 60
   after; the net knocked off: 7 of 27 retaken before, none of 27 after. Play went on every time.
 - **Puck friction on his source:** 8 keeps 0.784 a second, his unchanged 0.885, 10 0.941. Passes reaching a teammate (+- 3): 58 / 58 / 60%

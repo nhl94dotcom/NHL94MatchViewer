@@ -7,6 +7,7 @@ docs/STUDY_NOTES.md "60 fps timing fixes"; 2026-12-02). Retail runs most of its 
   steals ROM OUT.jsonl FRAMES FIRST LAST [even]     stick steals counted exactly: games FIRST-LAST on a scratch copy of the ROM with a counter around
         puckstick's roll (every roll, and every roll that won the puck), a line a game
         lines-off (any mode): line changes Off instead of On
+        overclock (any mode): the emulator's processor sped up (Snes9x's overclock_cycles at max): retail then runs at 1 frame a step
   steals-report OUT ...     rolls and steals a minute of play
   report RUN ...     per ROM: animation lengths, stick steals, checks, knockdowns, chase starts and penalties a minute of play (real), the puck's slide, the
         carried puck's distance and where it settles on the stick, energy lost on the ice
@@ -31,7 +32,26 @@ WEIGHT = 0x12C3
 O_SPA, O_X, O_Y, O_VX, O_VY, O_POS, O_IMP, O_T3, O_NP, O_FR, O_MIR = range(11)
 
 
+def overclock():
+    """Snes9x's own "Reduce Slowdown" option at its maximum (the core's default is off)."""
+    import ctypes as CT
+    import emu
+
+    class Variable(CT.Structure):
+        _fields_ = [("key", CT.c_char_p), ("value", CT.c_char_p)]
+    plain = emu.Emu._env
+
+    def env(self, cmd, data):
+        if cmd & 0xFFFF == 15 and CT.cast(data, CT.POINTER(Variable))[0].key == b"snes9x_overclock_cycles":
+            CT.cast(data, CT.POINTER(Variable))[0].value = b"max"
+            return True
+        return plain(self, cmd, data)
+    emu.Emu._env = env
+
+
 def start(rom, seed, tmp, even):
+    if "overclock" in sys.argv:
+        overclock()
     import lowload
     import menu_shots as M
     import snes_60fps_cvc as C
@@ -135,7 +155,7 @@ def steals(rom, out, frames, first, last, even):
     import subprocess
     if first != last:                        # one emulator a process
         for n in range(first, last + 1):
-            subprocess.run([sys.executable, __file__, "steals", rom, str(out), str(frames), str(n), str(n)] + [a for a in ("even", "lines-off") if a in sys.argv], check=True)
+            subprocess.run([sys.executable, __file__, "steals", rom, str(out), str(frames), str(n), str(n)] + [a for a in ("even", "lines-off", "overclock") if a in sys.argv], check=True)
         return
     import lowload
     import snes_60fps_cvc as C
