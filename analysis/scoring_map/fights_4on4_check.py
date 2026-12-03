@@ -2,12 +2,12 @@
 fighter's team plays a skater short until he comes out; a player hurt in the fight stays out for the game and a
 substitute leaves the box for him.
 
-states ROM OUTDIR N [lines] [boxed]   computer games with fights wanted (the fight ratings up while nobody is in the box; hurt: the
-                  loser always hurt in every other fight, where the ROM has injuries) until N fights: each kept as a
+states ROM OUTDIR N [lines] [boxed] [hurt]   computer games with fights wanted (the fight ratings up while nobody is in the box; the SNES's loser
+                  hurt in every other fight; hurt, NHL '94 Genesis: one fighter worn down and always hurt, from a scratch copy) until N fights: each kept as a
                   save state at the restart after it, with the penalty buffer (who was called for what, in order)
 play ROM OUTDIR OUT.jsonl [CASE ...]   from each state, the cases below, followed every game second
 minors ROM OUT.jsonl   two ordinary minors at one whistle, one a team (the offsetting builds, 2026-12-03)
-report OUT.jsonl ...
+report OUT.jsonl ...   clock OUT.jsonl ...   (the Genesis power play clock)
 
 Followed: each team's count (tmap), players on the ice, box list with the words, who comes on when a player leaves the
 box, hurt players on the ice, doubles, goalies at other positions. Wanted: the count is 6 less the players in the box
@@ -19,7 +19,12 @@ fighter's team called 4 s in: three in the box; the fight's time ends first); mi
 ending last); period (12 s left in the period); ot (the same at the end of a tied third); whistle-K (a whistle called
 K frames before the first fighter's time ends); pull0 / pull1 (that side a goal down with 0:50 left in the third: its
 goalie pulled when the time ends; 0 the hurt or first fighter's side); lines (the fighters' teams' lines changed 3 s
-before the end)."""
+before the end). At real times: igoal (a goal 6 s in), real3 (two more minors on the hurt or first fighter's team, played out), real3goal (a goal
+against them 10 s after all three sit). lonegoal (the others out after 3 s, then a goal against the team short only by the
+hurt or first fighter). ord1, ord2, ord2s, ord3 (the box emptied first; one minor, two at one whistle, two 15 s apart,
+three; then a goal: no fight; from the first three states). After each goal: who is let out against the least time left
+(the first in the list if equal) and the count against a recount. NHL '94 Genesis: the power play clock on the screen
+against the time until the two counts are level."""
 import json
 import random
 import sys
@@ -134,7 +139,9 @@ class G94(K.G95):
         gk = next((k for k in range(6 * side, 6 * side + 6) if s.pos(k) == 0), None)
         if gk is None:
             return False
-        y = 245 if s.xy(gk)[1] > 0 else -245
+        if first:
+            s.net = 245 if s.xy(gk)[1] > 0 else -245
+        y = s.net
         for k in range(12):
             if s.pos(k) == 0:
                 s.e.setw(s.rec(k), 120)
@@ -306,7 +313,9 @@ class SN(G94):
         gk = next((k for k in range(6 * side, 6 * side + 6) if s.pos(k) == 0), None)
         if gk is None:
             return False
-        up = 1 if s.xy(gk)[1] > 0 else -1
+        if first:
+            s.net = 1 if s.xy(gk)[1] > 0 else -1
+        up = s.net
 
         def put(k, x, y, vy=0):
             for a, v in ((0x0D55, x), (0x0DB7, y), (0x0EC3, 0), (0x0EE3, vy)):
@@ -346,12 +355,21 @@ def wait(g, f, n, each=None):
     return False
 
 
-def states(rom, out, n, lines, boxed=False):
+def states(rom, out, n, lines, boxed=False, always=False):
+    """always (NHL '94 Genesis): from a scratch copy whose fight's loser is always hurt ($20081E, the roll's branch, taken out), Checking left
+    alone: at 127 nearly every fight there ends with no loser."""
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
-    index, seed, tag = [], 0, ('on' if lines else 'off') + ('b' if boxed else '')
+    index, seed, tag = [], 0, ('on' if lines else 'off') + ('b' if boxed else '') + ('h' if always else '')
+    play_rom = rom
+    if always:
+        b = bytearray(Path(rom).read_bytes())
+        assert b[0x20081E:0x200822] == bytes.fromhex('6e000034')
+        b[0x20081E:0x200822] = bytes.fromhex('4e714e71')
+        play_rom = str(out / (Path(rom).stem + '_hurtcopy_' + tag + '.bin'))
+        Path(play_rom).write_bytes(b)
     while len(index) < n and seed < 18:
-        g = system(rom)(rom, seed, lines)
+        g = system(rom)(play_rom, seed, lines)
         print(Path(rom).stem, "seed", seed, "fight option", g.optfight, "lines", lines, flush=True)
         frames = idle = 0
         buf, was, prev, hurt = [], False, [], bool(len(index) % 2 == 0)
@@ -369,7 +387,11 @@ def states(rom, out, n, lines, boxed=False):
                 g.cpu()
                 if g.clock() < 60 and g.run_() and (empty or boxed):
                     g.set_clock(250)
-            g.want(empty, hurt)
+            g.want(empty, None if always else hurt)
+            if always and frames % 60 == 0:                       # fighting at 14 wears down too slowly for a fall: one of the two is worn down
+                two = [k for c, k in g.penbuf() if c == g.FIGHT and k < 12 and 0x1BC8 <= g.e.w(g.rec(k) + 0x58) <= 0x1CA0]
+                if len(two) == 2 and g.e.w(g.rec(two[0]) + 0x44) < 0x8000:
+                    g.e.setw(g.rec(sorted(two)[len(index) % 2]) + 0x44, 0)
             run = g.run_()
             g.e.run(1, hold=["START"] if idle > 900 and idle % 400 > 394 else [])
             frames += 1
@@ -403,7 +425,9 @@ def states(rom, out, n, lines, boxed=False):
     (out / f"{Path(rom).stem}_{tag}.json").write_text(json.dumps(index))
 
 
-CASES = ["full", "short", "goal", "goal2", "minors", "minors_last", "period", "ot", "whistle-40", "whistle-10", "whistle-2", "whistle+3", "pull0", "pull1", "lines"]
+CASES = ["full", "short", "goal", "goal2", "minors", "minors_last", "period", "ot", "whistle-40", "whistle-10", "whistle-2", "whistle+3", "pull0", "pull1", "lines", "igoal", "real3", "real3goal", "lonegoal",
+         "ord1", "ord2", "ord2s", "ord3"]
+REAL = ("full", "igoal", "real3", "real3goal")                  # the box times as they are
 
 
 def classof(lines, i):
@@ -413,8 +437,8 @@ def classof(lines, i):
 
 def play(rom, d, out, cases):
     d = Path(d)
-    for tag in ("off", "on", "onb"):
-        lines = tag != "off"
+    for tag in ("off", "on", "onb", "offh", "onh", "onbh"):
+        lines = tag[:3] != "off"
         f = d / f"{Path(rom).stem}_{tag}.json"
         if not f.exists():
             continue
@@ -422,6 +446,8 @@ def play(rom, d, out, cases):
         for si, r in enumerate(json.loads(f.read_text())):
             st = (d / r["state"]).read_bytes()
             for case in cases or CASES:
+                if case.startswith("ord") and (si > 2 or tag not in ("on", "onh")):
+                    continue
                 g.e.unserialize(st)
                 row = one(g, r, si, case)
                 row.update(rom=Path(rom).stem, lines=lines, tag=tag, state=si, case=case, pens=r["pens"], hurt=r["hurt"], start=r["teams"])
@@ -442,13 +468,24 @@ def one(g, r, si, case):
         return dict(flags=[], left=[], rows=[], note="no fighters")
     A = hurt[0][0] if hurt else fighters[0][0]
     ft = 24 if case not in ("minors_last",) else 60
-    if case != "full":
+    ordn = case.startswith("ord")
+    if ordn:
+        for t in (0, 1):
+            for i, v in secs(g, t):
+                g.setdst(t, i, v & 0xF800 | 1)
+        wait(g, lambda: g.run_() and not g.boxlist(0) and not g.boxlist(1) and not g.penbuf() and g.tmap(0) == g.tmap(1) == 6, 20000, off)
+        hurt, fighters = [], []
+    elif case == "lonegoal":
+        for t in (0, 1):
+            for i, v in secs(g, t):
+                g.setdst(t, i, v & 0xF800 | (60 if (t, i) == (hurt or fighters)[0] else 3))
+    elif case not in REAL:
         for t in (0, 1):
             for i, v in secs(g, t):
                 g.setdst(t, i, v & 0xF800 | (ft if (t, i) in fighters else 34 if case != "minors_last" else 34))
     base = 4 if case == "ot" else 3
     g.level((1, 1))
-    g.set_clock({"full": 480, "period": 12, "ot": 12}.get(case, 250), 2 if case == "ot" else 0 if case == "period" else None)
+    g.set_clock({"full": 480, "period": 12, "ot": 12, "igoal": 480, "real3": 560, "real3goal": 560}.get(case, 250), 2 if case == "ot" else 0 if case == "period" else None)
     if case.startswith("pull"):
         dn = A if case == "pull0" else 1 - A
         g.level((1, 2) if dn == 0 else (2, 1))
@@ -459,8 +496,15 @@ def one(g, r, si, case):
     last, runs, t0, bad, did, f, idle, tail, restarts, was = None, 0, None, Counter(), Counter(), 0, 0, 0, 0, True
     gone = set()
     k0 = int(case[7:]) if case.startswith("whistle") else None
-    target = (hurt or fighters)[0]
-    limit = 60 * 60 * (10 if case == "full" else 4)
+    target = (hurt or fighters or [(0, 0)])[0]
+    px = None
+    if type(g) is G94:
+        import gen_long_power_play_check as LP
+        px = lambda: LP.Game.pp_pixels(g)
+        g.e.want_frame = True
+    bgn = None
+    three = None
+    limit = 60 * 60 * (10 if case in REAL else 4)
     pending = []
     armed = None
     while f < limit:
@@ -517,7 +561,7 @@ def one(g, r, si, case):
             last = g.clock()
             runs += 1
             s = [look(g, 0), look(g, 1)]
-            row = [last] + [(q["tmap"], len(q["on"]), [(i, v & 0x7FF, v >> 12) for i, v in q["box"]], q["gk"]) for q in s] + [g.gsp()]
+            row = [last] + [(q["tmap"], len(q["on"]), [(i, v & 0x7FF, v >> 12) for i, v in q["box"]], q["gk"]) for q in s] + [g.gsp(), px() if px else None]
             out["rows"].append(row)
             for t, q in enumerate(s):
                 n = len([1 for _, v in q["box"] if v & 0x7FF and not v & 0x4000])
@@ -527,6 +571,8 @@ def one(g, r, si, case):
                     continue
                 if q["tmap"] != 6 - min(2, n):
                     fl.append("count wrong")
+                if q["tmap"] > 6:
+                    fl.append("count over 6")
                 if len(who) != q["tmap"]:
                     fl.append("on the ice not the count")
                 if len(set(who)) < len(who):
@@ -535,12 +581,24 @@ def one(g, r, si, case):
                     fl.append("boxed on the ice")
                 if any(x[0] in (0, 1) and x[1] > 0 for x in q["on"]):
                     fl.append("goalie out of goal")
-                for x in ("count wrong", "on the ice not the count", "double", "boxed on the ice", "goalie out of goal"):
+                for x in ("count wrong", "count over 6", "on the ice not the count", "double", "boxed on the ice", "goalie out of goal"):
                     bad[x, t] = bad[x, t] + 1 if x in fl else 0
                     if bad[x, t] == 3:
                         out["flags"].append((x, t, last, q["tmap"], len(who), [(i, f"{v:04X}") for i, v in q["box"]], [x[:2] for x in q["on"]]))
             # the cases' events
-            if case.startswith("goal") and not did["goal"] and runs >= 6:
+            if ordn and not did["ord"] and runs >= 2:
+                sk = [k for k in range(6 * A, 6 * A + 6) if 1 <= g.pos(k) <= 5]
+                g.call(sk[:1 if case == "ord2s" else int(case[3])])
+                did["ord"] = runs
+            nb = len(g.boxlist(A))
+            if case == "ord2s" and nb == 1 and did["ord2"] == 0 and g.dst(A, g.boxlist(A)[0]) & 0x7FF < 105:
+                g.call([next(k for k in range(6 * A, 6 * A + 6) if 1 <= g.pos(k) <= 5)])
+                did["ord2"] = 1
+            if three is None and (case == "real3goal" and nb >= 3 or ordn and nb >= int(case[3])):
+                three = runs
+            if three is not None and runs >= three + 10 and not did["goal"] and g.tmap(A) < g.tmap(1 - A) or case == "lonegoal" and runs >= 8 and not did["goal"] and g.tmap(A) < g.tmap(1 - A):
+                did["goal"], did["goalside"], did["goalf"], armed = 1, A, f, g.score()
+            if (case.startswith("goal") or case == "igoal") and not did["goal"] and runs >= 6:
                 a, b = g.tmap(0), g.tmap(1)
                 side = 1 if a > b else 0 if b > a else int(case == "goal2")     # the side scored on
                 if case == "goal2" and a != b:
@@ -549,7 +607,7 @@ def one(g, r, si, case):
                 out["before_goal"] = dict(side=side, tmap=[a, b], box=[secs(g, 0), secs(g, 1)])
                 did["goal"], armed = 1, sc
                 did["goalside"], did["goalf"] = side, f
-            if case in ("minors", "minors_last") and not did["minors"] and runs >= 4:
+            if case in ("minors", "minors_last", "real3", "real3goal") and not did["minors"] and runs >= 4:
                 sk = [k for k in range(6 * A, 6 * A + 6) if 1 <= g.pos(k) <= 5]
                 g.call(sk[:2])
                 did["minors"] = 1
@@ -559,13 +617,24 @@ def one(g, r, si, case):
                     ln = g.line(t)
                     g.setline(t, (ln + 1) % 3 if ln < 3 else ln)
                 did["lines"] = 1
+        if armed is not None and g.score() == armed:
+            bgn = ([g.tmap(0), g.tmap(1)], [secs(g, 0), secs(g, 1)], [c for c, k in g.penbuf() if k < 12 and c != 0x34 and c >= 0x10])
         if armed is not None and g.score() == armed and f < did["goalf"] + 400:
-            if f < did["goalf"] + 2 or (f - did["goalf"]) % 90 == 0:
-                g.goal(did["goalside"], False)
+            if not did["first"] or (f - did["goalf"]) % 60 < 2:
+                did["first"] += g.run_() and g.goal(did["goalside"], not did["first"])
         if armed is not None and g.score() != armed and "after_goal" not in out:
             g.e.run(20)
             f += 20
             out["after_goal"] = dict(score=g.score(), was=armed, tmap=[g.tmap(0), g.tmap(1)], box=[secs(g, 0), secs(g, 1)])
+            S = 1 if g.score()[0] > armed[0] else 0                           # the side scored on
+            cand = [(v & 0x7FF, n, i) for n, (i, v) in enumerate(bgn[1][S]) if not v & 0x4000 and v & 0x7FF]
+            pp = bgn[0][1 - S] > bgn[0][S]
+            exp = min(cand)[2] if pp and cand else None
+            gone_ = [i for i, _ in bgn[1][S] if i not in g.boxlist(S)]
+            out["goal"] = dict(side=S, pp=pp, pending=bgn[2], tmap=bgn[0], box=[[(i, f"{v:04X}") for i, v in b] for b in bgn[1]], exp=exp, left=gone_, after=[g.tmap(0), g.tmap(1)],
+                               want=6 - min(2, len(cand) - (exp is not None)), word=f"{g.dst(S, exp):04X}" if exp is not None else None, hurt=(S, exp) in hurt,
+                               kinds={str(i): "fighter" if (S, i) in fighters else "minor" for _, _, i in cand},
+                               ok=gone_ == ([exp] if exp is not None else []) and g.tmap(S) == 6 - min(2, len(cand) - (exp is not None)))
         if case in ("minors", "minors_last") and "minors" in out and not did["cut"] and run and all(i in g.boxlist(A) for _, i in out["minors"]):
             for n, (_, i) in enumerate(out["minors"]):                        # the fight's end first (60, 70 left) or last (12, 20)
                 g.setdst(A, i, g.dst(A, i) & 0xF800 | ((40, 50) if case == "minors" else (12, 20))[n])
@@ -578,7 +647,7 @@ def one(g, r, si, case):
                 g.call([next(k for k in range(12) if g.pos(k) > 0)], g.WHISTLE)
                 did["w"] = 1
                 out["events"].append(("whistle called", g.clock(), f"{v:04X}"))
-        done = not g.boxlist(0) and not g.boxlist(1) and runs > 8
+        done = not g.boxlist(0) and not g.boxlist(1) and runs > 8 and (not ordn or "goal" in out)
         if done and not pending:
             tail += 1
             if tail == 300 and run:
@@ -589,6 +658,7 @@ def one(g, r, si, case):
             if tail > 7000:
                 break
     out["frames"] = f
+    g.e.want_frame = False
     out["end"] = dict(box=[g.boxlist(0), g.boxlist(1)], tmap=[g.tmap(0), g.tmap(1)], on=[len(look(g, t)["on"]) for t in (0, 1)], run=g.run_(), gsp=g.gsp(),
                       hurt=[(t, i, f"{g.dst(t, i):04X}", g.out_for_game(t, i)) for t, i in hurt],
                       fighters=[(t, i, f"{g.dst(t, i):04X}") for t, i in fighters if (t, i) not in hurt])
@@ -636,6 +706,81 @@ def minors(rom, out):
         lowload.breathe()
 
 
+def level(row):
+    """Game seconds until the two counts are level, played on from the box lists (None: never uneven)."""
+    b = [[[i, v, fl] for i, v, fl in q[2] if v and not fl & 4] for q in row[1:3]]
+    n = lambda: [min(2, len(x)) for x in b]
+    if n()[0] == n()[1]:
+        return None
+    for sec in range(1, 4000):
+        for x in b:
+            run = 0
+            for m in x:
+                if m[2] & 1:
+                    m[1] -= 1
+                elif run < 2:
+                    run += 1
+                    m[1] -= 1
+        b = [[m for m in x if m[1] > 0] for x in b]
+        if n()[0] == n()[1]:
+            return sec
+    return None
+
+
+def lowest(x):
+    """GetLowestPen's own sum (scoreboard94.asm), a hurt player's time counted: what the clock should show."""
+    S = 1 if x[1][0] < x[2][0] else 2
+    short, pp = x[S], x[3 - S]
+    d0 = d3 = 0
+    for _, v, fl in short[2]:
+        if v and not fl & 4:
+            d2 = v - d3
+            d0, d3 = d0 + d2, d2
+    if pp[0] == 6:
+        return d0
+    d0 -= d3
+    for _, v, fl in pp[2]:
+        if v and not fl & 4:
+            if d0 < v:
+                return d0
+            d0 += d3
+            return d0
+    return d0
+
+
+def clock(files):
+    """The Genesis power play clock (screen) against the game's own sum and against `level`, every second of play with uneven counts."""
+    import gen_long_power_play_check as LP
+    R = [r for f in files for r in map(json.loads, open(f)) if any(x[4] for x in r["rows"])]
+    for r in R:
+        for x in r["rows"]:
+            one_ = [m for q in x[1:3] for m in q[2]]
+            if x[4] and len(one_) == 1 and "0008000000080000" in x[4] and x[4].index("0008000000080000") + 2 < len(x[4]):
+                i, v = x[4].index("0008000000080000"), one_[0][1]
+                for j, c in ((i - 1, v // 60), (i + 1, v % 60 // 10), (i + 2, v % 10)):
+                    if c in (5, 6):
+                        LP.GLYPH.setdefault(x[4][j], str(c))
+    C, ex = Counter(), {}
+    for r in R:
+        settled, prev = 0, None
+        for x in r["rows"]:
+            key = (x[1][0], x[2][0], [m[0] for m in x[1][2]], [m[0] for m in x[2][2]])
+            settled = settled + 1 if key == prev else 0
+            prev = key
+            if settled < 4:
+                continue
+            w, s_ = level(x), LP.shown(x[4])
+            hurt = any(m[2] & 1 for q in x[1:3] for m in q[2])
+            k = "even" if w is None else "uneven"
+            res = "no clock" if s_ is None else "right" if w is not None and abs(w - s_) <= 1 else "as the original's sum" if w is not None and abs(lowest(x) - s_) <= 1 else "wrong"
+            C[k, "hurt" if hurt else "", res] += 1
+            if (w is None) != (s_ is None) or res == "wrong":
+                ex.setdefault((r["state"], r["tag"], r["case"], str([[(m[2], i) for i, m in enumerate(q[2])] for q in x[1:3]])), (x[0], "shown", s_, "level in", w, x[1], x[2]))
+    print(dict(C))
+    for k, v in list(ex.items())[:30]:
+        print(k[:3], v)
+
+
 def report(files):
     R = [json.loads(x) for f in files for x in open(f)]
     for rom in dict.fromkeys(r["rom"] for r in R):
@@ -658,6 +803,9 @@ def report(files):
                     print("     hurt, time over:", len(F), "one on for him", sum(len(x["came"]) == 1 for x in F), "himself", sum(x["same"] for x in F),
                           "word", dict(Counter(x["word"] for x in F)), "class for position", dict(Counter((c[2], "D" if c[1] in (1, 2) else "G" if c[1] == 0 else "F") for x in F for c in x["came"])),
                           "on the current line", dict(Counter(c[3] for x in F for c in x["came"])), "its man there", dict(Counter(c[0] == c[4] for x in F for c in x["came"])), "goalie pulled", sum(x["gk"] < 0 for x in F))
+                G = [r["goal"] for r in q if "goal" in r]
+                if G:
+                    print("     goals", len(G), "right", sum(x["ok"] for x in G), "let out", dict(Counter(("none" if x["exp"] is None else "hurt fighter" if x["hurt"] else x["kinds"][str(x["exp"])]) for x in G)), [x for x in G if not x["ok"]][:2])
                 e = Counter(h[3] for r in q for h in r["end"]["hurt"])
                 if e:
                     print("     hurt men's words at the end: out for the game", dict(e))
@@ -667,7 +815,9 @@ if __name__ == "__main__":
     a = sys.argv[1:]
     lowload.gentle()
     if a[0] == "states":
-        states(a[1], a[2], int(a[3]), "lines" in a[4:], "boxed" in a[4:])
+        states(a[1], a[2], int(a[3]), "lines" in a[4:], "boxed" in a[4:], "hurt" in a[4:])
+    elif a[0] == "clock":
+        clock(a[1:])
     elif a[0] == "minors":
         minors(a[1], a[2])
     elif a[0] == "play":

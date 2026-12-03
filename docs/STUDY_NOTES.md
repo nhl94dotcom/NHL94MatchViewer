@@ -11467,7 +11467,7 @@ The SA-1's Mul16U leaves the low word of the product in A; pucknorm adds puckx t
   (`$0078` on both, each side a man short: 5 on 5 counting goalies, 4 with another penalty); after, all 6 fights coincidental (`$4078`), both sides full but for other penalties. Hurt players out for the game once
   their time was up, none back on the ice (line changes on, 2 more games).
 
-## SNES fights that offset at any length, and Fights 4 on 4 (2026-12-03, NOSE4Web; 4 on 4 unfinished)
+## SNES fights that offset at any length, and Fights 4 on 4 (2026-12-03, NOSE4Web)
 
 `fights_4on4_check.py` (both systems and NHL '95): real fights in computer games kept as save states, each played on through cases (times in full, goals, two more minors, a period end, overtime, whistles at the end of
 the time, a pulled goalie, a line change) and followed every game second.
@@ -11478,5 +11478,17 @@ the time, a pulled goalie, a line change) and followed every game second.
   seen twice (times cut by the test), once going on to a count of 7 until the next whistle. With minors alone it hardly comes up; a 5:00 fighter that counts, ahead of two minors, gets there by himself.
 - **Fights 4 on 4, the first builds (24 fights, stopped at NOSE4Web's word: new builds coming):** every fight opened right: 5 / 5, with an instigator 4 / 5 (6 fights), with a player already in the box 4 / 5 (2). The box list has the
   fighter ahead of the instigator. The cases after the restart weren't played.
-- From the Genesis code (that build): a hurt fighter ($1000 in his word) now counts against his team but is still skipped by PenGoalStuff ($12874) and GetLowestPen ($12A42, $12A68): the power play clock and the goal's release
-  leave him out. Not played.
+- **Fights 4 on 4, the second builds, played** (World Cup 6EB82441 with 2:00 fights, 1 MB SNES CBBD802C, Genesis 4BC74A12, NHL '95 861134E3, the last three 5:00): 75 fights (15 a ROM, 30 on the Genesis),
+  1,485 runs of 23 cases, a fight's loser hurt in 28 (8 World Cup, 5 SNES, 15 Genesis). The count was a recount of the box every game second (never over 6) but for one NHL '95 run, the original's (below). 430 of 432 goals
+  right: the player with the least time out (the first in the list if equal: in a 2:00 fight the fighter, in a 5:00 one the instigator), nobody at even strength, a goal against a hurt fighter bringing one skater back.
+  No hurt player came back (words $FFFC / $1000 to the end of the game). Substitutes: forwards for forwards, most on the current line, never a goalie, with the goalie pulled too.
+- **The two goals that let nobody out** (World Cup): a delayed penalty against the side scored on was pending. The first is the same on 06593A04, without the option. On the Genesis and NHL '95 five goals with a call
+  pending let the player out.
+- **Same player twice on the ice** (Genesis, 1 run of 15 with a line change 3 s before a hurt fighter's time ended): the change under way had already picked #13, the substitute search picked him too; both on until the next whistle.
+- **The original's, met on the way:** one player called twice before one whistle is in the box list twice, both entries count his time down, and the count stays low until the next whistle (NHL '95, the same on B2A71969);
+  a hurt fighter on the Genesis comes out one game second after the other.
+- **Power play clock (Genesis):** GetLowestPen's own sum with the hurt player's time in, every second it was shown (2 s off at most, where it adds several times); a hurt fighter and an instigator against one fighter: 2:00. With
+  a 5:00 fighter ahead of two minors the original's sum shows only the first minor (1:55 where the sides were 3:54 from level).
+- **B2A71969 (NHL '95, 2:00 fights, option off):** 7 fights, both fighters $4000 and no strength lost, five pairs of ordinary minors 4 on 4; three in the box still miscounts as in the original.
+- Setting up: on the Genesis fighting ratings at 14 with Checking at 127 end nearly every fight with no loser; `states ... hurt` wears one fighter down ($44) and takes the injury roll's branch out of a scratch copy; the states are
+  played on the untouched ROM. A whistle written into the penalty buffer behind a delayed penalty hangs the retail game too: three runs left out.
