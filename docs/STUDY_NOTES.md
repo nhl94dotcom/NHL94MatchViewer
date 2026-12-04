@@ -11757,3 +11757,23 @@ tries, 0.49 in one of twenty. Ten people have a league rating and two or more ga
 - **The goalie 10 or more off the line** by distance: 49% / 50% within 50 units, 31% / 35% at 50-80, 26% / 28% at 80-110. One-timers across the middle within 110 units 67% / 76%, not across 42% / 32%, yet scored 25% / 37% against 26% / 23%: off the line isn't enough.
 - **A defender closes in:** 18% / 20% lost it inside 0.4 s (real), net xG after -0.02 / -0.05; still had it about +0.10 / +0.14, turned or straight alike. From ahead 21% / 21%, beside 17% / 20%, behind 11% / 12%.
 - **The strongest rated opponent (9 games)** took dekes on 49% of his shots (everyone else 13-41%) and scored on 41% of them. Nine games against one person: his style, not proof that more dekes win.
+
+### Carrying into the slot: which way in (2026-12-04)
+
+`analysis/slot_approach.py` (`--snes` for the SNES): 2,486 SNES and 1,484 Genesis moments in 62 and 48 games between people when a person's carrier in the attacking zone was about to skate into the slot (there within 0.5 s (real) at his speed),
+judged from that moment, so those knocked over on the way count. Puck gone: knocked down, poked or bumped off it before a pass or shot. Net: xG for less against over the next 15 game s. SNES / Genesis.
+
+| | times | knocked down | puck gone | net xG |
+|---|---|---|---|---|
+| straight at the goal line (under 30 degrees) | 1177 / 666 | 18% / 10% | 29% / 30% | +0.142 / +0.169 |
+| diagonal (30-60) | 749 / 405 | 16% / 12% | 24% / 24% | +0.131 / +0.174 |
+| across (60-110) | 363 / 290 | 15% / 9% | 21% / 27% | +0.159 / +0.147 |
+| out from low (over 110) | 197 / 123 | 8% / 11% | 24% / 29% | +0.148 / +0.204 |
+| the other person's skater within 80 units (27 ft), ahead | 713 / 484 | 19% / 15% | 26% / 30% | +0.112 / +0.146 |
+| the same, beside | 735 / 490 | 18% / 11% | 28% / 28% | +0.141 / +0.147 |
+| the same, behind | 230 / 149 | 7% / 5% | 20% / 28% | +0.231 / +0.222 |
+
+- **The way in hardly matters for the value.** SNES: the puck is gone less often going diagonally (-4.5 points, -8.2 to -0.7) or across (-8.0, -12.9 to -3.2) than straight; net xG the same (-0.012 and +0.017, both ranges through 0). Genesis: nothing clear.
+- **Where the other person's skater is does:** behind less ahead, net xG +0.119 (+0.072 to +0.170) / +0.076 (+0.010 to +0.141), knocked down -11.7 points / -9.3.
+- **A knockdown there costs little:** xG against over the next 15 game s 0.026 / 0.043 after one, 0.014 / 0.024 after a pass. What's lost is the chance (for: 0.009 / 0.035, after a shot 0.31 / 0.31).
+- What followed, not what each choice is worth from the same spot: people go when it looks open.
