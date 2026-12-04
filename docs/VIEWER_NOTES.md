@@ -682,6 +682,16 @@ put game 7's period break 19.7 s late (the stretch edge at the recording's 164.7
 Klima's goal at P2 4:38 showed over the first period's 0:00; the timeline was split at the period start (the stills
 then right). Six other goal stills (games 2, 3, 6) show the goal a second early: the panel about a second late there.
 
+### Three more overlay stats, the goalie event and rink highlights in the video (2026-12-04)
+
+Overlay stats `close_shots` (shots on and off goal from within 25 ft, and the goals), `own_zone_lost` (pucks lost in the team's own zone, and how many led to a shot) and `goalie_out` (shots with the goalie 5 ft or more off the line from the puck to the
+middle of the net, the match file's `gOff`: out of position, not "off his line"); event `goalie_out`. `overlay.html` strips the label's words from the start of an event's text: a new kind whose label starts with another's ("GOALIE OUT", "GOAL") needs
+its own entry in `split`.
+
+`tools/rink_highlights.py VIDEO TIMELINE OUT.mkv [--show shots,net,lost,goals] [--from S] [--to S] [--stills FOLDER]` draws on the ice in a copy of a Genesis session's video (1280 x 896, the same length and sound): a ring where each shot was released with its
+xG, the open part of the net when the goalie is out of position, a cross at every puck lost in the own zone (all of them: only the dear ones would give a goal away), and a small rink with the goal's build-up during the celebration. The camera comes from each
+frame (`analysis/vision/camera_track.py`), the moment from matching the recorded camera movement to the video's within 5 frames (a search of 75 moved six of 297 highlights to false places, up to 53 frames off).
+
 ## Quirky Events (2026-10-19)
 
 The user asked for the game's oddities in their own team-stats group, "Quirky Events" (viewer fillTeamStats, STAT_HELP,

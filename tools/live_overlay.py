@@ -9,20 +9,26 @@ calls `write` after each update with the whole match converted so far. It writes
 
 The team numbers come from season.py's per-game summary (the same as the season page), the events from the converter's
 lists. Every event has its game time (period and clock), its kind and a line of text; the overlay or OBS picks which kinds
-to show. Kinds: goal, big_save, big_miss, post, big_hit, hit, injury, penalty, giveaway (a giveaway that led to a goal), fight, streak.
+to show. Kinds: goal, big_save, big_miss, post, big_hit, hit, injury, penalty, giveaway (a giveaway that led to a goal), fight, streak,
+goalie_out (a shot on goal with the goalie out of position).
 A big save is a saved shot of xG BIG_SAVE_XG or more; a big miss, one of those that went wide.
 
 python tools/live_overlay.py MATCH.js [OUT]   writes stats.json and obs/ for a finished match file (a test)."""
 import bisect
 import json
+import math
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import deserve  # noqa: E402
 import season  # noqa: E402
+import xg  # noqa: E402
 
 BIG_SAVE_XG = 0.30
+CLOSE = 75            # units from the middle of the net: 25 feet
+GOALIE_OUT = 15       # units the goalie is off the straight line from the puck to the middle of the net (the viewer's row)
+NET_Y, ZONE_LINE = 268, 89
 RECENT = 5           # lines in events_recent.txt
 KEEP = 40            # events kept in stats.json (and the last 10 plain hits, which run to about 40 a game)
 PERIODS = ("1st", "2nd", "3rd", "OT")
@@ -144,6 +150,10 @@ def game_seconds(m, i):
     return total + max(0, clock[a] - clock[i])
 
 
+def goalie_out(x):
+    return (x.get("gOff") or 0) >= GOALIE_OUT and x.get("result") in ("goal", "save", "post")
+
+
 def story_stats(m, s, team, final=False):
     """Who is really ahead, and how (2026-11-22, the user: more stats for the stream):
     deserve_pct       the chance this team wins on the chances so far (tools/deserve.py, the viewer's "deserved to
@@ -154,7 +164,11 @@ def story_stats(m, s, team, final=False):
     manual_goalie     shots on goal faced with a person on the goalie, as saves / faced
     check_passes      bursts at the person's carrier answered with a pass that reached a teammate, as passed / bursts
     lead_time         game time spent ahead
-    turnovers_to_shots   this team's turnovers that became a shot against within 5 s (real), and goals: shots / goals"""
+    turnovers_to_shots   this team's turnovers that became a shot against within 5 s (real), and goals: shots / goals
+    close_shots       attempts from within 25 feet of the net, as goals / attempts
+    own_zone_lost     pucks lost in this team's own zone (dump-ins left out), as lost / led to a shot within 5 s (real)
+    goalie_out        shots on goal (posts too) with the other goalie out of position, GOALIE_OUT or more off the
+                      straight line from the puck to the middle of the net, as goals / shots (the viewer's row)"""
     t = s["teams"][team]
     shots = [x for x in m.get("shotList", []) if x["team"] == team and x.get("kind") in ("shot", "one-timer", "pass shot")]
     rated = [x for x in shots if x.get("xg") is not None]
@@ -180,6 +194,11 @@ def story_stats(m, s, team, final=False):
         if diff * (1 if team == 0 else -1) > 0:
             lead += game_seconds(m, len(m["t"]) - 1) - at
     to_shot = t.get("toShot") or [0, 0]
+    close = [x for x in shots if math.hypot(x["x"], NET_Y - abs(x["y"])) <= CLOSE]
+    lost = [x for x in m.get("turnovers", []) if x["from"] == team and x.get("kind") != "dump-in"
+            and x["y"] * (1 if xg.attacks_top(m, x["f"], team) else -1) <= -ZONE_LINE]
+    out = [x for x in shots if goalie_out(x)]
+    goals = lambda L: sum(1 for x in L if x.get("result") == "goal")
     return {
         "deserve_pct": round(100 * d["win"][team]) if d else None,
         "big_chances": f"{sum(1 for x in big if x.get('result') == 'goal')}/{len(big)}" if rated else None,
@@ -189,6 +208,9 @@ def story_stats(m, s, team, final=False):
         "check_passes": f"{sum(1 for e in bursts if e.get('out') == 0)}/{len(bursts)}" if "checkPasses" in m else None,
         "lead_time": clock_text(round(lead)),
         "turnovers_to_shots": f"{to_shot[0]}/{to_shot[1]}",
+        "close_shots": f"{goals(close)}/{len(close)}",
+        "own_zone_lost": f"{len(lost)}/{sum(1 for x in lost if x.get('shotAfter') is not None)}",
+        "goalie_out": f"{goals(out)}/{len(out)}" if not shots or any(x.get("gOff") is not None for x in shots) else None,
     }
 
 
@@ -232,6 +254,13 @@ def events(m):
             goalie = who(m, 1 - team, s["goalie"]) if s.get("goalie") is not None else "the goalie"
             add(s["f"], "big_save", 1 - team, f"BIG SAVE: {goalie} ({abbr(m, 1 - team)}) robs {who(m, team, s['idx'])}"
                 + f" (xG {s['xg']:.2f})")
+
+    # The goalie out of position: shown at the release, before what came of it.
+    for s in m.get("shotList", []):
+        if goalie_out(s):
+            t = s["team"]
+            add(s["f"], "goalie_out", t, f"GOALIE OUT: {who(m, t, s['idx'])} ({abbr(m, t)}) shoots, the {abbr(m, 1 - t)} "
+                + f"goalie {round(s['gOff'] / 3.01)} feet out of position")
 
     # Big misses: shots of the same high expected-goal value that went wide, touched by no goalie or skater (posts are
     # their own kind): the chances lost to the game's scatter (about 1.6 a game in the recorded Genesis games, 0.6 SNES).

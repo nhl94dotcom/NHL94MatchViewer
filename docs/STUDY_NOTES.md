@@ -11876,3 +11876,19 @@ opponent 38%) and scores 49% from 35-50 (59 dekes), 21% from 65 or more (48).
 
 **After a lost puck or a goal** (`analysis/after_events.py`, `--snes`): the dear ones are pucks lost while carrying in his own zone: xG against in 15 game s SNES 0.124 (that person) and 0.093 (everyone else), Genesis 0.190 and 0.126 (the ranges
 overlap); in the attacking zone 0.04 to 0.08. In the 60 game s after conceding, that person's net xG is +0.046 (-0.028 to +0.129) SNES, +0.106 (-0.090 to +0.302) Genesis: no sign of a slump.
+
+## 4-on-4 overtime in NOSE4Web's ROMs (2026-12-04, for NOSE4Web)
+
+`analysis/scoring_map/ot_4on4_check.py play ROM OUT CASE ...` / `report OUT` on eight ROMs (NHL '94 110643E5, 7AC04B51, EFA935AA; NHL '95 1BA2F66C, EF232F35; SNES 0B365F07, 7EC4A52D; SA-1 9274006E): computer games taken into overtime, penalties put in the
+penalty buffer, line changes on and off; about 3,700 overtime draws.
+- **Right on all eight:** C, LW, LD and RD a side at the opening draw, on their usual spots. One penalty 4 on 3, two 5 on 3, one each 3 on 3, two against one 4 on 3; the men come back in play and the next draw is 4 on 4. A penalty
+  from the third period opens overtime 4 on 3 (two: 5 on 3). Playoff overtime on the season ROMs 5 on 5. Penalty shots came back to the right numbers. The power play clock right at 4 on 3 and 5 on 3 (NHL '94 read off the screen every second;
+  the others from screenshots); with penalties on both teams it can show the original game's own sum rather than the time to level.
+- **Three or more of a team in the box:** 110643E5 and 1BA2F66C (no short-handed lineup fix) go down to two skaters; the lineup-fix ROMs, the SNES and the SA-1 never under three.
+- **The fault (EFA935AA): a hurt fighter whose team already has a man in the box.** 8 of 8 such fights in overtime gave 3 on 3 where it should be 4 on 3; 8 of 8 with nobody hurt were right; 2 of 2 carried over from the third period were wrong at overtime's
+  opening draw, 2 of 2 unhurt right. The hurt man's word carries $1000, and both overtime counters skip such words (`btst #4` at $FFC0C and $FFCE8); the original's own count at $123FA had the same test, and the
+  fights ROM has taken it out there. By the code a hurt fighter alone against an unhurt one is miscounted too (not played).
+- **No fight starts in overtime on EFA935AA:** the fight routine leaves when the period is past the third ($200250 `cmpi.w #2,$C466` / `bgt`). With that branch taken out in a scratch copy, 20 natural fights in 4-on-4 overtime: nobody lost, the only wrong draws the hurt
+  man's. A fight carried over from the third opens overtime 3 on 3.
+- **Not faults:** two men at one position for a while after changes on the fly (the right number of men): the retail ROM at 5 on 5 does it too. A penalty put by hand behind one whose penalty screen is up stops the SNES game for good (NHL '95: a whistle put
+  behind a waiting penalty): the script's doing; it waits for an empty buffer now.

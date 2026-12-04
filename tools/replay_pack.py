@@ -179,7 +179,7 @@ window.NHL94_SETTINGS = {
   replay: "1",
   // The numbers, in order, separated by commas (the list is in the guide).
   stats: "shots,xg,hits,faceoffs,power_play,save_pct",
-  // The events shown (goal, big_save, big_miss, post, injury, penalty, giveaway, streak, big_hit, hit).
+  // The events shown (goal, big_save, big_miss, post, injury, penalty, giveaway, streak, goalie_out, big_hit, hit).
   events: "goal,big_save,big_miss,post,injury,penalty,giveaway,streak",
   layout: "panel",      // panel, bar or ticker
   recent: "4",          // how many event lines

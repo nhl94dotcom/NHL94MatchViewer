@@ -109,6 +109,9 @@ A5. Choose what the panel shows. Everything is set in its address. Open the sour
                          as passed / times
           lead_time      game time spent in the lead
           turnovers_to_shots   turnovers that became a shot against within 5 seconds, and goals: shots / goals
+          close_shots    tries from within 25 feet of the net: goals / tries
+          own_zone_lost  pucks lost in their own zone / how many led to a shot against within 5 seconds
+          goalie_out     shots on goal with the other goalie out of position: goals / shots
     - events=...      which events appear, separated by commas. Without it, all of these but big_hit and hit
                       appear. Choose from:
           goal       goals, with scorer, assists, type (one-timer, power play ...) and "tying goal" / "go-ahead goal"
@@ -121,6 +124,7 @@ A5. Choose what the panel shows. Everything is set in its address. Open the sour
           penalty    a penalty, with the player and its length
           giveaway   a giveaway that led straight to a goal
           streak     a team's third (fourth ...) goal in a row
+          goalie_out a shot on goal taken with the goalie out of position (off unless you add it)
           fight      a fight (only on ROMs with fighting)
     - recent=4        how many event lines to show (newest at the top)
     - scale=1.2       bigger (or smaller, e.g. 0.8)

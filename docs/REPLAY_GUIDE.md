@@ -104,6 +104,9 @@ A6. Choose what the panel shows: in replay_settings.js (Notepad, as in A3). Afte
                          as passed / times
           lead_time      game time spent in the lead
           turnovers_to_shots   turnovers that became a shot against within 5 seconds, and goals: shots / goals
+          close_shots    tries from within 25 feet of the net: goals / tries
+          own_zone_lost  pucks lost in their own zone / how many led to a shot against within 5 seconds
+          goalie_out     shots on goal with the other goalie out of position: goals / shots
     - events: which events appear, separated by commas:
           goal       goals, with scorer, assists, type (one-timer, power play ...) and "tying goal" / "go-ahead goal"
           big_save   a save on a chance worth 0.30 expected goals or more
@@ -113,6 +116,7 @@ A6. Choose what the panel shows: in replay_settings.js (Notepad, as in A3). Afte
           penalty    a penalty, with the player and its length
           giveaway   a giveaway that led straight to a goal
           streak     a team's third (fourth ...) goal in a row
+          goalie_out a shot on goal taken with the goalie out of position (off unless you add it)
           big_hit    a player upended, or sent into the boards or the bench (about 7 a game)
           hit        every knockdown (about 40 a game: a lot)
     - layout: "panel" (numbers and events), "bar" (numbers in one row) or "ticker" (events only).
