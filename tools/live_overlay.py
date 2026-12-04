@@ -14,7 +14,6 @@ goalie_out (a shot on goal with the goalie out of position).
 A big save is a saved shot of xG BIG_SAVE_XG or more; a big miss, one of those that went wide.
 
 python tools/live_overlay.py MATCH.js [OUT]   writes stats.json and obs/ for a finished match file (a test)."""
-import bisect
 import json
 import math
 import sys
@@ -138,16 +137,20 @@ def more_stats(m, s, team):
     }
 
 
+_TICKS = [None, None]          # the clock list last counted, and its seconds played up to each sample
+
+
 def game_seconds(m, i):
-    """Game seconds played up to sample i (the clock's own count, period by period)."""
-    period, clock = m["period"], m["clock"]
-    total = 0
-    for p in range(period[i]):
-        a, b = bisect.bisect_left(period, p), bisect.bisect_left(period, p + 1)
-        if b > a:
-            total += max(0, clock[a] - clock[b - 1])
-    a = bisect.bisect_left(period, period[i])
-    return total + max(0, clock[a] - clock[i])
+    """Game seconds played up to sample i: the clock's own ticks down. Not its resets (2026-12-04): a period's first samples can still show the last one's
+    0:00, and after a game's end the clock can jump, which had stopped the time leading after the 1st period."""
+    clock = m["clock"]
+    if _TICKS[0] is not clock:
+        total, out = 0, [0]
+        for a, b in zip(clock, clock[1:]):
+            total += a - b if 0 < a - b <= 20 else 0
+            out.append(total)
+        _TICKS[:] = [clock, out]
+    return _TICKS[1][i]
 
 
 def goalie_out(x):

@@ -103,7 +103,7 @@ function value(v, k) {
 function split(e) {
   const t = e.text || '', i = t.indexOf(' - ');
   let rest = i >= 0 ? t.slice(i + 3) : t;
-  rest = rest.replace(/^(GOAL|BIG SAVE|BIG MISS|BIG HIT|HIT|OFF THE POST|INJURY|PENALTY|COSTLY GIVEAWAY|GOALIE OUT|FIGHT!?):?\s*/, '');
+  rest = rest.replace(/^(GOALIE OUT|GOAL|BIG SAVE|BIG MISS|BIG HIT|HIT|OFF THE POST|INJURY|PENALTY|COSTLY GIVEAWAY|FIGHT!?):?\s*/, '');
   return { time: e.period + ' ' + e.clock, rest };
 }
 
