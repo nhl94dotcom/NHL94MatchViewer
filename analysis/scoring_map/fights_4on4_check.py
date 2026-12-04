@@ -1,9 +1,10 @@
 """NOSE4Web's "Fights 4 on 4" (2026-12-03), NHL '94 on both systems and NHL '95: fighting majors never offset, so each
 fighter's team plays a skater short until he comes out; a player hurt in the fight stays out for the game and a
-substitute leaves the box for him.
+substitute leaves the box for him. (SNES builds from 53256998 on: he comes out himself, plays until the next line change or
+whistle, then is out: each hurt fighter's shift is in `own`, and played past a whistle or back on the ice later is a flag.)
 
 states ROM OUTDIR N [lines] [boxed] [hurt]   computer games with fights wanted (the fight ratings up while nobody is in the box; the SNES's loser
-                  hurt in every other fight; hurt, NHL '94 Genesis: one fighter worn down and always hurt, from a scratch copy) until N fights: each kept as a
+                  hurt in every other fight, with hurt in every one; hurt, NHL '94 Genesis: one fighter worn down and always hurt, from a scratch copy) until N fights: each kept as a
                   save state at the restart after it, with the penalty buffer (who was called for what, in order)
 play ROM OUTDIR OUT.jsonl [CASE ...]   from each state, the cases below, followed every game second
 minors ROM OUT.jsonl   two ordinary minors at one whistle, one a team (the offsetting builds, 2026-12-03)
@@ -19,7 +20,11 @@ fighter's team called 4 s in: three in the box; the fight's time ends first); mi
 ending last); period (12 s left in the period); ot (the same at the end of a tied third); whistle-K (a whistle called
 K frames before the first fighter's time ends); pull0 / pull1 (that side a goal down with 0:50 left in the third: its
 goalie pulled when the time ends; 0 the hurt or first fighter's side); lines (the fighters' teams' lines changed 3 s
-before the end). At real times: igoal (a goal 6 s in), real3 (two more minors on the hurt or first fighter's team, played out), real3goal (a goal
+before the end; lines-K.F: F frames after K s are left); lines-0: as he leaves the box; by a hook in a
+scratch copy that calls the game's setpersonel, since 2026-12-03 evening: before that the line cases changed nobody in play); change-S (SNES: S game seconds after the hurt fighter has
+come out himself); shift-S (the same, then a change every 10 game seconds and on through every period into overtime); again (SNES: a minor on the hurt fighter in his last shift); inst-K / insame-K (an instigator in the box: lines changed with K s left
+on his minor, the fighters' times 16 s longer / the same; change-S (SNES): the same S game
+seconds after the hurt fighter has come out himself. rest (then on through every period into overtime, 40 s of each, the score held level). At real times: igoal (a goal 6 s in), real3 (two more minors on the hurt or first fighter's team, played out), real3goal (a goal
 against them 10 s after all three sit). lonegoal (the others out after 3 s, then a goal against the team short only by the
 hurt or first fighter). ord1, ord2, ord2s, ord3 (the box emptied first; one minor, two at one whistle, two 15 s apart,
 three; then a goal: no fight; from the first three states). After each goal: who is let out against the least time left
@@ -59,6 +64,7 @@ class G94(K.G95):
         self.cpu()
 
     rec = staticmethod(lambda k: 0xB04A + 0x80 * k)
+    other = staticmethod(lambda ln: (ln + 1) % 3 if ln < 3 else 7 - ln if ln < 5 else 11 - ln)
     DST, BOX = 0x66, 0x9A
     gsp = lambda s: s.e.w(s.GP)
     clock = lambda s: s.e.w(s.CLK)
@@ -88,7 +94,10 @@ class G94(K.G95):
 
     def setline(s, t, v):
         s.e.setw(s.sm[t] + 0x16, v)
-        s.e.setb(s.sm[t] + 0x30, s.e.b(s.sm[t] + 0x30) | 1)
+        s.e.setw(0xE800 + 2 * t, 1)
+
+    def asked(s, t):
+        return s.e.w(0xE800 + 2 * t)
 
     def lines(s, t):
         return [[s.e.b(s.sm[t] + s.LINESAT + 8 * n + j) - 1 for j in range(7)] for n in range(7)]
@@ -229,6 +238,7 @@ class SN(G94):
         self.cpu()
 
     gsp = lambda s: s.m.w(0x1630)
+    other = staticmethod(lambda ln: (ln + 1) % 3 if ln < 3 else 7 - ln if ln < 5 else 11 - ln)
     clock = lambda s: s.m.w(0x1632)
     run_ = lambda s: s.m.w(0x15D6) == 0 and s.clock() > 0
     pos = lambda s, k: s16(s.m.w(0x0F43 + 2 * k))
@@ -260,7 +270,11 @@ class SN(G94):
 
     def setline(s, t, v):
         s.m.setw(0x1796 + 2 * t, v)
-        s.m.setw(0x17DE + 2 * t, s.m.w(0x17DE + 2 * t) | 1)
+        buf, o = (s.m.bw, 0xFF00) if s.m.sa1 else (s.e.ram, 0x1FF00)
+        buf[o + 2 * t] = 1
+
+    def asked(s, t):
+        return s.m.bw[0xFF00 + 2 * t] if s.m.sa1 else s.e.ram[0x1FF00 + 2 * t]
 
     def lines(s, t):
         return [[s.lb((0x1CE4, 0x1D1C)[t] + 8 * n + j) - 1 for j in range(7)] for n in range(7)]
@@ -327,6 +341,60 @@ class SN(G94):
         return True
 
 
+def line_hook(rom):
+    """A scratch copy (SNES) whose ChkOffsides (every step of play) first calls setpersonel for a team whose flag is set (work RAM $7F:FF00 / +2; SA-1 BW-RAM
+    $40:FF00): a line change in play at the frame asked for. Setting the team's line alone changes nothing until a whistle."""
+    import re
+    b = bytearray(Path(rom).read_bytes())
+    sa1 = b[0x7FD5] == 0x23
+    hx = bytes.fromhex
+    site = [x.start() for x in re.finditer(rb"\x64(.)\xa9\x02\x00\x85(.)\x22(...)\x64\2\xa9\x02\x00\x85\1\x22\3\xa9\x54\x00", bytes(b), re.S)]
+    lc = b.find(hx("c9010cb0"))                                                         # chk4lc: CompLine, setpersonel, printscores1, CompShoot
+    call = re.findall(rb"\x22...\x22(...)\x22...\x5c", bytes(b[lc:lc + 40]), re.S)
+    assert len(site) == 1 and len(call) == 1
+    at, a2, sp = site[0], b[site[0] + 6], call[0]
+    stub, flag = 0xDD000, 0x40FF00 if sa1 else 0x7FFF00
+    long_ = lambda o: ((0x80 + o // 0x8000) << 16 | 0x8000 + o % 0x8000).to_bytes(3, "little")
+    assert b[stub:stub + 0x100] == hx("ff") * 0x100
+    code = hx("08c23048da5a")                                                           # php, rep #$30, pha, phx, phy
+    for t in (0, 2):
+        f = (flag + t).to_bytes(3, "little")
+        body = hx("a900008f") + f + bytes([0xA9, t, 0, 0x85, a2]) + hx("22") + sp        # the flag off, a2 = the team, setpersonel
+        code += hx("af") + f + bytes([0xF0, len(body)]) + body
+    code += hx("7afa6828") + bytes(b[at:at + 7]) + hx("5c") + long_(at + 7)
+    b[stub:stub + len(code)] = code
+    b[at:at + 7] = hx("5c") + long_(stub) + hx("eaeaea")
+    d = Path(rom).parent / "_hook"
+    d.mkdir(exist_ok=True)
+    (d / Path(rom).name).write_bytes(b)
+    return str(d / Path(rom).name)
+
+
+def line_hook_gen(rom, g):
+    """The same for the Genesis games: ChkOffsides's first instruction (btst #gmoffs,gmode) becomes a call to a stub at the ROM's end. The flags are the words at
+    $FFE800 / $FFE802 (never written by the game's own play in these runs)."""
+    import re
+    b = bytearray(Path(rom).read_bytes())
+    hx = bytes.fromhex
+    sp = [x.start() for x in re.finditer(rb"\x48\xe7\xfc\xf8\x36\x6a..\x78\x05\x50\xeb", bytes(b), re.S)]
+    gm = g.GMODE.to_bytes(2, "big")
+    site = [x.start() for x in re.finditer(rb"\x08\x38\x00." + re.escape(gm) + rb"\x67\x00..(?:\x08\x38\x00...\x66\x00..)?\x32\x7c" + re.escape(g.sm[0].to_bytes(2, "big")), bytes(b), re.S)]
+    assert len(sp) == 1 and len(site) == 1, (sp, site)
+    stub = len(b) - 0x400
+    assert len(set(b[stub:stub + 0x100])) == 1, "the ROM's end isn't free"
+    code = b""
+    for n, team in enumerate(g.sm):
+        fl = (0xE800 + 2 * n).to_bytes(2, "big")
+        code += hx("4a78") + fl + hx("6716") + hx("4278") + fl + hx("48e7fffe347c") + team.to_bytes(2, "big") + hx("4eb9") + sp[0].to_bytes(4, "big") + hx("4cdf7fff")
+    code += bytes(b[site[0]:site[0] + 6]) + hx("4e75")
+    b[stub:stub + len(code)] = code
+    b[site[0]:site[0] + 6] = hx("4eb9") + stub.to_bytes(4, "big")
+    d = Path(rom).parent / "_hook"
+    d.mkdir(exist_ok=True)
+    (d / Path(rom).name).write_bytes(b)
+    return str(d / Path(rom).name)
+
+
 def system(rom):
     if str(rom).lower().endswith((".smc", ".sfc")):
         return SN
@@ -362,7 +430,8 @@ def states(rom, out, n, lines, boxed=False, always=False):
     out.mkdir(parents=True, exist_ok=True)
     index, seed, tag = [], 0, ('on' if lines else 'off') + ('b' if boxed else '') + ('h' if always else '')
     play_rom = rom
-    if always:
+    snes = system(rom) is SN                       # the SNES's loser is always hurt by his rating alone (want): no copy needed
+    if always and not snes:
         b = bytearray(Path(rom).read_bytes())
         assert b[0x20081E:0x200822] == bytes.fromhex('6e000034')
         b[0x20081E:0x200822] = bytes.fromhex('4e714e71')
@@ -387,8 +456,8 @@ def states(rom, out, n, lines, boxed=False, always=False):
                 g.cpu()
                 if g.clock() < 60 and g.run_() and (empty or boxed):
                     g.set_clock(250)
-            g.want(empty, None if always else hurt)
-            if always and frames % 60 == 0:                       # fighting at 14 wears down too slowly for a fall: one of the two is worn down
+            g.want(empty, True if always and snes else None if always else hurt)
+            if always and not snes and frames % 60 == 0:                       # fighting at 14 wears down too slowly for a fall: one of the two is worn down
                 two = [k for c, k in g.penbuf() if c == g.FIGHT and k < 12 and 0x1BC8 <= g.e.w(g.rec(k) + 0x58) <= 0x1CA0]
                 if len(two) == 2 and g.e.w(g.rec(two[0]) + 0x44) < 0x8000:
                     g.e.setw(g.rec(sorted(two)[len(index) % 2]) + 0x44, 0)
@@ -427,12 +496,21 @@ def states(rom, out, n, lines, boxed=False, always=False):
 
 CASES = ["full", "short", "goal", "goal2", "minors", "minors_last", "period", "ot", "whistle-40", "whistle-10", "whistle-2", "whistle+3", "pull0", "pull1", "lines", "igoal", "real3", "real3goal", "lonegoal",
          "ord1", "ord2", "ord2s", "ord3"]
+LONG = ("rest", "shift-2", "shift-4", "shift-8")             # on through the periods into overtime
 REAL = ("full", "igoal", "real3", "real3goal")                  # the box times as they are
 
 
 def classof(lines, i):
     c = Counter("D" if j in (1, 2) else "G" if j == 0 else "F" for ln in lines for j, q in enumerate(ln) if q == i)
     return c.most_common(1)[0][0] if c else "-"
+
+
+def hooked(rom):
+    c = system(rom)
+    if c is SN:
+        return line_hook(rom)
+    c.sm = (0xC6CE, 0xCA32) if c is G94 else (0xC288, 0xC5EE)
+    return line_hook_gen(rom, c)
 
 
 def play(rom, d, out, cases):
@@ -442,7 +520,7 @@ def play(rom, d, out, cases):
         f = d / f"{Path(rom).stem}_{tag}.json"
         if not f.exists():
             continue
-        g = system(rom)(rom, 0, lines)
+        g = system(rom)(hooked(rom), 0, lines)
         for si, r in enumerate(json.loads(f.read_text())):
             st = (d / r["state"]).read_bytes()
             for case in cases or CASES:
@@ -483,20 +561,42 @@ def one(g, r, si, case):
         for t in (0, 1):
             for i, v in secs(g, t):
                 g.setdst(t, i, v & 0xF800 | (ft if (t, i) in fighters else 34 if case != "minors_last" else 34))
-    base = 4 if case == "ot" else 3
+    inst = [(t, i) for c, _, t, i in r["pens"] if c == g.INST]
+    if case.startswith("ins"):
+        if not inst or inst[0] in fighters or inst[0][1] not in g.boxlist(inst[0][0]):
+            return dict(flags=[], left=[], rows=[], note="no instigator")
+        for t in (0, 1):
+            for i, v in secs(g, t):
+                if (t, i) in fighters or (t, i) in inst:
+                    g.setdst(t, i, v & 0xF800 | (24 if case.startswith("insame") or (t, i) in inst else 40))
+    base = 4 if case == "ot" or case in LONG else 3
     g.level((1, 1))
     g.set_clock({"full": 480, "period": 12, "ot": 12, "igoal": 480, "real3": 560, "real3goal": 560}.get(case, 250), 2 if case == "ot" else 0 if case == "period" else None)
     if case.startswith("pull"):
         dn = A if case == "pull0" else 1 - A
         g.level((1, 2) if dn == 0 else (2, 1))
         g.set_clock(50, 2)
-    out = dict(flags=[], left=[], rows=[], events=[])
+    out = dict(flags=[], left=[], rows=[], events=[], dbl=[0, 0])
     ice = [set(x[0] for x in look(g, t)["on"]) for t in (0, 1)]
     box = [g.boxlist(t) for t in (0, 1)]
     last, runs, t0, bad, did, f, idle, tail, restarts, was = None, 0, None, Counter(), Counter(), 0, 0, 0, 0, True
-    gone = set()
+    gone, ctl, changes = set(), set(), []
+
+    def change(why):
+        """Both teams change lines now (not while the last change asked for hasn't been made: the hook runs only while the puck is followed)."""
+        if any(g.asked(t) for t in (0, 1)):
+            did["since"] = 0
+            return
+        c = dict(f=f, why=why, gsp=g.gsp(), clock=g.clock(), run=g.run_(), box=[g.boxlist(0), g.boxlist(1)], on=[[x[0] for x in look(g, t)["on"] if x[1] > 0] for t in (0, 1)], went=[{}, {}], line=[])
+        for t in (0, 1):
+            ln = g.line(t)
+            g.setline(t, g.other(ln))
+            c["line"].append([ln, g.other(ln)])
+        changes.append(c)
+        did["lines"], did["since"] = 1, 0
+
     k0 = int(case[7:]) if case.startswith("whistle") else None
-    target = (hurt or fighters or [(0, 0)])[0]
+    target = inst[0] if case.startswith("ins") else (hurt or fighters or [(0, 0)])[0]
     px = None
     if type(g) is G94:
         import gen_long_power_play_check as LP
@@ -504,7 +604,9 @@ def one(g, r, si, case):
         g.e.want_frame = True
     bgn = None
     three = None
-    limit = 60 * 60 * (10 if case in REAL else 4)
+    limit = 60 * 60 * (10 if case in REAL or case in LONG else 4)
+    own, gline, stops, was_run = {}, [g.line(0), g.line(1)], 0, True           # hurt fighters who come out themselves (SNES)
+    rest_gsp, ot0 = None, None
     pending = []
     armed = None
     while f < limit:
@@ -534,6 +636,8 @@ def one(g, r, si, case):
                                     hurt=(t, i) in hurt, fighter=(t, i) in fighters, gk=g.goalie(t), clock=g.clock(), gsp=g.gsp(), others=len(b)))
                 if (t, i) in hurt:
                     gone.add((t, i))
+                elif (t, i) in fighters:
+                    ctl.add((t, i))                         # the fighter who isn't hurt: how an ordinary player fares after the box
             box[t] = b
         for p in list(pending):
             if f >= p["f"] + 3:
@@ -552,7 +656,69 @@ def one(g, r, si, case):
         for p in out["left"]:
             if run and not p["hurt"] and any(x[0] == p["who"][1] for x in look(g, p["team"])["on"]):
                 p["played"] = p.get("played", 0) + 1
-        for t, i in gone:
+        if isinstance(g, SN):
+            if was_run and not run:
+                stops += 1
+            for t in (0, 1):
+                if g.line(t) != gline[t]:
+                    gline[t] = g.line(t)
+                    for (tt, i), o in own.items():
+                        if tt == t and o["on"] is not None and o["off"] is None and o["line"] is None:
+                            o["line"] = f
+            for t, i in gone | ctl:
+                o = own.setdefault((t, i), dict(out=f, hurt=(t, i) in gone, on=None, off=None, line=None, stops=None, live=0, back=0, boxed=False, past=False, at=None, word=None, run_off=None))
+                here = any(x[0] == i for x in look(g, t)["on"])
+                o["boxed"] |= o["on"] is not None and i in g.boxlist(t)
+                if here and o["on"] is None:
+                    o["on"], o["stops"], o["at"] = f, stops, [g.gsp(), g.clock(), run]
+                elif here and o["off"] is None:
+                    o["live"] += run
+                    if run and stops > o["stops"] and not o["past"]:
+                        o["past"] = True
+                        if o["hurt"]:
+                            out["flags"].append(("hurt, played past a whistle", t, i, g.clock(), f"{g.dst(t, i):04X}"))
+                elif here:
+                    o["back"] += 1
+                    if o["back"] == 1 and o["hurt"]:                    # after a new penalty in his last shift he serves it and comes out again
+                        out["flags"].append(("hurt, out again after a new penalty" if o["boxed"] else "hurt, back on the ice", t, i, g.gsp(), g.clock(), f"{g.dst(t, i):04X}", run))
+                elif o["on"] is not None and o["off"] is None:
+                    o["off"], o["run_off"], o["word"], o["stops_off"] = f, run, f"{g.dst(t, i):04X}", stops - o["stops"]
+            was_run = run
+            S = int(case.split("-")[1]) if case.startswith(("change-", "shift-")) else None
+            if S is not None and run and not did["lines"] and any(o["hurt"] and o["on"] is not None and o["off"] is None and o["live"] >= 24 * S for o in own.values()):
+                change("after he came out")
+            if case == "again" and run and not did["again"]:                      # a minor on the hurt fighter 2 game seconds into his last shift
+                for (t, i), o in own.items():
+                    k = next((k for k in range(6 * t, 6 * t + 6) if g.pos(k) > 0 and g.idx(k) == i), None)
+                    if o["hurt"] and o["on"] is not None and o["off"] is None and o["live"] >= 48 and k is not None:
+                        g.call([k])
+                        did["again"] = 1
+                        out["events"].append(("minor on the hurt fighter", g.gsp(), g.clock()))
+            if case.startswith("shift-") and did["lines"] and run:                  # later changes: one every 10 game seconds of play
+                did["since"] += 1
+                if did["since"] >= 240 and all(not b for b in box):
+                    change("later")
+        for c in changes:
+            if f < c["f"] + 900:
+                for t in (0, 1):
+                    now = [x[0] for x in look(g, t)["on"] if x[1] > 0]
+                    for x in c["on"][t]:
+                        if x not in now and str(x) not in c["went"][t]:
+                            c["went"][t][str(x)] = [f - c["f"], run]
+        for t in (0, 1):
+            on_ = [x[0] for x in look(g, t)["on"]]
+            if run and len(set(on_)) < len(on_):
+                out["dbl"][t] += 1
+        if case in LONG and run and (not g.boxlist(0) and not g.boxlist(1)) and runs > 8:          # on through the periods into overtime, 40 s each
+            if g.gsp() != rest_gsp:
+                rest_gsp = g.gsp()
+                g.set_clock(40)
+            g.level((1, 1))
+            if g.gsp() == 3:
+                ot0 = ot0 or f
+                if f > ot0 + 24 * 38:
+                    break
+        for t, i in gone if not isinstance(g, SN) else ():
             if run and any(x[0] == i for x in look(g, t)["on"]):
                 bad["hurt on the ice", t] += 1
                 if bad["hurt on the ice", t] == 1:
@@ -612,11 +778,12 @@ def one(g, r, si, case):
                 g.call(sk[:2])
                 did["minors"] = 1
                 out["minors"] = [(A, g.idx(k)) for k in sk[:2]]
-            if case == "lines" and not did["lines"] and g.dst(*target) & 0x7FF == 3:
-                for t in (0, 1):
-                    ln = g.line(t)
-                    g.setline(t, (ln + 1) % 3 if ln < 3 else ln)
-                did["lines"] = 1
+            if case.startswith(("lines", "inst-", "insame-")) and not did["lines"] and not did.get("linesat"):
+                k, _, dly = (case.partition("-")[2] or "3").partition(".")
+                if int(k) and g.dst(*target) & 0x7FF == int(k) or not int(k) and target[1] not in g.boxlist(target[0]):
+                    did["linesat"] = f
+            if did.get("linesat") and not did["lines"] and f >= did["linesat"] + int(dly or 0):
+                change("by the box time")
         if armed is not None and g.score() == armed:
             bgn = ([g.tmap(0), g.tmap(1)], [secs(g, 0), secs(g, 1)], [c for c, k in g.penbuf() if k < 12 and c != 0x34 and c >= 0x10])
         if armed is not None and g.score() == armed and f < did["goalf"] + 400:
@@ -648,17 +815,19 @@ def one(g, r, si, case):
                 did["w"] = 1
                 out["events"].append(("whistle called", g.clock(), f"{v:04X}"))
         done = not g.boxlist(0) and not g.boxlist(1) and runs > 8 and (not ordn or "goal" in out)
-        if done and not pending:
+        if done and not pending and case not in LONG:
             tail += 1
-            if tail == 300 and run:
+            if not did["tw"] and tail >= (2400 if case.startswith(("lines", "change", "ins")) else 300) and run:
                 g.call([next(k for k in range(12) if g.pos(k) > 0)], g.WHISTLE)
                 did["tw"] = 1
-            if tail > (4000 if case == "full" else 900) and run and did["tw"] and restarts and f > did["settle"]:
+            if tail > (4000 if case == "full" or case.startswith(("lines", "change", "ins")) else 900) and run and did["tw"] and restarts and f > did["settle"]:
                 break
             if tail > 7000:
                 break
     out["frames"] = f
     g.e.want_frame = False
+    out["changes"] = changes
+    out["own"] = [dict(who=k, **v) for k, v in own.items()]
     out["end"] = dict(box=[g.boxlist(0), g.boxlist(1)], tmap=[g.tmap(0), g.tmap(1)], on=[len(look(g, t)["on"]) for t in (0, 1)], run=g.run_(), gsp=g.gsp(),
                       hurt=[(t, i, f"{g.dst(t, i):04X}", g.out_for_game(t, i)) for t, i in hurt],
                       fighters=[(t, i, f"{g.dst(t, i):04X}") for t, i in fighters if (t, i) not in hurt])

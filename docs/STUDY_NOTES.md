@@ -11505,6 +11505,36 @@ the time, a pulled goalie, a line change) and followed every game second.
 - Setting up: on the Genesis fighting ratings at 14 with Checking at 127 end nearly every fight with no loser; `states ... hurt` wears one fighter down ($44) and takes the injury roll's branch out of a scratch copy; the states are
   played on the untouched ROM. A whistle written into the penalty buffer behind a delayed penalty hangs the retail game too: three runs left out.
 
+- **The line-change cases above don't count (found later the same day):** setting a team's line changes nobody in play, so `lines` was only an ordinary run. Take out 12 of 144 runs on 288C55A9 and on 1E8542BC, 15 of 297 on
+  6EB82441 and on CBBD802C, 30 of 594 on the Genesis 4BC74A12, 15 of 297 on NHL '95 861134E3 and 7 of 66 on B2A71969. The script now starts a real change through a hook in a scratch copy (`setpersonel`).
+
+## The World Cup file: 53256998 against the league's 2E8759F1 (2026-12-03, NOSE4Web)
+
+The goalie fix, the SA-1 timing fixes, Fights 4 on 4 (2:00) and four control fixes; a fighter hurt in the fight comes out himself, plays one last shift and is then out. SA-1, USA at Canada.
+
+**Computer games, 70 a ROM, the same seeds, line changes on** (`snes_breakaway_check.py`, `snes_goalie_cross_check.py`, `snes_timing_check.py`; a game, +- one standard error; a minute is real, with the clock running):
+
+| | 2E8759F1 | 53256998 |
+|---|---|---|
+| Breakaways | 3.31 +- 0.20 | 2.60 +- 0.20 |
+| Penalties | 7.11 +- 0.26 | 6.63 +- 0.25 |
+| Goals | 2.17 +- 0.17 | 2.46 +- 0.21 |
+| Checks counted | 54.8 +- 0.8 | 50.2 +- 0.7 |
+| Steals a minute | 2.01 +- 0.06 | 1.19 +- 0.05 |
+| A save move on shots moving left / right | 94% / 0% | 94% / 95% |
+
+- Breakaways are down 0.71 +- 0.30, the checks and steals clearly down, penalties and goals within chance.
+- **Hurt fighters, 516 runs from 14 fights** (3 hurt at home, 11 visiting): nobody on the ice twice, the count right, and the hurt player off at the next change or whistle and never back, but after a new penalty in his
+  last shift: he serves it, has another shift and is then out (5 of 5 fights forced; 4 of 5 on 2E8759F1). A change already under way when he comes out usually doesn't take him off. Two runs stopped by a whistle called on
+  top of a waiting penalty (the same on 2E8759F1, and on retail: above).
+- **Controls:** B on defence did nothing 0 of 128 times (11 of 128); L / R while locked took a defenceman 20 of 34 (0 of 21); a one-timer swing ended with the puck held 1 of 50 (3 of 41). The shot fix
+  (`snes_person_shot_check.py`): plain wind-ups fired 48 of 50 on both; with the puck made loose for an instant, 3 of 50 (0 of 50): nearly always the swing itself is dropped, on both and in the retail trace too.
+- **Pucks placed:** moving right seen at the boards 0 of 240 (237 of 240); slide kept a second 0.886 (0.784; retail about 0.88).
+
+**A fight that never ends (both ROMs).** 1 of 231 fights: 2E8759F1, seed 54, third period, 1:46 left. Called at (-81, 197) and (-87, 211), by the end boards; the visitor drifts into the boards (y 250), his pflags going from
+$D400 to $5400 within 30 frames, both slide along the end to the far corner and never fight; the clock stayed stopped to the end of the run (40,000 frames). 53256998 loaded with the states of the last 14 frames before it does the same.
+With a pad on the home fighter (53256998) it sometimes resolved from the fight's start; once stuck, nothing tried freed it. Whether $8000 also goes in a normal fight wasn't looked at.
+
 ## The SA-1 scoring gap: 100 computer games on each ROM (2026-12-03, NOSE4Web)
 
 `snes_goalie_cross_check.py games` / `gap`: LA at Montreal, line changes off, seeds 1-100 on the retail SNES ROM (42212A77) and the SA-1 ROM with both fixes (76EEB3A9). The first 30 games had suggested the gap; games 31-100 test it.

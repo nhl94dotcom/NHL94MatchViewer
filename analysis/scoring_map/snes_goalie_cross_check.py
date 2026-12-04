@@ -4,7 +4,8 @@ so a puck moving right crossed far wide and the goalie made no save).
 
   cross OUT.json ROM ...      the same pucks on every ROM, put into live play one at a time (place, speed; loose, on the ice): the crossing x and frames the game
         works out at each end, against the first ROM's and against the sum done here
-  games ROM OUT.jsonl FIRST LAST     whole computer games between the ROM's first two teams (LA at Montreal; snes_timing_check.start's settings, line changes Off,
+  games ROM OUT.jsonl FIRST LAST     whole computer games between the ROM's first two teams (LA at Montreal; snes_timing_check.start's settings, line changes Off
+        (On with NHL94_LINES=on),
         no pad on either team), a line a game: every shot (sf2shot turning on) followed until it is stopped, with the puck, the crossing the goalie was given,
         his place and his save move; the game's own shots and goals
         (since 2026-12-03 also the shooter `by`, his wind-up `wind` in frames, `one` a one-timer, every skater's place `pl`, skaters a side; a game's power plays,
@@ -43,7 +44,8 @@ def crossing(x, y, vx, vy, end):
 
 def started(rom, seed):
     import snes_timing_check as T
-    keep, sys.argv = sys.argv, ["x", "games", "lines-off"]
+    import os
+    keep, sys.argv = sys.argv, ["x", "games"] + ([] if os.environ.get("NHL94_LINES") == "on" else ["lines-off"])
     e, m, L = T.start(str(rom), seed, Path(rom).parent / "_menu", False)
     sys.argv = keep
     return e, m, L
