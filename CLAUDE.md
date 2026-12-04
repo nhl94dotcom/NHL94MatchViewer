@@ -82,7 +82,7 @@ for the user's online league community (RetroArch 1.17, Genesis Plus GX and Snes
   WebSocket; tests `tests/replay_pack_check.py`, `tests/replay_obs_ws.py` (VIEWER_NOTES "The replay overlay").
   All in one command: `python tools/make_replay.py VIDEO` (finds the games, checks, goal stills to look at, the zip;
   Genesis and SNES).
-  `tools/rink_highlights.py` draws shots, open nets, lost pucks and goal build-ups on the ice in a copy of the video
+  `tools/rink_highlights.py` (more kinds in `rink_extras.py`) draws shots, open nets, good defence and goal build-ups on the ice in a copy of the video
   (Genesis; VIEWER_NOTES).
   The exe is the public build (the only one): it can't broadcast to a website (`tools/live_s3.py`, the S3 upload,
   is left out; the viewer's Help without "Watching live", between `<!-- broadcast` markers), but keeps the local

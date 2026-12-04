@@ -4,12 +4,14 @@ size, the same length and sound, so the replay pack made for the first one (tool
   python tools/rink_highlights.py VIDEO TIMELINE OUT.mkv [--show shots,net,goals,denied,broken] [--from S] [--to S] [--stills FOLDER]
 
 TIMELINE: the <video>.timeline.json make_replay wrote. --show: which of
-  shots   a ring where each shot was let go, with its chance of scoring (the converter's xG), for about a second
+  shots   a ring where each shot was let go, with its chance of scoring (the converter's xG), for about a second; not a puck
+          sent from the shooter's own side of the ice, unless it went in
   net     the part of the net the goalie leaves open as the shot is let go, when he is 5 feet or more off its line
   lost    a cross where a team loses the puck in its own zone (off unless asked for: the user, seeing it, found it unclear why those were marked)
   denied  one-timers that never came: a pass cut off (its way on and where it was going) or a swing that met no puck, with the chance a one-timer there
           would have had, as a range, when its middle is 40% or better
   broken  a breakaway, or a rush with one defender back, ended by a check, poke or steal before any shot
+  open, why, rebound, map, runs     tools/rink_extras.py (off unless asked for: the user is to see a sample)
   goals   after each goal, for the game's own celebration, a small rink with how the puck got there
 --from / --to: those video seconds only (a sample). --stills: a picture of each highlight's middle frame, to look at.
 
@@ -230,6 +232,11 @@ def broken(m):
     return out
 
 
+def stray(m, s):
+    """A puck sent from the shooter's own side of the ice: a mistake or a dump, not a shot to show (the user), unless it went in."""
+    return s["result"] != "goal" and s["y"] * (1 if xg.attacks_top(m, s["f"], s["team"]) else -1) < 0
+
+
 def events(tl, show, matches, rom=None):
     out = []
     caps = [load_match(matches / f"{g}.js") for g in tl["games"]]
@@ -241,7 +248,7 @@ def events(tl, show, matches, rom=None):
             if n is not None:
                 out.append(dict(kind=kind, game=gi, f=f, ms=m["t"][f], n=n, seg=tl["segments"].index(seg), **k))
         for s in m["shotList"]:
-            if s["team"] not in (0, 1) or s.get("kind") not in ("shot", "one-timer", "pass shot", "deflection"):
+            if s["team"] not in (0, 1) or s.get("kind") not in ("shot", "one-timer", "pass shot", "deflection") or stray(m, s):
                 continue
             if "shots" in show and s.get("xg") is not None:
                 add("shots", s["f"], x=s["x"], y=s["y"], p=s["xg"], team=s["team"])
@@ -263,8 +270,37 @@ def events(tl, show, matches, rom=None):
         if "goals" in show:
             for g in m["goals"]:
                 ab = (m.get("abbr") or [m["team1"], m["team2"]])[g["team"]]
-                add("goals", g["f"], team=g["team"], abbr=ab, **build_up(m, g))
+                b = build_up(m, g)
+                if "why" in show:
+                    import rink_extras
+                    b["why"], b["p"] = rink_extras.why(m, g, b)
+                add("goals", g["f"], team=g["team"], abbr=ab, **b)
+    if show & {"open", "rebound", "map", "runs"}:
+        out += extras(tl, show, matches, rom)
     return sorted(out, key=lambda e: e["n"])
+
+
+def extras(tl, show, matches, rom):
+    import rink_extras as X
+    out = []
+    for gi, g in enumerate(tl["games"]):
+        m = load_match(matches / f"{g}.js")
+        segs = [s for s in tl["segments"] if s[2] == gi]
+
+        def add(kind, f, **k):
+            n, seg = video_frame(segs, m["t"][f])
+            if n is not None:
+                out.append(dict(kind=kind, game=gi, f=f, ms=m["t"][f], n=n, seg=tl["segments"].index(seg), **k))
+        for name, find in (("open", lambda: X.open_men(m, rom)), ("rebound", lambda: X.rebounds(m, rom)), ("runs", lambda: X.runs(m))):
+            for f, k in find() if name in show else ():
+                add(name, f, **k)
+        for f, back, k in X.maps(m) if "map" in show else ():
+            n = video_frame(segs, m["t"][back])[0] if back else None
+            a = video_frame(segs, m["t"][f])[0]
+            if a is not None and (not n or (n - a) / FPS >= 6):
+                late = next((6.5 for q in m["goals"] if m["t"][f] - m["t"][q["f"]] < 6000), 0.8) if back is None else 0.8
+                add("map", f, secs=min(9.0, (n - a) / FPS - late - 0.8) if n else 9.0, late=late, **k)
+    return out
 
 
 def rgba(c, a):
@@ -363,7 +399,9 @@ def draw_goal(d, e, u, secs):
     a = min(1, secs / 0.25, (GOAL_TO - GOAL_FROM - secs) / 0.3)
     al = 255 * max(0, a)
     d.rounded_rectangle([PX, PY, PX + PW, PY + PH], 16, fill=rgba((12, 18, 34), al * 0.9), outline=rgba((255, 255, 255), al), width=3)
-    d.text((PX + 18, PY + 8), f"{e['abbr']} GOAL: HOW IT HAPPENED", font=MID, fill=rgba((255, 255, 255), al))
+    d.text((PX + 18, PY + 8), f"{e['abbr']} GOAL: {e.get('why') or 'HOW IT HAPPENED'}", font=MID, fill=rgba((255, 255, 255), al))
+    if e.get("p") is not None:
+        d.text((PX + PW - 18, PY + 8), f"{max(1, round(100 * e['p']))}%", font=MID, fill=rgba((255, 196, 0), al), anchor="ra")
     k = (PW - 40) / 620
     cx, cy = PX + PW / 2, PY + 46 + 127 * k
     s = 1 if e["up"] else -1
@@ -436,6 +474,7 @@ def frames_out(video, first, last):
 
 def main():
     import imageio_ffmpeg
+    import rink_extras
     ap = argparse.ArgumentParser()
     ap.add_argument("video"), ap.add_argument("timeline"), ap.add_argument("out")
     ap.add_argument("--show", default="shots,net,goals,denied,broken")
@@ -468,11 +507,14 @@ def main():
             e["d"], e["by"] = (sorted(x for _, x in near)[len(near) // 2] if near else 0), "neighbours"
         e["n"] += e["d"]
     print(f"{len(ev)} highlights; placed by their own camera movement {sum('by' not in e for e in ev)}, moved by", sorted({e["d"] for e in ev}), "frames", flush=True)
-    life = dict(shots=SHOT_S, net=NET_S, lost=LOST_S, goals=GOAL_TO, cut=DENIED_S, noshot=DENIED_S, broken=DENIED_S)
+    life = dict(shots=SHOT_S, net=NET_S, lost=LOST_S, goals=GOAL_TO, cut=DENIED_S, noshot=DENIED_S, broken=DENIED_S, open=DENIED_S, rebound=DENIED_S, runs=3.5)
     for e in ev:
+        if e["kind"] == "map":
+            e["n"] += round(e["late"] * FPS)
+            life["map"] = e["secs"]
         e["end"] = e["n"] + round(life[e["kind"]] * FPS)
     spans = []
-    for e in sorted((e for e in ev if e["kind"] != "goals"), key=lambda e: e["n"]):
+    for e in sorted((e for e in ev if e["kind"] not in ("goals", "map", "runs")), key=lambda e: e["n"]):
         if spans and e["n"] <= spans[-1][1] + 5:
             spans[-1][1] = max(spans[-1][1], e["end"])
         else:
@@ -498,24 +540,27 @@ def main():
             at_ += 1
         live = [e for e in live if n < e["end"]]
         big = np.repeat(np.repeat(f, S, 0), S, 1)
-        todo = [e for e in live if (n - e["n"]) / FPS >= GOAL_FROM] if not cam.get(n) else live
-        todo = [e for e in todo if e["kind"] != "goals" and n in cam or e["kind"] == "goals" and (n - e["n"]) / FPS >= GOAL_FROM]
+        todo = [e for e in live if (n in cam if e["kind"] not in ("goals", "map", "runs") else e["kind"] != "goals" or (n - e["n"]) / FPS >= GOAL_FROM)]
         if todo:
-            o = Image.new("RGBA", (W, HUD), (0, 0, 0, 0))
+            o = Image.new("RGBA", (W, H if any(e["kind"] == "runs" for e in todo) else HUD), (0, 0, 0, 0))
             d = ImageDraw.Draw(o, "RGBA")
-            for e in sorted(todo, key=lambda e: ("net", "lost", "broken", "noshot", "cut", "shots", "goals").index(e["kind"])):
+            for e in sorted(todo, key=lambda e: ("net", "lost", "open", "rebound", "broken", "noshot", "cut", "shots", "runs", "goals", "map").index(e["kind"])):
                 secs = (n - e["n"]) / FPS
                 if e["kind"] == "goals":
                     draw_goal(d, e, 0, secs - GOAL_FROM)
+                elif e["kind"] == "map":
+                    rink_extras.draw_map(d, e, secs, e["secs"])
+                elif e["kind"] == "runs":
+                    rink_extras.draw_run(d, e, secs / life["runs"])
                 else:
                     hp, vp = cam[n]
                     scr = lambda x, y: ((128 + x - hp) * SX, (112 - y + vp) * S)
-                    dict(shots=draw_shot, net=draw_net, lost=draw_lost, cut=draw_cut, noshot=draw_noshot, broken=draw_broken)[e["kind"]](d, e, scr, secs / life[e["kind"]])
+                    dict(shots=draw_shot, net=draw_net, lost=draw_lost, cut=draw_cut, noshot=draw_noshot, broken=draw_broken, open=rink_extras.draw_open, rebound=rink_extras.draw_rebound)[e["kind"]](d, e, scr, secs / life[e["kind"]])
             im = Image.fromarray(big).convert("RGBA")
             im.alpha_composite(o)
             big = np.asarray(im.convert("RGB"))
             for e in todo:
-                if a.stills and n == e["n"] + (4 if e["kind"] != "goals" else round(4 * FPS)):
+                if a.stills and n == e["n"] + (round(4 * FPS) if e["kind"] == "goals" else round(2 * FPS) if e["kind"] in ("map", "runs") else 4):
                     Image.fromarray(big).save(Path(a.stills) / f"{n:06d}_{e['kind']}.png")
         enc.stdin.write(big.tobytes())
         if n % 20000 == 0:
