@@ -2,6 +2,7 @@
 
   python analysis/slot_approach.py OUT.jsonl FOLDER_OR_FILE ... [--snes]          a line per approach
   python analysis/slot_approach.py report OUT.jsonl [--who=FILE]
+  python analysis/slot_approach.py strength OUT.jsonl ZONE.jsonl --who=FILE --ratings=FILE --person=U          his approaches by the opponent's rating (ZONE: zone_passing.py's output, for his time with the puck in the zone)
 
 An approach: a person's carrier in the attacking zone, outside the slot (within 45 units of the middle and 100 of the goal line; 3 units a foot), with it 0.25 s or more, whose speed (40 a second or more) puts him in
 the slot within 0.5 s (real).  Judged from that moment, so those knocked over before they get there count too.  One per 1.5 s.
@@ -140,11 +141,45 @@ def report(args):
             row(f"carry went on {a}-{b} s", [e for e in Z if a <= e["sec"] < b])
 
 
+def strength(args):
+    opt = lambda n: next(a[len(n) + 3:] for a in args if a.startswith(f"--{n}="))
+    who, rate, person = json.loads(Path(opt("who")).read_text()), json.loads(Path(opt("ratings")).read_text()), opt("person")
+    A, Z = [[json.loads(x) for x in open(a)] for a in args if not a.startswith("--")]
+    mine = lambda e: (who.get(e["name"]) or [None, None])[e["team"]] == person and rate.get(e["name"]) and rate[e["name"]][1 - e["team"]]
+    G = {}
+    for i, q in enumerate((A, Z)):
+        for e in q:
+            if mine(e):
+                G.setdefault(e["name"], (rate[e["name"]][1 - e["team"]], [], []))[1 + i].append(e)
+    g = [v for v in G.values() if v[1] and v[2]]
+    m, rng = lambda v: float(np.mean(v)) if len(v) else float("nan"), np.random.default_rng(0)
+    M = {"time with the puck in the zone, real minutes": lambda a, z: sum(e["sec"] for e in z) / 60, "approaches a minute of it": lambda a, z: 60 * len(a) / sum(e["sec"] for e in z), "approaches a game": lambda a, z: len(a), "reached the slot": lambda a, z: m([e["reached"] for e in a]),
+         "knocked down or lost it": lambda a, z: m([e["end"] in ("knocked down", "lost") for e in a]), "passed": lambda a, z: m([e["end"] == "pass" for e in a]), "shot": lambda a, z: m([e["end"] == "shot" for e in a]), "net xG an approach": lambda a, z: m([e["xgf"] - e["xga"] for e in a]),
+         "their man within 80 and ahead": lambda a, z: m([e["man"] < 80 and e["man_at"] == "ahead" for e in a]), "passes a spell in the zone": lambda a, z: m([e["n"] for e in z]), "xG a spell": lambda a, z: m([e["xg"] for e in z])}
+    rk = lambda v: np.argsort(np.argsort(v)).astype(float)
+    r = np.array([x[0] for x in g])
+    opp = sorted(set(r))
+    cut = [(0, 72), (72, 100)]
+    print(f"{person}: {len(g)} games against {len(opp)} rated opponents ({', '.join(f'{x:.0f}: {(r == x).sum()}' for x in opp)})\nmean a game: " + ", ".join(f"rated {a}-{b} ({((r >= a) & (r < b)).sum()})" for a, b in cut) + " | stronger less weaker (95%, whole opponents drawn) | rank correlation over opponents")
+    for k, f in M.items():
+        v = np.array([f(x[1], x[2]) for x in g])
+        lo, hi = [v[(r >= a) & (r < b)] for a, b in cut]
+        d = []
+        for _ in range(2000):
+            p = rng.choice(opp, len(opp))
+            a, b = [v[r == x] for x in p if x < 72], [v[r == x] for x in p if x >= 72]
+            if a and b:
+                d.append(np.concatenate(b).mean() - np.concatenate(a).mean())
+        print(f"  {k:44}{lo.mean():7.3f} {hi.mean():7.3f} | {hi.mean() - lo.mean():+.3f} ({np.percentile(d, 2.5):+.3f} to {np.percentile(d, 97.5):+.3f}) | {np.corrcoef(rk(np.array(opp)), rk(np.array([v[r == x].mean() for x in opp])))[0, 1]:+.2f}")
+
+
 if __name__ == "__main__":
     system = "snes" if "--snes" in sys.argv else "genesis"
     sys.argv = [a for a in sys.argv if a != "--snes"]
     if sys.argv[1] == "report":
         report(sys.argv[2:])
+    elif sys.argv[1] == "strength":
+        strength(sys.argv[2:])
     else:
         with open(sys.argv[1], "w") as fh:
             for f in files(sys.argv[2:]):

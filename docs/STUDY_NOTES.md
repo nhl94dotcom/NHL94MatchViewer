@@ -11830,3 +11830,22 @@ opponent, rebound, shot speed) fitted on the shots at a computer's goalie, each 
   attacking zone?" above, and for any won-lost comparison of something that makes goals.
 - **The kinds of shot hardly differ.** Of the gap, the mix explains +0.000 (kind), +0.004 (distance), +0.014 (off the middle) on the SNES; +0.018, +0.020, +0.012 on the Genesis. Shots from 110 or more units (37 ft) out: 13% won, 19% lost; 17%, 27%.
   Shooter's place, Shot Accuracy, Shot Power, the nearest opponent, crossing the middle: the same shares, +0.005 or less except the Genesis shooter's place (+0.012).
+
+### His own skater in the slot on defence: the score makes the won-lost gap, and what leaving it buys (2026-12-04)
+
+`analysis/slot_home.py` (`--snes`), moments every 0.25 s (real) with the other side's skater on the puck within 180 units (60 ft) of the goal line and the person on a skater: 26,026 SNES, 18,963 Genesis. Home: that skater within 45 of the middle and 110
+of the goal line. Moments overlap (each looks 2.5 s (real) ahead), so the rates are for comparing; ranges 95%, whole games drawn.
+
+- **One person's SNES games (24 won, 22 lost): home 61% in wins, 49% in losses; with the score at the moment held alike +1 point** (results dealt at random give as much 64% of the time). Ahead 64%, tied 60%, behind by one 45%, by two or more 36%.
+  He leaves the slot because he is behind. On the Genesis 43% and 42%; by the score 43, 45, 41, 33%.
+
+| home less not home, the puck in the same place | puck back within 2.5 s | xG against | goals against |
+|---|---|---|---|
+| SNES, everyone | -0.046 (-0.069 to -0.024) | -0.034 (-0.044 to -0.023) | -0.035 (-0.048 to -0.022) |
+| SNES, that person behind in period 3 (1,197 moments) | -0.041 (-0.112 to +0.038) | -0.050 (-0.087 to -0.009) | -0.074 (-0.122 to -0.029) |
+| Genesis, everyone | -0.040 (-0.065 to -0.015) | -0.018 (-0.029 to -0.003) | -0.027 (-0.044 to -0.009) |
+| Genesis, that person | -0.077 (-0.114 to -0.035) | -0.012 (-0.032 to +0.009) | -0.019 (-0.048 to +0.010) |
+
+- **Out of the slot the puck comes back a little sooner and more goals go in:** on the SNES about 5 more recoveries and 3 to 4 more goals against for each 100 moments. A skater may be out because he was beaten, which the puck's place doesn't show.
+- **Going into the slot against stronger opponents** (`slot_approach.py strength`, that person's 40 SNES games against 10 rated opponents; rated 72 or more less the rest): approaches a minute with the puck in the zone 17.9 and 17.2, reached the slot 58%
+  and 65% (-7 points, -11 to 0), passed 44% and 40%, lost it 22% and 20%, net xG an approach +0.147 and +0.124 (the last three all within chance). He tries as often and gets there a little less. The Genesis has one opponent under 72 (3 games): nothing to say.
