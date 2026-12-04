@@ -11694,3 +11694,32 @@ update every frame, the original mostly every second, so checkplcoll ran twice a
   a burst made a check 88 / 88 / 89%, holds and hooks 70 / 78 / 76%.
 - A man put down by hand elsewhere on the ice isn't met: checkplcoll goes by Ylist ($1583), which only a move updates. Test against men where the game left them.
 - **World Cup** (77CE524F / D30876E4, line changes on, 70 games each, all finished, per equal time): fights 1.55 +- 0.06 / 1.37 +- 0.06 (111 and 98; 2.0 standard errors), falls 50.6 / 41.8, checks 48.9 / 39.7, penalties 6.36 / 5.98.
+
+## What the better players do: a first pass (Genesis, 2026-12-04)
+
+`analysis/skill_traits.py` (`measure`, then `report`): 67 habits a side, from positions, buttons and the puck. Found in the 37 library games between people, then looked at in 11 games that played no part in the finding (3 of a very strong
+player's, 8 of a trial league's, read from two community sites' playbacks). Link: rank correlation of the two sides' difference in the habit with their xG difference. Repeats: the share of the spread that is between people (intraclass
+correlation, 11 people with 3 or more games; one person is in 29 of the 37 library games). Among 67 habits chance alone gives a link of 0.41 in half of all tries, 0.53 in one of twenty.
+
+| habit | link, library | fresh | repeats |
+|---|---|---|---|
+| goalie off the line from the puck to the net at the shot | +0.61 | +0.74 | 0.19 |
+| pucks lost a minute with it | -0.59 | -0.66 | 0.29 |
+| passes completed | +0.58 | +0.71 | 0.05 |
+| pucks won a minute the other side has it (the other side's losses again) | +0.56 | +0.59 | 0.17 |
+| his skater goal-side of the puck while defending | +0.43 | +0.66 | 0.32 |
+| pressed, then passed to nobody or an opponent | -0.27 | -0.64 | 0.25 |
+| passes with under a 50% chance, attacking zone | -0.31 | -0.53 | 0.11 |
+| seconds held before a pass | +0.31 | +0.34 | 0.31 |
+| shots faced with the person in net | -0.28 | -0.47 | 0.14 |
+
+- The first five pass chance's bar (the fifth only its middle); the rest are weak in the library and held up in the fresh games.
+- **By strength** (six rated people, 65 to 89% against an average coach: too few for more than a hint): the three strongest lose 12.5-13.1 pucks a minute with it, the other three 15.6-17.4. Pressed and passed away: 8, 8, 12, 15, 13, 20% from
+  the strongest down. Passes a minute with the puck 17, 21, 27, 29, 28, 36. In the league database (175,000 sides) completion rises from 60.5% (under 60) to 65.4% (90+), but passes tried don't fall with strength.
+- **Pass difficulty doesn't separate people**: a model of the lane, the receiver's and the passer's nearest opponents and the zone gives everyone's passes a 70-73% chance. Completions above it go with making chances (+0.56, +0.83) but hardly
+  repeat (0.06), and adding the defenders', receiver's and passer's movement, the passer's turn and the ratings didn't predict the fresh games' passes better (log loss 0.5471, 0.5467). Plainly useful: a lane with a defender within 15 units (5 ft)
+  55-58% completed, 25 or more 80%.
+- **In the library only, gone in the fresh games:** his skater's speed while defending (-0.52, -0.20), staying in the slot in his own end (+0.50, +0.03), the puck's sideways travel before a shot (+0.47, +0.10), nearer to opponents while carrying (-0.38,
+  +0.54). They may be one person's style, or series against a few opponents.
+- **Nothing either way:** reaction to a loose puck or a lost one, controlling the man nearest the puck, distance to the carrier, how often he switches, skating speed with the puck, loose pucks won above what the distances say.
+- Associations in the same games, not causes; 11 fresh games are few, and some share their people.
