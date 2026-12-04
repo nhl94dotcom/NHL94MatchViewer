@@ -11813,3 +11813,20 @@ opponent, rebound, shot speed) fitted on the shots at a computer's goalie, each 
 - **Whether to take him at all isn't settled.** From the moment he is taken more goals follow than from like moments without (SNES +0.053 in 2.5 s (real), Genesis +0.038), but the model of those moments explains only 1-3% of the spread, so it can't
   separate the choice from people taking him when it looks bad. Shots that never came because he was taken aren't in the table above either.
 - The person in most of the library is in net for 40% of the SNES shots they face (everyone else 26%), 18% on the Genesis (25%). Their SNES one-timers against: 68 in net, 34% scored, 23% expected (+11, 0 to +22); 101 with the computer's, 23%, 21%.
+
+### Better shots in wins than in losses: mostly what sorting by the result makes (2026-12-04)
+
+`analysis/shots_won_lost.py` (`--snes`): one person's unblocked shots in 46 SNES games (24 won, 22 lost) and 29 Genesis games (18, 11).
+
+| | SNES | Genesis |
+|---|---|---|
+| xG a shot, won / lost | 0.253 / 0.195 | 0.328 / 0.242 |
+| the gap (95%, whole games drawn) | +0.058 (+0.023 to +0.090) | +0.086 (+0.043 to +0.131) |
+| the gap with his shots dealt to his games at random, goals drawn from their xG (95%) | +0.050 (+0.010 to +0.092) | +0.052 (-0.006 to +0.110) |
+| random as large as the real gap | 36% of the time | 13% |
+| the gap against opponents he both beat and lost to | +0.074 (9) | +0.086 (5) |
+
+- **So the gap is no evidence that he shoots worse in some games:** a game where the good chances happen to fall is a game won. A bootstrap range away from zero doesn't show otherwise; the same goes for the xG a spell in "Passing too much in the
+  attacking zone?" above, and for any won-lost comparison of something that makes goals.
+- **The kinds of shot hardly differ.** Of the gap, the mix explains +0.000 (kind), +0.004 (distance), +0.014 (off the middle) on the SNES; +0.018, +0.020, +0.012 on the Genesis. Shots from 110 or more units (37 ft) out: 13% won, 19% lost; 17%, 27%.
+  Shooter's place, Shot Accuracy, Shot Power, the nearest opponent, crossing the middle: the same shares, +0.005 or less except the Genesis shooter's place (+0.012).
