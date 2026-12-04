@@ -250,6 +250,8 @@ def play_out(start, target, pp, sha, perfect, goalie, reach, shift, rng, stick=F
         if nh < 0:
             nh, vz = 0.0, -vz / 2 if vz < 0 else vz
         if (ny - front) * (y - front) <= 0 and ny != y:
+            if abs(y) > abs(front):
+                return "wide"                                 # out past the net from behind it: the net is in the way
             k = (front - y) / (ny - y)
             cx, cz = x + k * (nx - x), h + k * (nh - h)
             if cz > 13:

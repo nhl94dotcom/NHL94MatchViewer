@@ -416,7 +416,15 @@ def find_shots(m, goals=None):
                 q -= 1
             return anim(i, k) in SHOOT
         i, k = next(((i, k) for i, k in touches if swinging(i, k)), touches[0])
-        found = shot(i, k, team, 'one-timer' if swinging(i, k) else 'deflection')
+        # Point blank: the puck went from his stick to the goalie's within a sample, never seen loose: in his own shooting
+        # swing with the puck it is his shot (2026-12-02_1053_BOS-PHI P3 0:16, until 2026-12-04 a deflection, so no xG).
+        if not swinging(i, k) and own[i - 1] == k and (anim(i, k) in SHOOT or anim(i - 1, k) in SHOOT):
+            a = i - 1
+            while a > 0 and anim(a - 1, k) in SHOOT and own[a - 1] == k:
+                a -= 1
+            found = shot(i, k, team, 'shot', t[i] - t[a])
+        else:
+            found = shot(i, k, team, 'one-timer' if swinging(i, k) else 'deflection')
         found['known'] = g  # found only when the game counted it
         return add(found)
 

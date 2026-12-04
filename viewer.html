@@ -1538,6 +1538,7 @@ const XG = (() => {
       vz -= 102;
       if (nh < 0) { nh = 0; if (vz < 0) vz = -vz / 2; }
       if ((ny - front) * (y - front) <= 0 && ny !== y) {
+        if (Math.abs(y) > Math.abs(front)) return 'wide';  // out past the net from behind it: the net is in the way
         const k = (front - y) / (ny - y), cx = x + k * (nx - x), cz = h + k * (nh - h);
         if (cz > 13) return Math.abs(cx) <= 21 ? 'over' : 'wide';
         if (Math.abs(cx) <= 20 && cz < 13) return 'goal';
@@ -1746,6 +1747,7 @@ const XG_SNES = (rom => {
       let nh = h + STEP * vz / 4096;
       if (nh < 0) { nh = 0; if (vz < 0) vz = -vz / 2; }
       if ((ny - front) * (y - front) <= 0 && ny !== y) {
+        if (Math.abs(y) > Math.abs(front)) return 'wide';  // out past the net from behind it: the net is in the way
         const q = (front - y) / (ny - y), cx = x + q * (nx - x), cz = h + q * (nh - h);
         if (cz >= 13) return Math.abs(cx) <= 22 ? 'over' : 'wide';
         if (Math.abs(cx) <= 17) return 'goal';

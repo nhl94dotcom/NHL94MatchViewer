@@ -33,6 +33,9 @@ shared). Without a ROM the Genesis model runs without the stick.
 All in the game's own units, as its RAM holds them. Coordinates: the rink's centre is (0, 0), +Y up the screen; the
 goal lines are at Y ±264 (the Genesis net's front at ±261, the SNES's at ±259); X across, ±128 at the boards.
 
+A goal is the puck crossing the net's front from the ice side. A shot released behind the goal line that comes back out past the net is wide (2026-12-04: until then such a shot whose line
+crossed the mouth from behind counted as a goal in the play-out, up to 99%; none of the recorded shots from behind the goal line went in).
+
 | Input | Meaning | Units |
 | --- | --- | --- |
 | Puck spot | Where the puck is on the release frame (Genesis: height too) | game units |

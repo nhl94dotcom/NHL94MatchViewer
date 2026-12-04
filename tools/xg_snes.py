@@ -327,6 +327,8 @@ def play_out(px, py, tx, ty, tz, pp, sha, perfect, goalie, rng, rebound=False, l
         if nh < 0:
             nh, vz = 0.0, -vz / 2 if vz < 0 else vz
         if (ny - front) * (y - front) <= 0 and ny != y:
+            if abs(y) > abs(front):
+                return "wide"                                 # out past the net from behind it: the net is in the way
             q = (front - y) / (ny - y)
             cx, cz = x + q * (nx - x), h + q * (nh - h)
             if cz >= 13:
