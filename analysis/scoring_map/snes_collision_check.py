@@ -182,8 +182,7 @@ def kept(rom, out, first, last):
             e.run(4, hold=["START"])
             still = 0
     with open(out, "a") as fh:
-        fh.write(json.dumps(dict(rom=Path(rom).name, seed=first, frames=f, finished=over >= 120, n=c, odd=odd[:60])) + "
-")
+        fh.write(json.dumps(dict(rom=Path(rom).name, seed=first, frames=f, finished=over >= 120, n=c, odd=odd[:60])) + "\n")
     print(Path(rom).name, first, f, dict(c), odd[:3], flush=True)
 
 
