@@ -11723,3 +11723,17 @@ correlation, 11 people with 3 or more games; one person is in 29 of the 37 libra
   +0.54). They may be one person's style, or series against a few opponents.
 - **Nothing either way:** reaction to a loose puck or a lost one, controlling the man nearest the puck, distance to the carrier, how often he switches, skating speed with the puck, loose pucks won above what the distances say.
 - Associations in the same games, not causes; 11 fresh games are few, and some share their people.
+
+### The goalie off his line, and a defender closing in (2026-12-04)
+
+`analysis/skill_moves.py`, the same 37 library and 11 fresh games: 1,083 and 335 shots, 2,579 and 769 times an opponent came within 30 units (10 ft) of a person's carrier. Library / fresh.
+
+- **The goalie 10 or more units off the line:** shots from within 50 units (17 ft) of the goal line 51% / 59%, 50-80 out 23% / 26%, 80-110 out 15% / 11%. The puck having crossed the middle in the 1.5 s (real) before 34% / 41%, not 20% / 23%. One-timers
+  34% / 36%, his own carry 20% / 24%. With everything in one regression distance counts most (-1.9 and -1.5 units for each 50 out); crossing the middle +0.8 +- 0.5 and +1.6 +- 0.8.
+- **Crossing the middle, then shooting without a one-timer** (within 110 units, 37 ft; carried, or 0.6 s or more after a pass): scored 31% (202 shots) / 41% (47) against 21% (363) / 28% (117). The xG hardly differs (0.28 and 0.25; 0.23 and 0.27),
+  so it may be partly luck. For one-timers it didn't help in the library (36% against 48%) and did in the fresh games (46% against 39%).
+- **A person in net: the goalie further off** (10 or more units: 42% / 54%, the computer 19% / 24%; scored 34% / 37% against 22% / 28%). People take him for the dangerous shots, so not a fair comparison; with distance, kind and crossing allowed for, still +2.5 and +3.9 units.
+- **A defender closes in:** 19% / 23% lost the puck inside 0.4 s (real), net xG over the next 15 game s -0.02 / -0.03; whoever still had it +0.13 / +0.14 or so, a pass inside 0.4 s +0.11 / +0.09. From ahead 23% / 25% lost it at once, from beside 18% / 23%, from behind 10% / 14%.
+- **Turning away or skating straight on: no difference** once both are judged from 0.4 s on (turned less straight, same zone and direction: the puck 2 s later +2 points, -3 to +7; net xG -0.015, -0.052 to +0.019). A first count had turning far
+  ahead (65% against 43% still with the puck): a man must keep the puck to have turned, so those knocked off at once all counted as skating on.
+- **By person:** the shares of one-timers, carries and crossings differ without following strength. Shots from within 110 units: a very strong player 89%, the weakest rated one 57%, the rest 63-92%.
