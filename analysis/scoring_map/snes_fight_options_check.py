@@ -11,6 +11,9 @@ B-checks with penalties off. NOSE4Web's 1 MB fights, McMarkis's 2 MB and SA-1 bu
           and each of the two put in a shoulder check as it starts (computer games hardly ever start one there: checkfight wants both unlocked)
   bchecks OUT.jsonl TRIALS ROM ROM ...    a person's B-check from behind on a man without the puck: the same placed moments on every ROM (the first the base), penalties
           off and on: tripped or not, and with penalties on whether anything at all differs
+  words ROM OUT.jsonl SEED GAMES FIGHTS WORD ...    the first FIGHTS fights again with each of the two in turn in animation WORD (hex; 0 none) as it starts, the other one's
+          fight rating the higher: which team serves the instigator; words-report FILE.jsonl ... sums it up
+  hook ROM OUT_hook.smc    a copy of a 1 MB "every fight" ROM that keeps what the instigator test saw ("test" in the words lines: X, Y, their animations)
   report FILE.jsonl ..."""
 import json
 import random
@@ -35,6 +38,23 @@ def shoulder_words(rom):
         f = {(b"\x10\xf3", b"\x7a\xf2")}                           # 1 MB fights: one test a man
     assert len(f) == 1, f
     return {int.from_bytes(x, "little") for x in f.pop()}
+
+
+def test_hook(rom, out):
+    """A scratch copy of a 1 MB "every fight" ROM that writes down what its instigator test sees: X, Y and their animations at $7F:FF00 (work RAM nobody uses)."""
+    b = bytearray(Path(rom).read_bytes())
+    hx = bytes.fromhex
+    site = [m.start() // 2 for m in re.finditer("bda311c9....f0..c9....f0..b9a311c9", b.hex()) if m.start() % 2 == 0]
+    stub = 0xDD000
+    assert len(site) == 1 and set(b[stub:stub + 64]) == {0xFF}, site
+    at = site[0]
+    code = hx("")
+    for n, get in enumerate(("8a", "98", "bda311", "b9a311")):            # txa, tya, lda SPA,x, lda SPA,y; each sta long
+        code += hx(get + "8f") + (0x7FFF00 + 2 * n).to_bytes(3, "little")
+    code += bytes(b[at:at + 6]) + hx("6b")                                # the two instructions replaced (lda SPA,x / cmp), rtl
+    b[stub:stub + len(code)] = code
+    b[at:at + 6] = hx("22") + ((0x80 + stub // 0x8000) << 16 | 0x8000 + stub % 0x8000).to_bytes(3, "little") + hx("eaea")
+    Path(out).write_bytes(b)
 
 
 class G(F.SN):
@@ -96,7 +116,7 @@ def follow(g, before, start, limit=9000):
     return dict(two=two, before=before, start=start, seen=sorted(seen), most=most, end=buf_end, over=over, length=length, hurt=sorted(hurt_now), teams=team, gsp=g.gsp(), clock=g.clock())
 
 
-def fights(rom, out, seed, games, variants, forced=10**9):
+def fights(rom, out, seed, games, variants, forced=10**9, words=()):
     lowload.gentle()
     sh = shoulder_words(rom)
     log = open(out, "a")
@@ -134,17 +154,24 @@ def fights(rom, out, seed, games, variants, forced=10**9):
             after = bytes(g.e.serialize())
             if made < variants and ring and len(r["two"]) == 2 and at - ring[-1][0] <= 12 + 10:
                 flags = [("penalty", 0x4000, served), ("unavailable", 0x1000, served), ("nobody", 0x1000, [k for k in range(12) if k not in r["two"]])] if served else []
-                for case, mask, who in flags + [("shoulder", 0, [k]) for k in r["two"]]:
+                for case, mask, who in [(f"word-{w:04X}", 0, [k]) for w in words for k in r["two"]] or flags + [("shoulder", 0, [k]) for k in r["two"]]:
+                    word = int(case[5:], 16) if words else min(sh)
                     f0, st = ring[-1] if at - ring[-1][0] > 3 else ring[0]
                     g.e.unserialize(st)
                     ok = False
+                    if "hook" in Path(rom).stem:
+                        for q in range(8):
+                            g.e.ram[0x1FF00 + q] = 0xFF
                     for q in range(f0, at + 4):
                         g.rate(True)
                         if q >= at - 3 and not g.fighters():
                             for k in who:
                                 g.m.setw(PFLAGS + 2 * k, g.m.w(PFLAGS + 2 * k) | mask)
-                                if not mask:                          # in a shoulder check as the fight starts
-                                    for a, v in ((SPA, min(sh)), (SPA + 0x20, 0), (SPA + 0x40, 0xFFFF)):
+                                if words:                             # the other one the more willing
+                                    for j in r["two"]:
+                                        g.m.setw(RATING + 2 * j, 14 if j == k else 16)
+                                if not mask and word:                 # in a shoulder check as the fight starts
+                                    for a, v in ((SPA, word), (SPA + 0x20, 0), (SPA + 0x40, 0xFFFF)):
                                         g.m.setw(a + 2 * k, v)
                         b4 = g.snap()
                         g.e.run(1)
@@ -152,10 +179,12 @@ def fights(rom, out, seed, games, variants, forced=10**9):
                             ok = True
                             break
                     if not ok:
-                        log.write(json.dumps(dict(rom=Path(rom).stem, game=n, at=at, case=case, note="no fight")) + "\n")
+                        log.write(json.dumps(dict(rom=Path(rom).stem, game=n, at=at, case=case, who=who, note="no fight")) + "\n")
                         continue
                     v = follow(g, b4, g.snap(), 6000)
-                    v.update(rom=Path(rom).stem, game=n, at=at, shoulder=sorted(sh), case=case, served=served)
+                    v.update(rom=Path(rom).stem, game=n, at=at, shoulder=sorted(sh), case=case, served=served, who=who)
+                    if "hook" in Path(rom).stem:
+                        v["test"] = [g.e.ram[0x1FF00 + q] | g.e.ram[0x1FF01 + q] << 8 for q in (0, 2, 4, 6)]
                     log.write(json.dumps(v) + "\n")
                 made += 1
                 g.e.unserialize(after)
@@ -185,6 +214,32 @@ def starter(r):
             return set(sh), "shoulder"
         best = {k for k in (a, b) if s["rat"][k] == max(s["rat"][a], s["rat"][b])}
     return best, "rating"
+
+
+def words_report(files):
+    """Who served it: the forced man's team or the more willing one's, per ROM, word and forced man (the first or second of the two records)."""
+    by = defaultdict(Counter)
+    for r in (json.loads(x) for f in files for x in open(f)):
+        if not r["case"].startswith("word-"):
+            continue
+        t = by[r["rom"], r["case"]]
+        if r.get("note") or len(r["two"]) != 2 or r["who"][0] not in r["two"]:
+            t["not this fight"] += 1
+            continue
+        k = r["who"][0]
+        o = sum(r["two"]) - k
+        inst = [j for c, j in r["seen"] if c == INST]
+        held = int(r["case"][5:], 16) in (0, r["before"]["spa"][k]) and r["before"]["rat"][k] < r["before"]["rat"][o]
+        side = "first" if k < o else "second"
+        res = f"{len(inst)} instigators" if len(inst) != 1 else "forced man's team" if inst[0] // 6 == k // 6 else "more willing man's team"
+        t[f"{side}: {res}" + ("" if held else " (not set up)")] += 1
+        t["stuck"] += r["length"] is None
+        if len(inst) == 1:
+            s = r["before"]
+            ok = [j for j in range(inst[0] // 6 * 6, inst[0] // 6 * 6 + 6) if s["pos"][j] > 0 and not s["fl"][j] & 0x5000 and j not in r["two"]]
+            t["not the first who could"] += ok[:1] != inst
+    for k in sorted(by):
+        print(*k, {a: n for a, n in by[k].items() if n})
 
 
 def report(files):
@@ -258,6 +313,12 @@ if __name__ == "__main__":
     a = sys.argv
     if a[1] == "fights":
         fights(a[2], a[3], int(a[4]), int(a[5]), int(a[6]) if len(a) > 6 else 0, int(a[7]) if len(a) > 7 else 10**9)
+    elif a[1] == "words":
+        fights(a[2], a[3], int(a[4]), int(a[5]), int(a[6]), int(a[6]), [int(x, 16) for x in a[7:]])
+    elif a[1] == "hook":
+        test_hook(a[2], a[3])
+    elif a[1] == "words-report":
+        words_report(a[2:])
     elif a[1] == "bchecks":
         import snes_fight_options_bcheck as B
         B.main(a[2], int(a[3]), a[4:])

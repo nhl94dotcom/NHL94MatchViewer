@@ -11636,6 +11636,9 @@ counts on the ice and in the box right at every restart.
 - **Fights hardly ever start in a shoulder check.** checkfight's "On" rule wants both men unlocked, and the check locks; in computer play none did on any build. Each man put in one by hand: his own team's teammate serves it (2 MB 20 of 21, SA-1 22
   of 22 on "every"; the odd one lost the animation before the test). It can matter with McMarkis's Fights After Whistle, not played.
 - The 1 MB patch looks only at the man in X, for $F27A and $F310. McMarkis's pair is shoulder left and right, which on the 1 MB game are $F27A and **$F2AC**; $F310 is the right hip check. The new 1 MB code for "every" tests the same two words, on both men.
+- **Corrected in 46DB7068** (2026-12-04; 29E02785 with $F310 made $F2AC, both men, and the checksum; the patch's own test left alone). `snes_fight_options_check.py words`: 12 fights, each man in turn put in an animation as it starts, the other one the more
+  willing; the instigator served by the forced man's team: $F27A 18 of 23, $F2AC 17 of 23, $F310 0 of 23, none 0 of 24 (29E02785: 18, 0, 18, 0). The misses are the test's: in a copy that writes down what the instruction saw (`hook`, 9 fights), the
+  forced man's team served it 15 of 15 and 14 of 14 times the check was still there, and all 5 misses had lost it to another animation before the test.
 - **B-check from behind, penalties off** (60 placed moments a ROM; Checking against Agility 0-15 / 8-8 / 15-0): a person on the bases trips him 1 / 19 / 42 of 60 (1 MB), 3 / 24 / 41 (2 MB), 1 / 19 / 39 (SA-1); on the nine others 60, 58, 60 at every
   rating, as with penalties on and as the computer's on every ROM. **Penalties on:** the whole work RAM the same as the base's 120 frames on, in every one of the trials.
 - **Whole games on "every"**, 4 or 5 fights then left alone: 1 MB 6, SA-1 6, 2 MB 4 (5-minute periods set by hand), all finished.
