@@ -11892,3 +11892,7 @@ penalty buffer, line changes on and off; about 3,700 overtime draws.
   man's. A fight carried over from the third opens overtime 3 on 3.
 - **Not faults:** two men at one position for a while after changes on the fly (the right number of men): the retail ROM at 5 on 5 does it too. A penalty put by hand behind one whose penalty screen is up stops the SNES game for good (NHL '95: a whistle put
   behind a waiting penalty): the script's doing; it waits for an empty buffer now.
+
+**The fix for hurt fighters (2026-12-04): 9E112E09 (4 on 4) and 0665D5E5 (3 on 3) count a man until the seconds in his word have run out.** 435 overtime draws (255 and 180), none against the rule; a hurt man with
+time left was in the box at 81 of them. Cases `hfight` (a minor, then a fight with that team's man hurt or not), `hsolo` (the fight alone), `carryh` / `carryu` / `carryf` (from the third period), `hplay` (a man hurt in play, $FFFD /
+$FFFC, or a hurt fighter whose time is up, $1000, set by hand on a bench man, with a minor on his team: never counted), Fights 4 on 4 on and off.

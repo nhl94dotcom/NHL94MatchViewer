@@ -216,7 +216,7 @@ def denied(m, rom):
 
 
 def broken(m):
-    """Breakaways and rushes with one defender back that a check, poke or steal ended before any shot: [(frame of the loss, dict)]."""
+    """Breakaways and rushes with one defender back that a check, poke or steal ended before any shot (not in a period's last 2 seconds: the clock ended those): [(frame of the loss, dict)]."""
     t, out = m["t"], []
     for e in m["zoneEntries"]:
         a, d = e.get("odd") or (0, 9)
@@ -224,7 +224,7 @@ def broken(m):
             continue
         x = next((x for x in m["turnovers"] if x["from"] == e["team"] and x.get("lost", x["f"]) >= e["f"] - 5 and 0 <= t[x["f"]] - t[e["f"]] <= 3200
                   and x["f"] <= e["end"] + 5), None)
-        if x is None or x["how"] not in BY_HAND or any(s["team"] == e["team"] and t[e["f"]] <= t[s["f"]] <= t[x["f"]] + 2000 for s in m["shotList"]):
+        if x is None or x["how"] not in BY_HAND or m["clock"][x.get("lost", x["f"])] < 2 or any(s["team"] == e["team"] and t[e["f"]] <= t[s["f"]] <= t[x["f"]] + 2000 for s in m["shotList"]):
             continue
         out.append((x.get("lost", x["f"]), dict(team=e["team"], x=x["x"], y=x["y"], text="BREAKAWAY STOPPED" if d == 0 else f"{a}-ON-{d} BROKEN UP")))
     return out

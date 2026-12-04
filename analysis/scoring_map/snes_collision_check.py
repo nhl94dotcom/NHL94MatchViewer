@@ -6,6 +6,7 @@ with collisions every frame and the one with every second, side by side.
         side (gone through), whether one was bursting, whether one was a goalie, the clock running or stopped. Also how many frames have an odd gameframes count, by clock
   placed ROM OUT.jsonl PLACES [standing|coming|away]     the same meetings set up in open ice with the pad's own presses: a Home skater (pad 1) skates at a Visitor from 30-60 units, off to a side by 0-14, the Visitor standing,
         coming at him or going away: A (speed burst / body check), Y (hold / hook), B (sweep check), nothing; at a goalie; the clock running and stopped (gmclock 1 every frame)
+  kept ROM OUT.jsonl FIRST LAST     NOSE4Web's step-back fix: the places kept at BW-RAM $40:5850 (other writers; old places used)
   natural-report / placed-report FILE.jsonl ..."""
 import json
 import math
@@ -119,6 +120,71 @@ def natural(rom, out, first, last):
     with open(out, "a") as fh:
         fh.write(json.dumps(dict(rom=Path(rom).name, seed=first, frames=f, live=live, finished=over >= 120, odd=odd, steps=steps, gfstep=gfstep, falls=falls, meet=M.done)) + "\n")
     print(Path(rom).name, first, f, len(M.done), dict(falls), flush=True)
+
+
+KEPT = 0x5850                     # BW-RAM: 12 X words, 12 Y words, 12 gameframes words
+
+
+def kept(rom, out, first, last):
+    """The places NOSE4Web's step-back fix keeps (BW-RAM $40:5850-$5897) through whole games, every frame: on a build without the fix any write there is
+    another writer's; on the fixed one a write must be the skater's own old place, stamped with this step's gameframes, and a skater put back on one
+    must not have been moved there from afar (a faceoff, a change, the box)."""
+    import subprocess
+    if first != last:
+        for n in range(first, last + 1):
+            subprocess.run([sys.executable, __file__, "kept", str(rom), str(out), str(n), str(n)], check=True)
+        return
+    import lowload
+    import snes_60fps_cvc as C
+    e, m, L = G.started(rom, first)
+    bw = lambda: [m.bw[KEPT + 2 * i] | m.bw[KEPT + 2 * i + 1] << 8 for i in range(36)]
+    a, k0, c, odd = Frame(m, L), bw(), Counter(), []
+    b0, f, still, over, g0 = m.w(CLOCKSTOP) == 0, 0, 0, 0, m.w(GF)
+    prev_pos = [list(a.pos), [0] * 12]
+    while f < 70000 and over < 120:
+        e.run(1)
+        f += 1
+        run, per, clock, g = m.w(CLOCKSTOP) == 0, m.w(C.GSP), m.w(CLOCK), m.w(GF)
+        b, k1 = Frame(m, L), bw()
+        c["frames run" if run else "frames stopped"] += 1
+        for i in range(12):
+            w0, w1 = (k0[i], k0[12 + i], k0[24 + i]), (k1[i], k1[12 + i], k1[24 + i])
+            if w1 != w0:
+                c["writes"] += 1
+                if (g - w1[2]) & 0xFFFF > 1:
+                    c["writes not stamped with this step"] += 1
+                    odd.append(["stamp", f, i, g, list(w0), list(w1)])
+                d = min(math.hypot(s16(w1[0]) - z.x[i], s16(w1[1]) - z.y[i]) for z in (a, b))
+                c["kept place away from the man by over 12"] += d > 12
+                if d > 12:
+                    odd.append(["away", f, i, round(d), int(run)])
+            # put back: he was not on the kept place a frame ago, he is now, and it was kept on the step before
+            kx, ky = s16(w1[0]), s16(w1[1])
+            was, now = math.hypot(a.x[i] - kx, a.y[i] - ky), math.hypot(b.x[i] - kx, b.y[i] - ky)
+            if (g - w1[2]) & 0xFFFF == 1 and now < 1 <= was:
+                c["put back"] += 1
+                c["put back, the clock stopped"] += not run
+                c["put back from over 10 away"] += was > 10
+                if was > 10:
+                    odd.append(["jump", f, i, round(was), int(run), b.pos[i]])
+            c["jumps of over 12 in a frame, running"] += bool(run and b.pos[i] >= 0 and a.pos[i] >= 0 and math.hypot(b.x[i] - a.x[i], b.y[i] - a.y[i]) > 12)
+            c["came on or went off"] += (a.pos[i] < 0) != (b.pos[i] < 0)
+        c["whistles"] += b0 and not run
+        c["penalties"] += 0
+        a, k0, b0 = b, k1, run
+        goals = [m.w(0x178E), m.w(0x1790)]
+        over = over + 1 if not run and ((per == 2 and clock == 0 and goals[0] != goals[1]) or (per > 2 and (clock == 0 or goals[0] != goals[1]))) else 0
+        if f % 300 == 0:
+            C.computer_only(m)
+            lowload.breathe()
+        still = 0 if run else still + 1
+        if still > (300 if clock == 0 else 1200):
+            e.run(4, hold=["START"])
+            still = 0
+    with open(out, "a") as fh:
+        fh.write(json.dumps(dict(rom=Path(rom).name, seed=first, frames=f, finished=over >= 120, n=c, odd=odd[:60])) + "
+")
+    print(Path(rom).name, first, f, dict(c), odd[:3], flush=True)
 
 
 def natural_report(files):
@@ -279,6 +345,8 @@ if __name__ == "__main__":
     a = sys.argv
     if a[1] == "natural":
         natural(a[2], Path(a[3]), int(a[4]), int(a[5]))
+    elif a[1] == "kept":
+        kept(a[2], Path(a[3]), int(a[4]), int(a[5]))
     elif a[1] == "placed":
         placed(a[2], Path(a[3]), int(a[4]), a[5] if len(a) > 5 else None)
     elif a[1] == "natural-report":

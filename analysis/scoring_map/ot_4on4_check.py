@@ -10,6 +10,7 @@ play ROM OUTDIR [--off] [--playoff] [--seed N] [CASE ...]   each case from the s
      ps ps0 ps1  a penalty shot (even; with a minor of the home / visiting team running)
      long  a minor, the return, 220 s of play without a whistle of ours, four times over (--reg: in the third period instead)
      hfight  a minor, then a fight whose man of that team is hurt ($112C) or not, in turn; carryh / carryu the same from the third period
+     hsolo   the fight alone, one man hurt or nobody; hplay  a man hurt in play ($FFFD / $FFFC) or a hurt fighter whose time is up ($1000), with a minor on his team
      ffight  fights put in the penalty buffer (with an instigator, with a minor)
      rand  12 minutes of play with 1-3 men called every few seconds        fight  fights (a ROM with them), each followed until the box is empty
      carry0 carry1 carry2 carryf  a minor (two; a fight) from the third period: its own third period, so its own overtime
@@ -344,6 +345,39 @@ def case_(r, c, rnd):
             r.empty()
             r.play(4)
             r.whistle()
+    elif c == "hsolo":
+        # nobody in the box, then a fight with one man hurt (either team's) or nobody, in turn
+        for n in range(8):
+            r.until(lambda: g.run_() and not g.penbuf() and not g.boxlist(0) and not g.boxlist(1), 60 * 60 * 5)
+            r.play(2)
+            t, hurt = n // 2 % 2, n % 2 == 0
+            hurt_fight(r, rnd, t, hurt)
+            nd = len(r.draws)
+            r.until(lambda: len(r.draws) > nd and r.f > r.draws[-1]["f"] + 12, 9000)
+            r.ev.append(["hsolo", r.f, [t, hurt], snap(g)])
+            r.play(3)
+            r.whistle()
+            r.empty()
+            r.play(4)
+            r.whistle()
+    elif c == "hplay":
+        # a man out: hurt in play for the period / the game ($FFFD / $FFFC) or a hurt fighter whose time is up ($1000), put on a bench man, and a minor on his team, then one on the other too
+        for n in range(6):
+            r.until(lambda: g.run_() and not g.penbuf() and not g.boxlist(0) and not g.boxlist(1), 60 * 60 * 5)
+            r.play(2)
+            t = n % 2
+            on = [o[0] for o in F.look(g, t)["on"]]
+            i = next(i for i in range(5, 20) if i not in on and g.dst(t, i) == 0xFFFE)
+            g.setdst(t, i, (0xFFFD, 0x1000, 0xFFFC)[n % 3])
+            r.pens([(t, 1)] + ([(1 - t, 1)] if n >= 4 else []), [40, 50])
+            r.ev.append(["hplay", r.f, [t, i, f"{g.dst(t, i):04X}"], snap(g)])
+            r.play(3)
+            r.whistle()
+            r.empty()
+            r.play(4)
+            r.whistle()
+            r.ev.append(["hplay after", r.f, [t, i, f"{g.dst(t, i):04X}"], snap(g)])
+            g.setdst(t, i, 0xFFFE)
     elif c == "fight":
         for n in range(5):
             buf = []
