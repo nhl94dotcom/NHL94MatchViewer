@@ -1,9 +1,9 @@
-"""Two follow-ups to skill_traits.py (Genesis, 2026-12-04): what came before a shot with the goalie off his line, and what a carrier did as a defender closed in.
+"""Two follow-ups to skill_traits.py (both systems, --snes for the SNES; 2026-12-04): what came before a shot with the goalie off his line, and what a carrier did as a defender closed in.
 
-  python analysis/skill_moves.py OUT.jsonl FOLDER_OR_FILE ...          events, a line each
+  python analysis/skill_moves.py OUT.jsonl FOLDER_OR_FILE ... [--snes]          events, a line each
   python analysis/skill_moves.py report OUT.jsonl [--fresh=TEXT,TEXT] [--who=FILE]
 
-shot: how the shooter came by the puck (one-timed; a pass, shot within 0.6 s (real); a pass, later; his own carry), how far the puck went sideways in the 1.5 s (real) before, whether it crossed the
+shot: how the shooter came by the puck (SNES: a deke, the converter's `move`, whatever came before it; one-timed; a pass, shot within 0.6 s (real); a pass, later; his own carry), how far the puck went sideways in the 1.5 s (real) before, whether it crossed the
   middle, how far out, his nearest opponent, the goalie off the line (gOff), a person in net, xG, goal.  Penalty shots and the clock's last 5 seconds of a period are left out.
 press: an opponent comes within 30 units (10 ft) of a person's carrier who had nobody within 30 for 0.3 s: where he came from (ahead, beside or behind, by the way the carrier skates), and what the
   carrier did in the next 0.4 s (real): passed, shot, lost it; or, still with it then, had turned 45 degrees or more, kept straight on or stood. Then: did his team have the puck 2 s later, and xG for less
@@ -44,7 +44,7 @@ def events(m, source, name):
             g -= 1
         held = t[f] - t[g]
         passed = any(p["team"] == tm and p["result"] in ("completed", "one-timer") and g - 130 < p["f"] <= g + 2 for p in m["passes"])
-        how = "one-timer" if s["kind"] == "one-timer" else "pass, within 0.6 s" if passed and held < 0.6 else "pass, later" if passed else "his own carry"
+        how = "deke" if m.get("system") == "snes" and s.get("move") == "deke" else "one-timer" if s["kind"] == "one-timer" else "pass, within 0.6 s" if passed and held < 0.6 else "pass, later" if passed else "his own carry"
         a = int(np.searchsorted(t, t[f] - 1.5))
         w = P[a:f + 1, 0]
         out.append(dict(ev="shot", source=source, name=name, team=tm, how=how, held=round(float(held), 2), side=round(float(np.ptp(w))), cross=bool(w.min() < -12 and w.max() > 12), out=round(abs(NET * e - s["y"])), wide=round(abs(s["x"])),
@@ -115,7 +115,7 @@ def report(args):
             print(f"  {str(k):28}" + "  ||  ".join(c))
     B = lambda e, k, ed: next((f"{a}-{b}" for a, b in zip(ed, ed[1:]) if a <= e[k] < b), "more")
     bands = lambda ed: [f"{a}-{b}" for a, b in zip(ed, ed[1:])]
-    HOW = ["one-timer", "pass, within 0.6 s", "pass, later", "his own carry"]
+    HOW = (["deke"] if any(e.get("how") == "deke" for e in S) else []) + ["one-timer", "pass, within 0.6 s", "pass, later", "his own carry"]
     shots("how he came by it", lambda e: e["how"], HOW)
     ed = [0, 25, 50, 80, 120, 400]
     shots("the puck's sideways travel in the 1.5 s before (units, 3 a foot)", lambda e: B(e, "side", ed), bands(ed))
@@ -149,7 +149,7 @@ def report(args):
         press(f"... {z} zone", lambda e: e["act"], ACT, [e for e in Q if e["zone"] == z])
     for z in ("ahead", "beside", "behind"):
         press(f"... the defender from {z}", lambda e: e["act"], ACT, [e for e in Q if e["from_"] == z])
-    print("\nby person:  shots | one-timer / quick / later / own carry | crossed | goalie 10+ off | within 110 out | scored || pressed | passed, shot, lost it inside 0.4 s / turned, straight, stood | has it 2 s later: all, after a pass, turned, straight | net xG")
+    print("\nby person:  shots | (SNES: deke /) one-timer / quick / later / own carry | crossed | goalie 10+ off | within 110 out | scored || pressed | passed, shot, lost it inside 0.4 s / turned, straight, stood | has it 2 s later: all, after a pass, turned, straight | net xG")
     W = defaultdict(lambda: ([], []))
     for e in E:
         if e["who"]:
@@ -163,13 +163,15 @@ def report(args):
 
 
 if __name__ == "__main__":
+    system = "snes" if "--snes" in sys.argv else "genesis"
+    sys.argv = [a for a in sys.argv if a != "--snes"]
     if sys.argv[1] == "report":
         report(sys.argv[2:])
     else:
         with open(sys.argv[1], "w") as fh:
             for f in files(sys.argv[2:]):
-                if use(f):
+                if use(f, system):
                     m = json.loads(load_js_object(f))
-                    if m.get("system", "genesis") == "genesis":
+                    if m.get("system", "genesis") == system:
                         for e in events(m, f.parent.parent.name, f.stem):
                             fh.write(json.dumps(e) + "\n")

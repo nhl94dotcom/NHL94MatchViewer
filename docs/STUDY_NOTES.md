@@ -11737,3 +11737,23 @@ correlation, 11 people with 3 or more games; one person is in 29 of the 37 libra
 - **Turning away or skating straight on: no difference** once both are judged from 0.4 s on (turned less straight, same zone and direction: the puck 2 s later +2 points, -3 to +7; net xG -0.015, -0.052 to +0.019). A first count had turning far
   ahead (65% against 43% still with the puck): a man must keep the puck to have turned, so those knocked off at once all counted as skating on.
 - **By person:** the shares of one-timers, carries and crossings differ without following strength. Shots from within 110 units: a very strong player 89%, the weakest rated one 57%, the rest 63-92%.
+
+### The same on the SNES (2026-12-04)
+
+`skill_traits.py` and `skill_moves.py` with `--snes`: 74 habits, 48 library games between people (one person in 40 or more of them) and 14 fresh ones from a trial league (that person in 6). Chance alone gives a strongest link of 0.37 in half of all
+tries, 0.49 in one of twenty. Ten people have a league rating and two or more games; with ten, a rank correlation with strength needs about 0.64 to pass 1 in 20 for a single habit, and 74 were tried.
+
+| habit | link, library | fresh | fresh, without that person (8 games) | repeats | with strength |
+|---|---|---|---|---|---|
+| pucks lost a minute with it | -0.38 | -0.71 | -0.67 | 0.28 | -0.20 |
+| pressed: knocked off it | -0.36 | -0.51 | -0.52 | 0.17 | -0.41 |
+| shots a minute with the puck | +0.31 | +0.54 | +0.48 | 0.14 | -0.33 |
+| pressed: shot | +0.24 | +0.62 | +0.64 | 0.15 | +0.27 |
+| share of shots from within 110 units (37 ft) | +0.34 | +0.21 | +0.29 | -0.03 | -0.31 |
+
+- None of these passes chance's 1-in-20 bar in the library; they count because the fresh games agree. Losing the puck less is the one that held on both systems.
+- **Library only:** xG an attempt (+0.69, +0.03), the goalie off the line (+0.39, -0.10). **Fresh only:** passes completed (-0.07, +0.78), share of dekes (-0.03, +0.50). No strength column entry here is better than a hint.
+- **Dekes** are 29% / 30% of shots and score 31% / 38%; one-timers 34% / 31% and 23% / 30%. A deke after the puck crossed the middle 39% (84) / 46% (35), without 29% (268) / 35% (94). Shots from his own carry, not a deke, 14% / 19%.
+- **The goalie 10 or more off the line** by distance: 49% / 50% within 50 units, 31% / 35% at 50-80, 26% / 28% at 80-110. One-timers across the middle within 110 units 67% / 76%, not across 42% / 32%, yet scored 25% / 37% against 26% / 23%: off the line isn't enough.
+- **A defender closes in:** 18% / 20% lost it inside 0.4 s (real), net xG after -0.02 / -0.05; still had it about +0.10 / +0.14, turned or straight alike. From ahead 21% / 21%, beside 17% / 20%, behind 11% / 12%.
+- **The strongest rated opponent (9 games)** took dekes on 49% of his shots (everyone else 13-41%) and scored on 41% of them. Nine games against one person: his style, not proof that more dekes win.

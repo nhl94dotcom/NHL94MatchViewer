@@ -1,8 +1,9 @@
-"""What do the better players do (2026-12-04, the user)? Genesis. A battery of habits measured for each person in each recorded game with people on both sides, then three questions
+"""What do the better players do (2026-12-04, the user)? Both systems (--snes for the SNES). A battery of habits measured for each person in each recorded game with people on both sides, then three questions
 of each habit: does it go with better chances than the opponent's in the same game, does it repeat for the same person, and does it hold in games that played no part in finding it.
 
   measure OUT.jsonl MATCHES_FOLDER_OR_FILE ...    a row per side and game (only numbers, team abbreviations and the match's name)
-  report ROWS.jsonl [--fresh=TEXT,TEXT]           rows whose source holds one of the TEXTs are the fresh games: kept out of the finding
+  report ROWS.jsonl [--fresh=TEXT,TEXT] [--who=FILE] [--ratings=FILE]     rows whose source holds one of the TEXTs are the fresh games: kept out of the finding. FILE (private): {match: [home, away]},
+                                                  who it was / his strength (recorded_coaches.ratings): then each habit's rank correlation with strength over people, his mean over his games
 Units are the rink's (3 = 1 ft). Times are real seconds (the reactions, holds and air times are split-second ones); lengths of play in game seconds where said.
 Live play only (the clock running). "His skater": the one the person controls, not the goalie.
 
@@ -37,12 +38,12 @@ def files(args):
                 yield f
 
 
-def use(f):
+def use(f, system="genesis"):
     s = f.with_name(f.stem + ".summary.json")
     if not s.exists():
         return True                                                      # a converted test game without a summary: the caller named it
     s = json.loads(s.read_text(encoding="utf-8"))
-    return s.get("system", "genesis") == "genesis" and not s.get("bot") and all(s["humans"]) and s["finished"] and s["fromStart"]
+    return s.get("system", "genesis") == system and not s.get("bot") and all(s["humans"]) and s["finished"] and s["fromStart"]
 
 
 def measure(m, source, name):
@@ -235,6 +236,12 @@ def measure(m, source, name):
         mean = lambda v: float(np.mean(v)) if len(v) else np.nan
         r["shot: shooter's nearest opponent"], r["shot: puck's sideways travel in the second before"], r["shot: goalie off the line"] = mean(so), mean(sw), mean(sg)
         r["shot: goalie's own travel in the second before"], r["shot: shooter's speed"] = mean(gm), float(np.nanmean(spd)) if np.isfinite(spd).any() else np.nan
+        dk = [x for x in S if x.get("move") == "deke"]
+        r["shot: share dekes"], r["shot: xG of a deke"] = len(dk) / max(1, len(S)), mean([xg(x) for x in dk])
+        r["shot: share one-timers"], r["shot: xG of a one-timer"] = mean([x["kind"] == "one-timer" for x in S]), mean([xg(x) for x in S if x["kind"] == "one-timer"])
+        r["shot: xG an attempt"] = mean([xg(x) for x in S])
+        r["shot: share taken over by a person in net mid-shot"] = mean(["gTake" in x for x in S])
+        r["shot: share from within 110 out"] = mean([x < 110 for x in sd])
         r["shot: share after a teammate's pass"] = mean(["assist" in x for x in S])
         r["shot: a minute with the puck"] = len(S) / (ct / 60)
         r["shot: distance"], r["shot: share within 0.6 s of getting the puck"] = mean(sd), mean([x < 0.6 for x in sq])
@@ -404,14 +411,28 @@ def report(args):
         msb, msw = sum(len(x) * (x.mean() - mu) ** 2 for x in g) / (a - 1), sum(((x - x.mean()) ** 2).sum() for x in g) / (n - a)
         n0 = (n - sum(len(x) ** 2 for x in g) / n) / (a - 1)
         rep[k] = (msb - msw) / (msb + (n0 - 1) * msw)
+    rate = json.loads(Path(next(a[10:] for a in args if a.startswith("--ratings="))).read_text()) if any(a.startswith("--ratings=") for a in args) else {}
+    by = defaultdict(list)
+    for q in R:
+        x = (rate.get(q["name"]) or [None, None])[q["team"]]
+        if x and not new(q):
+            by[x].append(q)
+    by = {k: x for k, x in by.items() if len(x) >= 2}
+
+    def strength(k):
+        z = [(x, np.nanmean([q["m"].get(k, np.nan) for q in g])) for x, g in by.items()]
+        z = [a for a in z if np.isfinite(a[1])]
+        return spear([a[0] for a in z], [a[1] for a in z]) if len(z) > 4 else np.nan
+    if by:
+        print("rated people with two or more games:", {k: len(x) for k, x in sorted(by.items())}, "; a rank correlation of", round(float(np.sort([abs(spear(np.arange(len(by)), rng.permutation(len(by)))) for _ in range(4000)])[3800]), 2), "comes by chance 1 time in 20 for one habit")
     print("people with three or more games:", {k: len(x) for k, x in P.items()})
-    print(f"{'habit':78}{'link':>6}{'fresh':>7}{'repeats':>9} | mean, side with the better chances / the other (first games) | fresh")
+    print(f"{'habit':78}{'link':>6}{'fresh':>7}{'repeats':>9}{'strength':>9} | mean, side with the better chances / the other (first games) | fresh")
     for k in sorted(names, key=lambda k: -abs(spear(dm(A, k), ya))):
         def mm(Z, y):
             w = [g[0 if d > 0 else 1]["m"].get(k, np.nan) for g, d in zip(Z, y)]
             l = [g[1 if d > 0 else 0]["m"].get(k, np.nan) for g, d in zip(Z, y)]
             return f"{np.nanmean(w):8.2f} /{np.nanmean(l):8.2f}"
-        print(f"{k[:77]:78}{spear(dm(A, k), ya):+6.2f}{spear(dm(B, k), yb) if B else 0:+7.2f}{rep[k]:9.2f} | {mm(A, ya)} | {mm(B, yb) if B else ''}")
+        print(f"{k[:77]:78}{spear(dm(A, k), ya):+6.2f}{spear(dm(B, k), yb) if B else 0:+7.2f}{rep[k]:9.2f}{strength(k):+9.2f} | {mm(A, ya)} | {mm(B, yb) if B else ''}")
     if who:
         print("\nby person (mean):", " ".join(f"{k}({len(x)})" for k, x in P.items()))
         for k in names:
@@ -420,12 +441,14 @@ def report(args):
 
 def main():
     cmd, args = sys.argv[1], sys.argv[2:]
+    system = "snes" if "--snes" in args else "genesis"
+    args = [a for a in args if a != "--snes"]
     if cmd == "measure":
         out = Path(args[0])
         done = {json.loads(x)["name"] for x in open(out)} if out.exists() else set()
         with open(out, "a") as fh:
             for f in files(args[1:]):
-                if f.stem in done or not use(f):
+                if f.stem in done or not use(f, system):
                     continue
                 m = json.loads(load_js_object(f))
                 for r in measure(m, f.parent.parent.name, f.stem):
