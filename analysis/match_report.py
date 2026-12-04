@@ -228,7 +228,7 @@ def report(name):
             if m["role"][f * K + k] in "012345":
                 ice[k // 6][G.roster(f, k)] += dt
     for team in (0, 1):
-        regs = [i for i, _ in ice[team].most_common(7) if i >= 0]
+        regs = [i for i, _ in ice[team].most_common(7) if 0 <= i < len(m["rosters"][team])]
         cells = []
         for i in regs:
             r = m["rosters"][team][i]
