@@ -11777,3 +11777,19 @@ judged from that moment, so those knocked over on the way count. Puck gone: knoc
 - **Where the other person's skater is does:** behind less ahead, net xG +0.119 (+0.072 to +0.170) / +0.076 (+0.010 to +0.141), knocked down -11.7 points / -9.3.
 - **A knockdown there costs little:** xG against over the next 15 game s 0.026 / 0.043 after one, 0.014 / 0.024 after a pass. What's lost is the chance (for: 0.009 / 0.035, after a shot 0.31 / 0.31).
 - What followed, not what each choice is worth from the same spot: people go when it looks open.
+
+### Passing too much in the attacking zone? (2026-12-04)
+
+`analysis/zone_passing.py` (`--snes`): 3,648 SNES and 2,962 Genesis spells with the puck in the attacking zone (until the other side has it, it leaves the zone, play stops or a shot; a rebound starts a new one), 62 and 48 games between people.
+Net: the spell's xG less xG against in the 15 game s after. Ranges 95%, whole games drawn. What followed, not what a choice is worth from the same spot.
+
+| the choice | SNES, net passed / didn't | difference | Genesis | difference |
+|---|---|---|---|---|
+| first man with it passes or not | 0.071 / 0.089 | -0.019 (-0.034 to -0.003) | 0.102 / 0.071 | +0.031 (+0.008 to +0.052) |
+| after one completed pass, again or not (one-timers left out) | 0.106 / 0.052 | +0.054 (+0.014 to +0.100) | 0.110 / 0.056 | +0.054 (+0.003 to +0.104) |
+
+- **The first pass pays on the Genesis and not on the SNES;** a second one, when the first wasn't one-timed, did on both. After two, too few to say.
+- Leaving the one-timers in turns the second row round (a one-timer is settled by the pass before it), so they must be left out.
+- **The person in most of the library** passes 0.70 times a spell on both systems, everyone else 0.53 / 0.44, for the same net on the SNES (+0.080, +0.081) and more on the Genesis (+0.106, +0.075).
+- **Their wins and losses don't differ in it:** passes a spell 0.68 won, 0.73 lost (difference -0.05, -0.15 to +0.05) on the SNES; 0.72 and 0.67 (+0.04, -0.06 to +0.16) on the Genesis. xG a spell does: 0.122 / 0.088 and 0.154 / 0.110. More passes
+  were picked off in their SNES wins (19%) than losses (15%).
