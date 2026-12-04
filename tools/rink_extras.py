@@ -183,14 +183,14 @@ def draw_open(d, e, scr, u):
         d.ellipse([x - 7, y - 7, x + 7, y + 7], fill=R.rgba((255, 255, 255), a))
         d.ellipse([x - 4, y - 4, x + 4, y + 4], fill=R.rgba(GREEN, a))
     R.dashed_ring(d, *q, GREEN, a)
-    R.label(d, *q, 11 * R.S, ["OPEN MAN", R.chance(e["c"])], GREEN, a)
+    R.label(d, e, *q, 11 * R.S, ["OPEN MAN", R.chance(e["c"])], GREEN, a, hold=True)
 
 
 def draw_rebound(d, e, scr, u):
     a = 255 if u < 0.7 else 255 * (1 - u) / 0.3
     q = scr(e["x"], e["y"])
     R.dashed_ring(d, *q, PURPLE, a)
-    R.label(d, *q, 11 * R.S, ["REBOUND, NO SHOT", R.chance(e["c"])], PURPLE, a)
+    R.label(d, e, *q, 11 * R.S, ["REBOUND, NO SHOT", R.chance(e["c"])], PURPLE, a)
 
 
 def draw_run(d, e, u):

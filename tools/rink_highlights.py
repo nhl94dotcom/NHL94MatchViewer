@@ -318,6 +318,12 @@ def outlined(d, xy, text, fnt, fill, a, anchor="mm"):
     d.text(xy, text, font=fnt, fill=rgba(fill, a), anchor=anchor, stroke_width=4, stroke_fill=rgba((255, 255, 255), a))
 
 
+def shot_text(x, y):
+    """Where a shot's percentage goes: under its ring, above it when the score box is in the way."""
+    ty = y + 11 * S + 30
+    return min(max(x, 60), W - 60), ty if ty <= HUD - 24 else y - 11 * S - 70
+
+
 def draw_shot(d, e, scr, u):
     x, y = scr(e["x"], e["y"])
     a = 255 if u < 0.6 else 255 * (1 - u) / 0.4
@@ -326,10 +332,7 @@ def draw_shot(d, e, scr, u):
     for r, w, al in ((11, 6, a),) + (((11 * grow, 4, a * (1 - u * 4)),) if grow else ()):
         d.ellipse([x - r * SX, y - r * S, x + r * SX, y + r * S], outline=rgba((255, 255, 255), al), width=w + 5)
         d.ellipse([x - r * SX + 2, y - r * S + 2, x + r * SX - 2, y + r * S - 2], outline=rgba(c, al), width=w)
-    ty = y + 11 * S + 30
-    if ty > HUD - 24:
-        ty = y - 11 * S - 70
-    outlined(d, (min(max(x, 60), W - 60), ty), f"{max(1, round(100 * e['p']))}%", BIG, c, a)
+    outlined(d, shot_text(x, y), f"{max(1, round(100 * e['p']))}%", BIG, c, a)
 
 
 def draw_net(d, e, scr, u):
@@ -355,12 +358,25 @@ def draw_lost(d, e, scr, u):
 BLUE, GREY = (20, 70, 200), (70, 80, 95)
 
 
-def label(d, x, y, r, lines, c, a):
-    """Text under the spot (above it when the score box is in the way), kept on the screen."""
+TAKEN = []                        # this frame's percentages: labels keep off them
+
+
+def label(d, e, x, y, r, lines, c, a, hold=False):
+    """Text under the spot (above it when the score box or a shot's percentage is in the way; the side it starts on is kept), gone when the spot
+    has left the screen unless hold."""
     w = max(d.textlength(q, font=MID) for q in lines) / 2 + 12
-    top = y + r + 22 if y + r + 22 + 34 * len(lines) < HUD else y - r - 22 - 34 * (len(lines) - 1)
+    h = 34 * (len(lines) - 1)
+    cx = min(max(x, w), W - w)
+    under, over = y + r + 22, y - r - 22 - h
+    hit = lambda top: any(abs(p[0] - cx) < w + 45 and top - 45 < p[1] < top + h + 45 for p in TAKEN)
+    if not hold and not (0 <= y <= HUD and 0 <= x <= W):
+        return
+    if "side" not in e:
+        e["side"] = under + h + 34 < HUD and (not hit(under) or hit(over) or over < 24)
+    top = under if e["side"] and under + h + 34 < HUD else over
+    top = min(max(top, 24), HUD - h - 24)
     for j, q in enumerate(lines):
-        outlined(d, (min(max(x, w), W - w), top + 34 * j), q, MID, c, a)
+        outlined(d, (cx, top + 34 * j), q, MID, c, a)
 
 
 def dashed_ring(d, x, y, c, a):
@@ -383,19 +399,19 @@ def draw_cut(d, e, scr, u):
         d.ellipse([x - 7, y - 7, x + 7, y + 7], fill=rgba((255, 255, 255), a))
         d.ellipse([x - 4, y - 4, x + 4, y + 4], fill=rgba(BLUE, a))
     dashed_ring(d, *q, BLUE, a)
-    label(d, *q, 11 * S, ["PASS CUT OFF", chance(e["c"])], BLUE, a)
+    label(d, e, *q, 11 * S, ["PASS CUT OFF", chance(e["c"])], BLUE, a)
 
 
 def draw_noshot(d, e, scr, u):
     a = 255 if u < 0.7 else 255 * (1 - u) / 0.3
     q = scr(e["x"], e["y"])
     dashed_ring(d, *q, GREY, a)
-    label(d, *q, 11 * S, ["NO SHOT", chance(e["c"])], GREY, a)
+    label(d, e, *q, 11 * S, ["NO SHOT", chance(e["c"])], GREY, a)
 
 
 def draw_broken(d, e, scr, u):
     a = 255 if u < 0.7 else 255 * (1 - u) / 0.3
-    label(d, *scr(e["x"], e["y"]), 12 * S, [e["text"]], BLUE, a)
+    label(d, e, *scr(e["x"], e["y"]), 12 * S, [e["text"]], BLUE, a)
 
 
 PW, PH, PX, PY = 700, 356, 14, HUD - 356 - 8
@@ -551,6 +567,8 @@ def main():
         if todo:
             o = Image.new("RGBA", (W, H if any(e["kind"] == "runs" for e in todo) else HUD), (0, 0, 0, 0))
             d = ImageDraw.Draw(o, "RGBA")
+            TAKEN[:] = [shot_text((128 + e["x"] - cam[n][0]) * SX, (112 - e["y"] + cam[n][1]) * S) for e in todo if e["kind"] == "shots"]
+            sys.modules["rink_highlights"].TAKEN[:] = TAKEN
             for e in sorted(todo, key=lambda e: ("net", "lost", "open", "rebound", "broken", "noshot", "cut", "shots", "runs", "goals", "map").index(e["kind"])):
                 secs = (n - e["n"]) / FPS
                 if e["kind"] == "goals":
