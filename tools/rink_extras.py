@@ -3,7 +3,8 @@
           times the passes that arrive down so clear a lane
   why     on the goal panel, one reason the goal went in, and the shot's chance
   rebound a puck left loose in front after a save with an attacker on it, and no shot: the chance he had
-  map     every shot of the period, from its end to the next faceoff; of the game after its last
+  map     every shot of the period, from its end to the next faceoff; at the end of the game the three stars alone for a moment, the last period's (or
+          overtime's), then the whole game's, gone before the stats page
   runs    shots on goal in a row by one team, and three minutes of the game clock without one"""
 import math
 
@@ -121,7 +122,8 @@ def why(m, g, b):
 
 
 def maps(m):
-    """[(frame it starts, seconds shown, dict)]: each period's shots from 0:00 to the next faceoff, and the game's after its last moment."""
+    """[(frame, frame play is back, dict)]: each period's shots from 0:00 to the next faceoff; then, for the end of the game, (the last frame of play, the
+    frame the game's menu comes, [the last period's or overtime's, the whole game's])."""
     t, per, ab = m["t"], m["period"], m.get("abbr") or [m["team1"], m["team2"]]
     out, shots = [], [s for s in m["shotList"] if s["team"] in (0, 1) and s.get("kind") in ("shot", "one-timer", "pass shot", "deflection") and not R.stray(m, s)]
 
@@ -132,16 +134,19 @@ def maps(m):
             pts.append((s["team"], s["x"] * z, s["y"] * z, s.get("xg"), s["result"] == "goal"))      # every shot turned to attack the same end
         return dict(title=title, abbr=ab, shots=pts, count=[sum(p[0] == i for p in pts) for i in (0, 1)], xg=[sum(p[3] or 0 for p in pts if p[0] == i) for i in (0, 1)],
                     goals=[sum(p[0] == i and p[4] for p in pts) for i in (0, 1)])
-    for p in (0, 1, 2):
-        end = next((f for f in range(1, len(t)) if m["clock"][f] == 0 and m["clock"][f - 1] > 0 and m["period"][f] == p), None)
-        if end is None:
-            continue
-        back = next((f for f in range(end, len(t)) if m["clock"][f] % 300), None)
-        if back is None:
-            continue
-        q = [s for s in shots if s["f"] <= end and m["period"][s["f"]] == p]
-        out.append((end, back, one(f"{('1ST', '2ND', '3RD')[p]} PERIOD SHOTS", q)))
-    out.append((len(t) - 1, None, one("ALL SHOTS", shots)))
+    last = 3 if any(m["period"][s["f"]] == 3 for s in shots) or any(p == 3 and 0 < c for p, c in zip(per, m["clock"])) else 2
+    ends = [f for f in range(1, len(t)) if m["clock"][f] == 0 and m["clock"][f - 1] > 0]
+    for p in range(last):
+        end = next((f for f in ends if per[f] == p), None)
+        back = end and next((f for f in range(end, len(t)) if m["clock"][f] % 300), None)
+        if back:
+            out.append((end, back, one(f"{('1ST', '2ND', '3RD')[p]} PERIOD SHOTS", [s for s in shots if per[s["f"]] == p])))
+    over = next((f for f in ends if per[f] == last), None)
+    if over is None and m["goals"]:                                        # overtime ends with a goal
+        over = m["goals"][-1]["f"]
+    if over is not None:
+        menu = ends[-1] if t[ends[-1]] - t[over] > 5000 else len(t) - 1
+        out.append((over, menu, [one("OVERTIME SHOTS" if last == 3 else "3RD PERIOD SHOTS", [s for s in shots if per[s["f"]] == last]), one("FULL GAME SHOTS", shots)]))
     return out
 
 

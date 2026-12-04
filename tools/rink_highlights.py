@@ -1,7 +1,7 @@
 """Highlights drawn on the ice of a session's video (2026-12-04, for the user's streams; Genesis). Makes a copy of the video, four times the
 size, the same length and sound, so the replay pack made for the first one (tools/make_replay.py) follows the copy too.
 
-  python tools/rink_highlights.py VIDEO TIMELINE OUT.mkv [--show shots,net,goals,denied,broken] [--from S] [--to S] [--stills FOLDER]
+  python tools/rink_highlights.py VIDEO TIMELINE OUT.mkv [--show shots,net,goals,denied,broken,open,why,rebound,map,runs] [--from S] [--to S] [--stills FOLDER]
 
 TIMELINE: the <video>.timeline.json make_replay wrote. --show: which of
   shots   a ring where each shot was let go, with its chance of scoring (the converter's xG), for about a second; not a puck
@@ -11,7 +11,7 @@ TIMELINE: the <video>.timeline.json make_replay wrote. --show: which of
   denied  one-timers that never came: a pass cut off (its way on and where it was going) or a swing that met no puck, with the chance a one-timer there
           would have had, as a range, when its middle is 40% or better
   broken  a breakaway, or a rush with one defender back, ended by a check, poke or steal before any shot
-  open, why, rebound, map, runs     tools/rink_extras.py (off unless asked for: the user is to see a sample)
+  open, why, rebound, map, runs     tools/rink_extras.py (the user liked them all in a sample)
   goals   after each goal, for the game's own celebration, a small rink with how the puck got there
 --from / --to: those video seconds only (a sample). --stills: a picture of each highlight's middle frame, to look at.
 
@@ -295,11 +295,18 @@ def extras(tl, show, matches, rom):
             for f, k in find() if name in show else ():
                 add(name, f, **k)
         for f, back, k in X.maps(m) if "map" in show else ():
-            n = video_frame(segs, m["t"][back])[0] if back else None
-            a = video_frame(segs, m["t"][f])[0]
-            if a is not None and (not n or (n - a) / FPS >= 6):
-                late = next((6.5 for q in m["goals"] if m["t"][f] - m["t"][q["f"]] < 6000), 0.8) if back is None else 0.8
-                add("map", f, secs=min(9.0, (n - a) / FPS - late - 0.8) if n else 9.0, late=late, **k)
+            a, n = video_frame(segs, m["t"][f])[0], video_frame(segs, m["t"][back])[0]
+            if a is None or n is None:
+                continue
+            if isinstance(k, dict):
+                if (n - a) / FPS >= 6:
+                    add("map", f, secs=min(9.0, (n - a) / FPS - 1.6), late=0.8, **k)
+                continue
+            first = max(-10.5, (a - n) / FPS + (6.5 if any(q["f"] == f for q in m["goals"]) else 4.5))      # seconds from the menu; the stars come 14 before it
+            mid = first + 0.46 * (1.2 - first)
+            if mid - first >= 3:
+                add("map", back, secs=mid - first, late=first, **k[0])
+            add("map", back, secs=1.2 - mid, late=mid, **k[1])
     return out
 
 
@@ -477,7 +484,7 @@ def main():
     import rink_extras
     ap = argparse.ArgumentParser()
     ap.add_argument("video"), ap.add_argument("timeline"), ap.add_argument("out")
-    ap.add_argument("--show", default="shots,net,goals,denied,broken")
+    ap.add_argument("--show", default="shots,net,goals,denied,broken,open,why,rebound,map,runs")
     ap.add_argument("--from", dest="a", type=float, default=0)
     ap.add_argument("--to", dest="b", type=float)
     ap.add_argument("--stills")
