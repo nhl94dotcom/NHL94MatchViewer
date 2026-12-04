@@ -11905,3 +11905,23 @@ penalty buffer, line changes on and off; about 3,700 overtime draws.
 **The fix for hurt fighters (2026-12-04): 9E112E09 (4 on 4) and 0665D5E5 (3 on 3) count a man until the seconds in his word have run out.** 435 overtime draws (255 and 180), none against the rule; a hurt man with
 time left was in the box at 81 of them. Cases `hfight` (a minor, then a fight with that team's man hurt or not), `hsolo` (the fight alone), `carryh` / `carryu` / `carryf` (from the third period), `hplay` (a man hurt in play, $FFFD /
 $FFFC, or a hurt fighter whose time is up, $1000, set by hand on a bench man, with a minor on his team: never counted), Fights 4 on 4 on and off.
+
+## Late checks start fights on NHL '95 and the SNES (2026-12-04, for NOSE4Web), and a freeze in the original games
+
+`analysis/scoring_map/late_fight_check.py play ROM OUT SEED CAUSES PLANS [FLAG ...]` / `report OUT ...` on ten ROMs (NHL '95 9A669AAF, EC7D866B, B62311D8, 6E508B7D, E5AB234E; SNES 1 MB 0B413100, 84662FB6, 2 MB 4453E804, SA-1 A9F9F5AF, 9C9DA7B8):
+a pad's skater checking after whistles, goals, penalty calls, horns and around penalty shots, and whole computer games: 5,266 stoppages, 1,763 late fights. Every landed check is kept in a ledger of our own and each fight held against it.
+- **The rule holds:** the same skater's second check on the same man starts the fight; one check, two men, two checkers, or one check after each of two whistles never did. None on a goalie or a man just penalized, in overtime, with
+  Fighting Off, or with a penalty shot called or under way (NHL '95: after a penalty shot's end late checks count again, 18 fights). After a period's horn fights on NHL '95, none on the SNES.
+- **Minors, to the checker's side:** the 1-in-4 builds 59 of 246, 66 of 304, 52 of 230 (NHL '95), 32 of 112, 29 of 135, 32 of 115 (1 MB, 2 MB, SA-1); every late fight on EC7D866B (152), 84662FB6 (83) and 9C9DA7B8 (97); B62311D8 247 of 260, the
+  13 without all with 9 to 23 men a side in the box (no lineup fix there: probably no teammate left to serve it, not traced). In play: 0 of 10 (2 MB), 0 of 4 (84662FB6), 1 of 10 (9C9DA7B8), 3 of 8 (A9F9F5AF); NHL '95 hardly any fights in play here.
+- **One fight a game:** nobody who had fought did again on the three builds with it (332 fights); on the others they do.
+- **A person's two checks** (first press 18 frames after the whistle, skating there himself): a fight after 37-40 of 40 whistles on NHL '95, about half on the SNES (a window of about 162 frames on both); the first at 38 frames or later.
+- **Two people:** each fighter answers to the pad that had him, all through (NHL '95 and SNES; on the SNES read playerpad $19D4: the pads' own skater words move on during a fight).
+- The table is clear at every drop (read on every stopped frame and at each drop, not through play). NHL '95 restarts with a man or two missing only on 9A669AAF and B62311D8 (the original's lost substitute, no lineup fix there). NHL '95 shootouts between computers run 4-10 minutes of frames: not a hang.
+
+**The bench hop freeze: in the original NHL '94 and NHL '95 too** (`gen_bench_hop_check.py`). One whole game on 6E508B7D froze for good in overtime, no late fight in that stoppage. A skater hops over the boards for a line change (assbench, temp1 $64); before
+he lands a penalty takes a man off his side, setpersonel sets newpos / newpnum to $FF and names nobody for him; .done then does `move.b newpnum(a3),d3 / bsr / jmp setplayer` with $FF: setplayer looks 32,767 players past the roster
+(NHL '95 $964C0, an odd address: an address error, the handler an rts in a loop). Forced (the replacement called off in mid-hop, as setpersonel does it): the unhacked NHL '94 and NHL '95 freeze at once.
+Needs line changes under way at a whistle and a penalty: once in about 3,000 NHL '95 stoppages here, never seen in the recorded games (the leagues play with line changes off).
+A trial fix: the `jmp setplayer` ($82966 on NHL '95, $C842 on NHL '94) through `tst.b d3 / bmi.s .no / jmp setplayer / .no move.b d3,pnum(a3) / rts` (16 bytes): 60 called off, no freeze; the natural case, played on from 10, 17 and 67 frames before, resumes
+with the right men on the ice. The SNES not looked at.

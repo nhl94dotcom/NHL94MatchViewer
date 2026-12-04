@@ -80,7 +80,7 @@ def underway(g):
 
 def penalty_shot(g, t):
     """The team t's carrier (or any skater) fouled: a penalty shot for him."""
-    sh = next(k for k in range(6 * t, 6 * t + 6) if g.pos(k) == 4)
+    sh = max((k for k in range(6 * t, 6 * t + 6) if 1 <= g.pos(k) <= 5), key=lambda k: g.pos(k) == 4)          # the centre, or any skater without one
     d = next(k for k in range(6 - 6 * t, 12 - 6 * t) if g.pos(k) > 0)
     if g.kind == "SN":
         g.m.setw(0x1E8D, 2 * sh)
