@@ -688,9 +688,12 @@ Overlay stats `close_shots` (shots on and off goal from within 25 ft, and the go
 middle of the net, the match file's `gOff`: out of position, not "off his line"); event `goalie_out`. `overlay.html` strips the label's words from the start of an event's text: a new kind whose label starts with another's ("GOALIE OUT", "GOAL") needs
 its own entry in `split`.
 
-`tools/rink_highlights.py VIDEO TIMELINE OUT.mkv [--show shots,net,lost,goals] [--from S] [--to S] [--stills FOLDER]` draws on the ice in a copy of a Genesis session's video (1280 x 896, the same length and sound): a ring where each shot was released with its
-xG, the open part of the net when the goalie is out of position, a cross at every puck lost in the own zone (all of them: only the dear ones would give a goal away), and a small rink with the goal's build-up during the celebration. The camera comes from each
+`tools/rink_highlights.py VIDEO TIMELINE OUT.mkv [--show shots,net,goals,denied,broken] [--from S] [--to S] [--stills FOLDER]` draws on the ice in a copy of a Genesis session's video (1280 x 896, the same length and sound): a ring where each shot was released with its
+xG (what the user liked best), the open part of the net when the goalie is out of position, and a small rink with the goal's build-up during the celebration. `lost` (a cross at each puck lost in the own zone) is off by default: the user found it unclear to a viewer why those were marked. Good defence (the user's idea): `denied`, one-timers that never came (a pass cut off on its way, or a swing that met no puck), with the chance one would have had as a range (`would_be`: the goalie as he stood, and after the time the puck still needed), shown when the middle is 40% or better: 16 in the six BOS-PHI games; `broken`, breakaways and rushes with one defender back ended by a check, poke or steal before any shot: 13 (of 118 breakaways and odd-man rushes 67 led to a shot). The camera comes from each
 frame (`analysis/vision/camera_track.py`), the moment from matching the recorded camera movement to the video's within 5 frames (a search of 75 moved six of 297 highlights to false places, up to 53 frames off).
+
+**Two gaps in the shot list** the highlights showed up (`find_shots`, 2026-12-04; 34 of 97 games changed): a pass at the net that came off the goalie to anyone but him had been an intercepted pass, now a pass shot (mostly tiny chances); and a
+one-timer whose puck's place lagged its speed by two or three samples had become a shot of kind 'other' with no xG (about 14, most of them goals), now a one-timer.
 
 ## Quirky Events (2026-10-19)
 

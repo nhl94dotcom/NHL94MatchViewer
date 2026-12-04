@@ -1,12 +1,15 @@
 """Highlights drawn on the ice of a session's video (2026-12-04, for the user's streams; Genesis). Makes a copy of the video, four times the
 size, the same length and sound, so the replay pack made for the first one (tools/make_replay.py) follows the copy too.
 
-  python tools/rink_highlights.py VIDEO TIMELINE OUT.mkv [--show shots,net,lost,goals] [--from S] [--to S] [--stills FOLDER]
+  python tools/rink_highlights.py VIDEO TIMELINE OUT.mkv [--show shots,net,goals,denied,broken] [--from S] [--to S] [--stills FOLDER]
 
 TIMELINE: the <video>.timeline.json make_replay wrote. --show: which of
   shots   a ring where each shot was let go, with its chance of scoring (the converter's xG), for about a second
   net     the part of the net the goalie leaves open as the shot is let go, when he is 5 feet or more off its line
-  lost    a cross where a team loses the puck in its own zone (every one: marking only those that led to a goal would give it away)
+  lost    a cross where a team loses the puck in its own zone (off unless asked for: the user, seeing it, found it unclear why those were marked)
+  denied  one-timers that never came: a pass cut off (its way on and where it was going) or a swing that met no puck, with the chance a one-timer there
+          would have had, as a range, when its middle is 40% or better
+  broken  a breakaway, or a rush with one defender back, ended by a check, poke or steal before any shot
   goals   after each goal, for the game's own celebration, a small rink with how the puck got there
 --from / --to: those video seconds only (a sample). --stills: a picture of each highlight's middle frame, to look at.
 
@@ -36,7 +39,7 @@ S, SX = 4, 5                      # output pixels to a video row, and to one of 
 W, H, HUD = 320 * S, 224 * S, 185 * S
 FPS = video_sync.FPS
 NET_Y, POST, BODY, ZONE = 268, 18, 14, 89
-SHOT_S, NET_S, LOST_S, GOAL_FROM, GOAL_TO = 1.3, 1.0, 1.2, 0.8, 5.6
+SHOT_S, NET_S, LOST_S, DENIED_S, GOAL_FROM, GOAL_TO = 1.3, 1.0, 1.2, 1.8, 0.8, 5.6
 OUT_OF_POSITION = 15
 TEAM = ((255, 196, 0), (255, 255, 255))
 BUILD_MS = 10000                  # the longest build-up drawn (real)
@@ -117,7 +120,117 @@ def build_up(m, g):
     return dict(path=path, shot=max(0, shot - a), lost=lost, up=xg.attacks_top(m, f, g["team"]), passes=len(passes))
 
 
-def events(tl, show, matches):
+DENIED = 0.40                     # a chance that never became a shot is shown from this middle estimate up
+BY_HAND = {"hit", "poke check", "hook", "stick steal", "burst"}         # how a rush is broken up (a pass picked off is "denied"'s)
+_slot = lambda m, f, k: xg.DIGITS.index(m["roster"][f * 12 + k])
+
+
+def would_be(m, rom, f, k, x, y, puck, speed):
+    """The chance of a one-timer by record k at (x, y) that never came: (low, middle, high), or None. High: the goalie where he stood at f; middle: after
+    the time the puck still needed to get there, skating as the computer goalie does; low: with 8 frames more. The range given is the inner half of that."""
+    team, g = k // 6, next((q for q in range(6 - 6 * (k // 6), 12 - 6 * (k // 6)) if m["role"][f * 12 + q] == "0"), None)
+    if g is None:
+        return None
+    need = min(45, math.dist(puck, (x, y)) / max(speed / 4096, 1))
+    rows = {}
+    for w in m.get("work", []):
+        rows.setdefault(w[1], []).append(w)
+    out = []
+    for n in (0, round(need), round(need) + 8):
+        pos = list(m["pos"])
+        if n:
+            gx, gy = at(m, f, g)
+            w = xg._work(rows, f, g) or [64, 15, 15, 11, 15, 0]
+            vx, vy = xg._velocity(m, f, g)
+            G = xg.Goalie(gx, gy, vx * 4096, vy * 4096, *w[:4])
+            for j in range(n):
+                u = min(1, (j + 1) / max(1, need))
+                still = u >= 1
+                G.step(puck[0] + u * (x - puck[0]), puck[1] + u * (y - puck[1]), 0 if still else (x - puck[0]) / need * 4096,
+                       0 if still else (y - puck[1]) / need * 4096)
+            for q in range(max(0, f - 14), f + 1):                         # his speed is read off his last positions
+                back = (m["t"][f] - m["t"][q]) / (1000 / 60)
+                pos[(q * 12 + g) * 2:(q * 12 + g) * 2 + 2] = [G.x - back * G.vx / 4096, G.y - back * G.vy / 4096]
+        pk = list(m["puck"])
+        pk[3 * f:3 * f + 3] = [x, y, 0]
+        sh = dict(f=f, team=team, idx=_slot(m, f, k), kind="one-timer", speed=20000, x=x, y=y)
+        xg.add_expected_goals(dict(m, pos=pos, puck=pk, shotList=[sh]), stick_rom=rom, lock=True)
+        if sh.get("xg") is None:
+            return None
+        out.append(sh["xg"])
+    lo, mid, hi = (min(out) + out[1]) / 2, out[1], (max(out) + out[1]) / 2          # the inner half; wider than 40 points says nothing
+    return (lo, mid, hi) if hi - lo <= 0.4 else None
+
+
+def denied(m, rom):
+    """One-timers that never came, each with the chance it would have had: passes cut off on their way to a teammate in the attacking zone, passes
+    that got past him, and swings that met no puck. [(kind, frame shown, dict)]. The receiver is the teammate whose way the pass would have met."""
+    t, out, taken = m["t"], [], []
+    again = lambda f, team: any(s["team"] == team and 0 <= t[s["f"]] - t[f] <= 2000 for s in m["shotList"])      # they shot anyway
+    for p in m["passes"]:
+        f, team, e = p["f"], p["team"], min(p["known"], len(t) - 1)
+        if p["result"] not in ("intercepted", "failed"):
+            continue
+        s = 1 if xg.attacks_top(m, f, team) else -1
+        v = [m["puckV"][2 * (f + 3) + j] * 100 / 4096 for j in (0, 1)]                                        # units a frame
+        best, b = None, min(len(t) - 1, f + 8)
+        for k in range(6 * team, 6 * team + 6):
+            if m["role"][f * 12 + k] in "0x" or _slot(m, f, k) == p["idx"]:
+                continue
+            a0, a1, n = at(m, f, k), at(m, b, k), max(1, (t[b] - t[f]) / (1000 / 60))
+            w = [(a1[j] - a0[j]) / n for j in (0, 1)]
+            d, u = (a0[0] - p["x0"], a0[1] - p["y0"]), (v[0] - w[0], v[1] - w[1])
+            q = u[0] ** 2 + u[1] ** 2
+            T = (d[0] * u[0] + d[1] * u[1]) / q if q else -1
+            miss = math.hypot(d[0] - u[0] * T, d[1] - u[1] * T)
+            if 3 < T < 70 and miss < 30 and (best is None or miss < best[0]):
+                best = miss, k, T
+        if not best:
+            continue
+        _, k, T = best
+        x, y = p["x0"] + v[0] * T, p["y0"] + v[1] * T
+        if not 89 < y * s < 255 or abs(x) > 110 or again(f, team):
+            continue
+        late = next((q for q in range(f, len(t)) if t[q] - t[f] >= T * 1000 / 60), e)
+        cut = p["result"] == "intercepted" and e <= late + 6
+        g = e if cut else min(late, e)
+        puck = (m["puck"][3 * g], m["puck"][3 * g + 1])
+        if m["puck"][3 * g + 2] < -100:
+            continue
+        c = would_be(m, rom, g, k, x, y, puck, math.hypot(*v) * 4096)
+        taken.append((t[f], team))
+        if c and c[1] >= DENIED:
+            out.append(("cut" if cut else "noshot", g, dict(team=team, x=x, y=y, x0=p["x0"], y0=p["y0"], px=puck[0], py=puck[1], c=c)))
+    for o in m["failedOneTimers"]:
+        f, team = o["f"], o["team"]
+        if any(tm == team and -100 <= t[f] - a <= 1500 for a, tm in taken) or again(f, team):
+            continue
+        k = next((k for k in range(6 * team, 6 * team + 6) if m["role"][f * 12 + k] not in "0x" and _slot(m, f, k) == o["idx"]), None)
+        if k is None or o["y"] * (1 if xg.attacks_top(m, f, team) else -1) < 89 or m["puck"][3 * f + 2] < -100:
+            continue
+        v = math.hypot(m["puckV"][2 * f], m["puckV"][2 * f + 1]) * 100
+        c = would_be(m, rom, f, k, o["x"], o["y"], (m["puck"][3 * f], m["puck"][3 * f + 1]), max(v, 8000))
+        if c and c[1] >= DENIED:
+            out.append(("noshot", min(f + 12, len(t) - 1), dict(team=team, x=o["x"], y=o["y"], c=c)))
+    return out
+
+
+def broken(m):
+    """Breakaways and rushes with one defender back that a check, poke or steal ended before any shot: [(frame of the loss, dict)]."""
+    t, out = m["t"], []
+    for e in m["zoneEntries"]:
+        a, d = e.get("odd") or (0, 9)
+        if e["kind"] == "dumped" or d > 1 or a <= d:
+            continue
+        x = next((x for x in m["turnovers"] if x["from"] == e["team"] and x.get("lost", x["f"]) >= e["f"] - 5 and 0 <= t[x["f"]] - t[e["f"]] <= 3200
+                  and x["f"] <= e["end"] + 5), None)
+        if x is None or x["how"] not in BY_HAND or any(s["team"] == e["team"] and t[e["f"]] <= t[s["f"]] <= t[x["f"]] + 2000 for s in m["shotList"]):
+            continue
+        out.append((x.get("lost", x["f"]), dict(team=e["team"], x=x["x"], y=x["y"], text="BREAKAWAY STOPPED" if d == 0 else f"{a}-ON-{d} BROKEN UP")))
+    return out
+
+
+def events(tl, show, matches, rom=None):
     out = []
     caps = [load_match(matches / f"{g}.js") for g in tl["games"]]
     for gi, m in enumerate(caps):
@@ -141,6 +254,12 @@ def events(tl, show, matches):
             for x in m["turnovers"]:
                 if x["kind"] != "dump-in" and x["y"] * (1 if xg.attacks_top(m, x["f"], x["from"]) else -1) <= -ZONE:
                     add("lost", x.get("lost", x["f"]), x=x["x"], y=x["y"], team=x["from"])
+        if "denied" in show:
+            for kind, f, k in denied(m, rom):
+                add(kind, f, **k)
+        if "broken" in show:
+            for f, k in broken(m):
+                add("broken", f, **k)
         if "goals" in show:
             for g in m["goals"]:
                 ab = (m.get("abbr") or [m["team1"], m["team2"]])[g["team"]]
@@ -188,6 +307,52 @@ def draw_lost(d, e, scr, u):
         d.line([x - r, y - r, x + r, y + r], fill=rgba(c, a), width=w)
         d.line([x - r, y + r, x + r, y - r], fill=rgba(c, a), width=w)
     outlined(d, (min(max(x, 130), W - 130), y + r + 24 if y + r + 44 < HUD else y - r - 24), "LOST PUCK", MID, (200, 0, 120), a)
+
+
+BLUE, GREY = (20, 70, 200), (70, 80, 95)
+
+
+def label(d, x, y, r, lines, c, a):
+    """Text under the spot (above it when the score box is in the way), kept on the screen."""
+    w = max(d.textlength(q, font=MID) for q in lines) / 2 + 12
+    top = y + r + 22 if y + r + 22 + 34 * len(lines) < HUD else y - r - 22 - 34 * (len(lines) - 1)
+    for j, q in enumerate(lines):
+        outlined(d, (min(max(x, w), W - w), top + 34 * j), q, MID, c, a)
+
+
+def dashed_ring(d, x, y, c, a):
+    for j in range(8):
+        for col, w in (((255, 255, 255), 11), (c, 6)):
+            d.arc([x - 11 * SX, y - 11 * S, x + 11 * SX, y + 11 * S], j * 45, j * 45 + 27, fill=rgba(col, a), width=w)
+
+
+def chance(c):
+    lo, hi = (5 * round(20 * v) for v in (c[0], c[2]))
+    return f"{lo}-{min(hi, 99)}% CHANCE" if hi > lo else f"ABOUT {min(hi, 99)}% CHANCE"
+
+
+def draw_cut(d, e, scr, u):
+    a = 255 if u < 0.7 else 255 * (1 - u) / 0.3
+    p, q = scr(e["px"], e["py"]), scr(e["x"], e["y"])
+    n = max(1, int(math.dist(p, q) / 22))                                  # the way the puck still had to go
+    for j in range(n):
+        x, y = p[0] + (q[0] - p[0]) * j / n, p[1] + (q[1] - p[1]) * j / n
+        d.ellipse([x - 7, y - 7, x + 7, y + 7], fill=rgba((255, 255, 255), a))
+        d.ellipse([x - 4, y - 4, x + 4, y + 4], fill=rgba(BLUE, a))
+    dashed_ring(d, *q, BLUE, a)
+    label(d, *q, 11 * S, ["PASS CUT OFF", chance(e["c"])], BLUE, a)
+
+
+def draw_noshot(d, e, scr, u):
+    a = 255 if u < 0.7 else 255 * (1 - u) / 0.3
+    q = scr(e["x"], e["y"])
+    dashed_ring(d, *q, GREY, a)
+    label(d, *q, 11 * S, ["NO SHOT", chance(e["c"])], GREY, a)
+
+
+def draw_broken(d, e, scr, u):
+    a = 255 if u < 0.7 else 255 * (1 - u) / 0.3
+    label(d, *scr(e["x"], e["y"]), 12 * S, [e["text"]], BLUE, a)
 
 
 PW, PH, PX, PY = 700, 356, 14, HUD - 356 - 8
@@ -273,7 +438,7 @@ def main():
     import imageio_ffmpeg
     ap = argparse.ArgumentParser()
     ap.add_argument("video"), ap.add_argument("timeline"), ap.add_argument("out")
-    ap.add_argument("--show", default="shots,net,lost,goals")
+    ap.add_argument("--show", default="shots,net,goals,denied,broken")
     ap.add_argument("--from", dest="a", type=float, default=0)
     ap.add_argument("--to", dest="b", type=float)
     ap.add_argument("--stills")
@@ -289,7 +454,7 @@ def main():
     dy, dx, _ = video_sync.measure(a.video)
     total = len(dy)
     n0, n1 = round(a.a * FPS), min(total, round(a.b * FPS) if a.b else total)
-    ev = [e for e in events(tl, set(a.show.split(",")), video_sync.HOME / "matches") if n0 <= e["n"] < n1]
+    ev = [e for e in events(tl, set(a.show.split(",")), video_sync.HOME / "matches", Path(a.rom).read_bytes()) if n0 <= e["n"] < n1]
     sc = (video_sync.smooth(dy), video_sync.smooth(dx))
     cams = {}
     for e in ev:
@@ -303,7 +468,7 @@ def main():
             e["d"], e["by"] = (sorted(x for _, x in near)[len(near) // 2] if near else 0), "neighbours"
         e["n"] += e["d"]
     print(f"{len(ev)} highlights; placed by their own camera movement {sum('by' not in e for e in ev)}, moved by", sorted({e["d"] for e in ev}), "frames", flush=True)
-    life = dict(shots=SHOT_S, net=NET_S, lost=LOST_S, goals=GOAL_TO)
+    life = dict(shots=SHOT_S, net=NET_S, lost=LOST_S, goals=GOAL_TO, cut=DENIED_S, noshot=DENIED_S, broken=DENIED_S)
     for e in ev:
         e["end"] = e["n"] + round(life[e["kind"]] * FPS)
     spans = []
@@ -338,14 +503,14 @@ def main():
         if todo:
             o = Image.new("RGBA", (W, HUD), (0, 0, 0, 0))
             d = ImageDraw.Draw(o, "RGBA")
-            for e in sorted(todo, key=lambda e: ("net", "lost", "shots", "goals").index(e["kind"])):
+            for e in sorted(todo, key=lambda e: ("net", "lost", "broken", "noshot", "cut", "shots", "goals").index(e["kind"])):
                 secs = (n - e["n"]) / FPS
                 if e["kind"] == "goals":
                     draw_goal(d, e, 0, secs - GOAL_FROM)
                 else:
                     hp, vp = cam[n]
                     scr = lambda x, y: ((128 + x - hp) * SX, (112 - y + vp) * S)
-                    dict(shots=draw_shot, net=draw_net, lost=draw_lost)[e["kind"]](d, e, scr, secs / life[e["kind"]])
+                    dict(shots=draw_shot, net=draw_net, lost=draw_lost, cut=draw_cut, noshot=draw_noshot, broken=draw_broken)[e["kind"]](d, e, scr, secs / life[e["kind"]])
             im = Image.fromarray(big).convert("RGBA")
             im.alpha_composite(o)
             big = np.asarray(im.convert("RGB"))

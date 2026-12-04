@@ -281,6 +281,11 @@ def find_shots(m, goals=None):
                 return goal if own[q] in others and role(q, own[q]) == '0' else None  # the goalie's, or a pass
             if kick(q) > 5000 and any(near(q, k, 25) for k in mates):
                 return None  # a teammate one-timed or redirected it: his shot, not this one
+            # Stopped by the goalie without his holding it (the test for a save below), whoever gets it then: 2026-12-04,
+            # 2026-12-02_1111_PHI-BOS P3 4:08, off the goalie to a defender, had been an intercepted pass.
+            if keeper is not None and kick(q) > 3000 and near(q, keeper, 25):
+                reached[i] = q
+                return goal
             q += 1
         return None
 
@@ -392,7 +397,11 @@ def find_shots(m, goals=None):
             if t[g] - t[i] > 2000 or i <= floor + 2:
                 break
             for k in (range(6) if team == 0 else range(6, 12)):
-                if roster_idx(i, k) == idx and (near(i, k, 30) or near_stick(i, k, STICK_NEAR)) and (kick(i) > 3000 or own[i - 1] == k):
+                # The puck's place can lag its speed by two or three samples (2026-12-02_1111_PHI-BOS P3 3:06: struck 31
+                # from him by the first sample, 17 by the third, and the one-timer had become a shot of kind 'other').
+                beside = near(i, k, 30) or near_stick(i, k, STICK_NEAR) or (anim(i, k) in SHOOT and own[i - 1] < 0 and any(
+                    near(q, k, 25) or near_stick(q, k, STICK_NEAR) for q in range(i + 1, min(N, i + 4))))
+                if roster_idx(i, k) == idx and beside and (kick(i) > 3000 or own[i - 1] == k):
                     touches.append((i, k))
         if not touches:
             return None
