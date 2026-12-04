@@ -11594,6 +11594,10 @@ start of its own (the last man had shot). A game, +- by resampling games:
 - **Both are already on 99129220**, so the timing fixes aren't the cause: the two SA-1 ROMs are within 0.6 standard errors of each other on both. Something else in the SA-1 build.
 - The SA-1 games have more contact: bursts 140 -> 167 and 154 a game, falls up by half. The carriers are about 4% faster (median speed 6610 -> 6862 / 6897).
 - Breakaways: mostly passes (about 0.6 of the extra 0.8), with both defencemen free to move; more a carried entry too (7.6 -> 9.3 / 9.0 in 100, 1.9 and 1.5 standard errors).
+- **Corrected 2026-12-04: the table is per game, and the original's games were shorter.** In this harness its first period starts with 3:14-4:04 on the clock (seeds 101, 120, 145, 170), the SA-1 builds' with about 4:57, so a game had 21,198
+  frames with the clock running (99129220 22,836, 76EEB3A9 23,791). Per 21,600 such frames, original / 99129220 / 76EEB3A9: breakaways 2.71 / 3.26 / 3.16 (the gaps 1.9 and 1.4 standard errors: maybe chance), penalties 2.78 / 3.51 / 3.54
+  (2.8 and 2.7), interference 0.79 / 1.18 / 1.49, falls 45.6 / 64.3 / 58.2, goals 2.30 / 2.80 / 2.54. The 100-game table above probably has the same fault (not worked out again).
+- The same harness with seeds 201 and up (`snes_timing_check.start` waits 53 frames a seed) plays the title screen's own demo game: keep seeds to about 170.
 
 ## People's choices with the puck, both systems (2026-12-03)
 
@@ -11663,3 +11667,30 @@ A scratch copy writes a2 / a3 down at $1E054E (the routine runs for each of the 
 - Penalties Off (20 fights on each of B7BDC270, F0391CC0, FB91FD7C): no instigator, both majors as before.
 - Skaters (goalie counted) after a fight with one: 5 against 6; with Fights 4 on 4, 4 against 5. Followed every game second until the box was empty (times cut to 40 s and 24 s; 20 fights at the real times): the count never wrong in 680 fights.
 - Whole games on the untouched ROMs: F0391CC0 8 and FB91FD7C 8, all finished, 34 fights, 34 instigators.
+
+## SA-1: player collisions on every second update (2026-12-04, NOSE4Web)
+
+`analysis/scoring_map/snes_collision_check.py` and `snes_breakaway_check.py` on 0ED3B140 (76EEB3A9 with checkplcoll skipped on odd gameframes when the timestep is 1) and D30876E4 (the same in the World Cup build 77CE524F). The SA-1 builds
+update every frame, the original mostly every second, so checkplcoll ran twice as often; impact fades by real time but is added at each test (the likely cause of the extra falls: from the code, not proved).
+
+70 computer games a ROM, seeds 101-170, line changes off, all finished; per 21,600 frames with the clock running, +- one standard error:
+
+| | original | 76EEB3A9 | 0ED3B140 |
+|---|---|---|---|
+| falls | 45.6 +- 0.9 | 58.2 +- 0.8 | 46.6 +- 0.8 |
+| checks counted | 48.5 +- 1.0 | 56.5 +- 0.8 | 43.7 +- 0.8 |
+| bursts started / contacts | 143.0 / 116.5 | 139.7 / 112.7 | 147.8 / 120.2 |
+| holds / hooks caught | 9.9 / 9.4 | 9.8 / 9.1 | 11.2 / 10.2 |
+| penalties | 2.78 +- 0.18 | 3.54 +- 0.22 | 3.24 +- 0.22 |
+| interference | 0.79 +- 0.09 | 1.49 +- 0.15 | 1.35 +- 0.14 |
+| breakaways | 2.71 +- 0.22 | 3.16 +- 0.22 | 3.08 +- 0.21 |
+| goals | 2.30 +- 0.16 | 2.54 +- 0.16 | 2.68 +- 0.15 |
+
+- **The falls are back to the original's.** Checks counted are now 10% under it (3.8 standard errors). Interference is still well above it (3.3); breakaways, goals and all penalties are within chance of it.
+- **Falls at a goalie stay high:** 5.0 / 7.1 / 7.3 per 21,600 frames (24 more games a ROM, seeds 101-124; original against 0ED3B140 3.4 standard errors). Perhaps the same cause as the interference; not looked for.
+- **Nobody skates through anybody.** Those 24 games: two opponents met with the clock running 687 / 727 / 669 times a game, gone through with no hit 0.08 / 0.29 / 0.25 times a game; with one of them bursting 0, 1 and 1 time in all. Meetings set up with
+  the pad's own presses (about 600 a button, clock running and stopped): 2 of 3,263, 0 of 2,945, 2 of 3,569.
+- **Set up, clock running** (original / 76EEB3A9 / 0ED3B140): a burst made a check 76 / 76 / 76%, the man fell 40 / 46 / 36%; holds and hooks caught 47 / 53 / 49%; into the goalie: a hit 76 / 73 / 85%, the skater fell 26 / 41 / 32%. After the whistle
+  a burst made a check 88 / 88 / 89%, holds and hooks 70 / 78 / 76%.
+- A man put down by hand elsewhere on the ice isn't met: checkplcoll goes by Ylist ($1583), which only a move updates. Test against men where the game left them.
+- **World Cup** (77CE524F / D30876E4, line changes on, 70 games each, all finished, per equal time): fights 1.55 +- 0.06 / 1.37 +- 0.06 (111 and 98; 2.0 standard errors), falls 50.6 / 41.8, checks 48.9 / 39.7, penalties 6.36 / 5.98.

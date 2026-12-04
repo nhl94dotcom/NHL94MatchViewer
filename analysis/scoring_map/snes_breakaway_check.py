@@ -14,7 +14,8 @@ the same seeds): only reads are added, so a seed gives the same game again with 
   report OUT.jsonl ...     a game each, +- by resampling games
 
 How a carrier got the puck: the last man to have it before him, with no stoppage between: a teammate who passed (his animation a pass within 30 frames), a teammate
-otherwise, an opponent who passed (picked off), an opponent within 2 frames (stolen), an opponent whose puck was loose longer; a rebound (the last man had shot); faceoff: the first to hold it after one."""
+otherwise, an opponent who passed (picked off), an opponent within 2 frames (stolen), an opponent whose puck was loose longer; a rebound (the last man had shot); faceoff: the first to hold it after one.
+Compare ROMs per equal time with the clock running (`live`), not per game: the retail game's first period starts with 3:14-4:04 left here, the SA-1 builds' with about 4:57. Seeds up to about 170: from 201 the title's demo game plays instead."""
 import json
 import math
 import random
@@ -194,7 +195,8 @@ def report(files):
         for line in open(p):
             g = json.loads(line)
             by[g["rom"]][g["seed"]] = g
-    roms = [r for r in ("retail.sfc", "SA1_Original_goalie.sfc", "SA1_Original_goalie_timing.sfc") if r in by] + [r for r in by if not r.startswith(("retail", "SA1_Original"))]
+    first = [r for r in ("retail.sfc", "SA1_Original_goalie.sfc", "SA1_Original_goalie_timing.sfc") if r in by]
+    roms = first + [r for r in by if r not in first]
     rng = np.random.default_rng(1)
 
     def line(label, f, d=2):
