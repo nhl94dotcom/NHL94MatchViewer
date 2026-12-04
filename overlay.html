@@ -53,6 +53,9 @@
   .bar .stat { display: flex; gap: 6px; align-items: baseline; }
   .bar .stat .label { color: var(--muted); font-size: 13px; text-transform: uppercase; }
   .ticker { font-size: 18px; max-width: 60em; }
+  /* a long list: closer rows, so 32 numbers and 4 events fit 1080 */
+  .tight td, .tight th { padding-top: 0; padding-bottom: 0; }
+  .tight td.num { line-height: 24px; }
   .waiting { color: var(--muted); font-weight: 500; font-size: 14px; }
 </style>
 </head>
@@ -71,7 +74,7 @@ const LABELS = { goals: 'Goals', shots: 'Shots', attempts: 'Attempts', xg: 'xG',
   attack_zone_per_goal: 'Zone time / goal', zone_entries: 'Zone entries', zone_entries_kinds: 'Entries C / P / D',
   bobbled: 'Bobbled passes', checks_person: 'Checks (person)', checks_person_hfw: 'Hit / failed / whiff (person)',
   checks_all: 'Checks (all)', checks_all_hfw: 'Hit / failed / whiff', cb_right: 'C or CB right', cb_right_pct: 'C or CB right %',
-  deserve_pct: 'Deserve to win %', big_chances: 'Big chances (goals / chances)', xg_per_shot: 'xG per shot',
+  deserve_pct: 'Deserve to win %', goals_over_xg: 'Goals above expected', odd_man: 'Odd-man rushes (goals / rushes)', big_chances: 'Big chances (goals / chances)', xg_per_shot: 'xG per shot',
   shot_kinds: 'Shots / one-timers / pass shots', manual_goalie: 'Manual goalie (saves / faced)',
   check_passes: 'Passed out of a check', lead_time: 'Time leading', turnovers_to_shots: 'Turnovers to shot / goal',
   close_shots: 'Close shots (goals / tries)', own_zone_lost: 'Lost in own zone / to a shot',
@@ -149,7 +152,7 @@ function render(data) {
     if (box) { box.classList.add('box', 'ticker'); wrap.append(box); }
   } else {
     const box = el('div', 'box');
-    const table = el('table');
+    const table = el('table', STATS.length > 28 ? 'tight' : '');
     const head = el('tr', 'teams');
     head.append(el('th', '', h.abbr),
       el('th', 'score', SCORE ? value(h.stats.goals, 'goals') + ' – ' + value(a.stats.goals, 'goals') : ''),
@@ -179,12 +182,12 @@ const DEMO = { status: 'live', game: 'demo', period: '2nd', clock: '4:12', teams
   { abbr: 'PHI', stats: { shots: 16, attempts: 21, xg: 2.35, hits: 18, knockdowns: 16, faceoffs: '10/17', faceoff_pct: 59,
     passes: '30/48', pass_pct: 62, power_play: '1/2', save_pct: 84.6, shooting_pct: 19, penalties: 1, pim: 2, attack_zone: '4:58',
     one_timers: '3/5', breakaways: '0/3', posts: 1, takeaways: 10, giveaways: 13, goals: 3, deserve_pct: 52, big_chances: '2/4',
-    xg_per_shot: 0.11, shot_kinds: '14/5/2', manual_goalie: '3/4', check_passes: '6/15', lead_time: '9:20', turnovers_to_shots: '4/1',
+    goals_over_xg: '+0.7', odd_man: '1/4', xg_per_shot: 0.11, shot_kinds: '14/5/2', manual_goalie: '3/4', check_passes: '6/15', lead_time: '9:20', turnovers_to_shots: '4/1',
       close_shots: '2/9', own_zone_lost: '5/1', goalie_out: '1/2' } },
   { abbr: 'CHI', stats: { shots: 13, attempts: 22, xg: 1.76, hits: 23, knockdowns: 22, faceoffs: '7/17', faceoff_pct: 41,
     passes: '21/41', pass_pct: 51, power_play: '0/1', save_pct: 81.3, shooting_pct: 15, penalties: 2, pim: 4, attack_zone: '5:30',
     one_timers: '1/2', breakaways: '0/3', posts: 0, takeaways: 13, giveaways: 14, goals: 2, deserve_pct: 31, big_chances: '1/3',
-    xg_per_shot: 0.08, shot_kinds: '17/4/1', manual_goalie: '5/6', check_passes: '4/12', lead_time: '2:05', turnovers_to_shots: '5/2',
+    goals_over_xg: '+0.2', odd_man: '0/2', xg_per_shot: 0.08, shot_kinds: '17/4/1', manual_goalie: '5/6', check_passes: '4/12', lead_time: '2:05', turnovers_to_shots: '5/2',
       close_shots: '1/7', own_zone_lost: '8/3', goalie_out: '0/1' } }],
   events: [
     { id: 1, kind: 'goal', period: '1st', clock: '3:40', text: '1st 3:40 - GOAL PHI: #8 Mark Recchi (1), from Rod Brind\'Amour [one-timer] - PHI 1-0 CHI' },

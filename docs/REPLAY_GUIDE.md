@@ -107,6 +107,8 @@ A6. Choose what the panel shows: in replay_settings.js (Notepad, as in A3). Afte
           close_shots    tries from within 25 feet of the net: goals / tries
           own_zone_lost  pucks lost in their own zone / how many led to a shot against within 5 seconds
           goalie_out     shots on goal with the other goalie out of position: goals / shots
+          goals_over_xg  goals less expected goals: + is finishing well, - is missing or a hot goalie
+          odd_man        odd-man rushes (2-on-1, 3-on-2 ...): goals / rushes
     - events: which events appear, separated by commas:
           goal       goals, with scorer, assists, type (one-timer, power play ...) and "tying goal" / "go-ahead goal"
           big_save   a save on a chance worth 0.30 expected goals or more

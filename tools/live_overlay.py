@@ -161,6 +161,8 @@ def story_stats(m, s, team, final=False):
     """Who is really ahead, and how (2026-11-22, the user: more stats for the stream):
     deserve_pct       the chance this team wins on the chances so far (tools/deserve.py, the viewer's "deserved to
                       win"; during a game the two don't add to 100: the rest is level)
+    goals_over_xg     goals less expected goals, signed (2026-12-04)
+    odd_man           odd-man rushes (2-on-1, 3-on-2 ...), as goals / rushes
     big_chances       attempts worth BIG_SAVE_XG or more, as goals / chances
     xg_per_shot       expected goals per attempt that has one (the quality of the average look)
     shot_kinds        attempts as shots / one-timers / pass shots
@@ -197,12 +199,15 @@ def story_stats(m, s, team, final=False):
         if diff * (1 if team == 0 else -1) > 0:
             lead += game_seconds(m, len(m["t"]) - 1) - at
     to_shot = t.get("toShot") or [0, 0]
+    odd = t.get("oddMan") or [0, 0, 0]
     close = [x for x in shots if math.hypot(x["x"], NET_Y - abs(x["y"])) <= CLOSE]
     lost = [x for x in m.get("turnovers", []) if x["from"] == team and x.get("kind") != "dump-in"
             and x["y"] * (1 if xg.attacks_top(m, x["f"], team) else -1) <= -ZONE_LINE]
     out = [x for x in shots if goalie_out(x)]
     goals = lambda L: sum(1 for x in L if x.get("result") == "goal")
     return {
+        "goals_over_xg": f"{t.get('gf', 0) - (t.get('xg') or [0])[0]:+.1f}".replace("-0.0", "+0.0") if rated else None,
+        "odd_man": f"{odd[2]}/{odd[0]}",
         "deserve_pct": round(100 * d["win"][team]) if d else None,
         "big_chances": f"{sum(1 for x in big if x.get('result') == 'goal')}/{len(big)}" if rated else None,
         "xg_per_shot": round(sum(x["xg"] for x in rated) / len(rated), 2) if rated else None,
