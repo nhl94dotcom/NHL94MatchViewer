@@ -9,6 +9,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
+from export_match import credited_before_the_drop  # noqa: E402
+
 from share_game import load_js_object  # noqa: E402
 from systems.common import STAT_FIELDS  # noqa: E402
 
@@ -61,8 +63,9 @@ def check(m):
         fo = m.get("faceoffs")
         if fo is not None:
             won = sum(1 for x in fo if x.get("won") == team)
-            if won != row[F["faceoffs"]]:
-                problems.append(f"{ab} faceoffs won: list {won}, game {row[F['faceoffs']]}")
+            game = row[F["faceoffs"]] - sum(t == team for _, t in credited_before_the_drop(m))
+            if won != game:
+                problems.append(f"{ab} faceoffs won: list {won}, game {game}")
         passes = [p for p in m.get("passes", []) if p["team"] == team and p.get("counted")]
         if "passes" in m:
             notes.append(f"{ab} passes counted {len(passes)}/{row[F['passTried']]}")

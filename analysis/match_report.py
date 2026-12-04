@@ -23,7 +23,7 @@ import check_outcomes as CO  # noqa: E402
 import check_pass as CPASS  # noqa: E402
 
 K = 12
-DIRS = [Path("matches"), Path(os.path.expanduser("~/Documents/NHL94 Viewer/matches"))]
+DIRS = ([Path(os.environ["NHL94_HOME"]) / "matches"] if os.environ.get("NHL94_HOME") else []) + [Path("matches"), Path(os.path.expanduser("~/Documents/NHL94 Viewer/matches"))]
 DOWN = {"0dd8", "0d26", "145c", "11e6"}           # falls (and the stumble)
 FACEOFF_STATE = {257: 16, 265: 16, 258: 8, 266: 8}  # the faceoff swing's frames: sweep 16, middle 8, else 0
 

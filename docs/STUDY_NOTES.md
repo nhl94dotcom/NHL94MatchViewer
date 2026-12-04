@@ -11576,3 +11576,71 @@ Genesis, 472FE547 (the `jsr` at $2004DA to 32 bytes at $0FFC2A): late-check figh
 - The goals gap is not there in the new games; over all 100 it is 0.25 +- 0.22. The wide and long shots that stood out in the first 30 shrank to within chance.
 - Still apart: breakaways tried (4.4 standard errors), puck speed at the release (4.0, but none in games 1-30), penalties (3.0). About 45 rows were compared. Causes not looked for in the code.
 - Speed from the puck's travel over a few frames misleads: the retail game moves it every second frame, the SA-1 builds every frame. Use the speed words.
+
+### Breakaways and penalties: the original, the goalie fix alone, the goalie and timing fixes (2026-12-03)
+
+`snes_breakaway_check.py`, 70 new computer games a ROM (seeds 101-170, line changes off): the original 42212A77, 99129220 (SA-1, the goalie fix only), 76EEB3A9 (goalie and timing fixes). "Rebound" is now a
+start of its own (the last man had shot). A game, +- by resampling games:
+
+| | original | 99129220 | 76EEB3A9 |
+|---|---|---|---|
+| breakaways | 2.66 +- 0.21 | 3.44 +- 0.21 | 3.49 +- 0.27 |
+| started by a pass / a pass picked off / a steal | 1.54 / 0.46 / 0.07 | 2.13 / 0.40 / 0.19 | 2.21 / 0.56 / 0.16 |
+| loose off an opponent / a rebound / a faceoff | 0.14 / 0.27 / 0.11 | 0.27 / 0.21 / 0.19 | 0.29 / 0.14 / 0.10 |
+| penalties | 2.73 +- 0.17 | 3.71 +- 0.22 | 3.90 +- 0.26 |
+| interference / cross-checking | 0.77 / 0.31 | 1.24 / 0.53 | 1.64 / 0.69 |
+| checks counted / falls | 47.6 / 44.7 | 66.6 / 68.0 | 62.2 / 64.1 |
+
+- **Both are already on 99129220**, so the timing fixes aren't the cause: the two SA-1 ROMs are within 0.6 standard errors of each other on both. Something else in the SA-1 build.
+- The SA-1 games have more contact: bursts 140 -> 167 and 154 a game, falls up by half. The carriers are about 4% faster (median speed 6610 -> 6862 / 6897).
+- Breakaways: mostly passes (about 0.6 of the extra 0.8), with both defencemen free to move; more a carried entry too (7.6 -> 9.3 / 9.0 in 100, 1.9 and 1.5 standard errors).
+
+## People's choices with the puck, both systems (2026-12-03)
+
+`analysis/decision_study.py` over the recorded games with a person on both sides and no bot: 48 SNES, 38 Genesis; both teams count the same way. Expected goals (xG); windows in game seconds; ranges 95%, whole games resampled. The
+choices weren't made at random (a man who one-times it is often better placed), so these are what followed, not what a choice is worth in the same spot.
+
+**A pass received in the attacking zone, one-timed or kept:** xG of the rest of the visit to the zone.
+
+| Feet from the net | SNES one-timed / kept (number) | difference | Genesis one-timed / kept (number) | difference |
+|---|---|---|---|---|
+| under 20 | 0.43 / 0.18 (65 / 31) | +0.14 to +0.36 | 0.52 / 0.18 (55 / 44) | +0.21 to +0.47 |
+| 20-27 | 0.36 / 0.13 (113 / 65) | +0.16 to +0.30 | 0.55 / 0.20 (65 / 54) | +0.20 to +0.46 |
+| 27-34 | 0.15 / 0.09 (101 / 85) | 0.00 to +0.11 | 0.46 / 0.17 (71 / 59) | +0.21 to +0.37 |
+| 34-45 | 0.15 / 0.16 (79 / 194) | -0.05 to +0.04 | 0.34 / 0.11 (63 / 90) | +0.14 to +0.33 |
+| 45 or more | 0.10 / 0.12 (28 / 284) | -0.08 to +0.05 | 0.05 / 0.11 (14 / 144) | -0.11 to 0.00 |
+
+**Passes before the first attempt:** xG a visit with 0 / 1 / 2 passes: SNES 0.118 / 0.105 / 0.140 (one or more less none -0.005, -0.022 to +0.012), Genesis 0.133 / 0.156 / 0.157 (+0.021, 0.000 to +0.045; entries that weren't odd-man
++0.049, +0.019 to +0.084). A man with the puck in the zone who passed or kept it: the same on both, at every distance.
+
+**Goalie passes (722 SNES, 557 Genesis):** lost 15% / 25%, rising with the intended length (under 20 ft up ice 9% / 17%, 60 or more 38% / 41%), but net xG over the next 15 and 25 game s doesn't depend on length (20-60 ft less under 20: SNES
++0.025, -0.006 to +0.057; Genesis -0.001, -0.055 to +0.043). Where it is lost matters: in his own end 0.133 / 0.178 xG against in 15 game s, past his blue line 0.032 / 0.051.
+
+**The goalie's puck or a faceoff in his end (net xG in 15 game s):** SNES flips (28, 10 lost) +0.003, no goal against in 15 game s; faceoffs in the end defended -0.053 (132), Genesis -0.104 (120). A SNES flip less a faceoff +0.056
+(+0.024 to +0.089). A goalie's pass of any kind less a faceoff: SNES +0.078, Genesis +0.133.
+
+## The SNES fight options (2026-12-03, NOSE4Web)
+
+`analysis/scoring_map/snes_fight_options_check.py` (the B-checks: `snes_fight_options_bcheck.py`) on 12 ROMs: a base, "instigator in every fight, hurt a quarter as often", "never, half as often" and "as in the patch, nobody hurt" of the 1 MB fights
+(49DE69AA, 29E02785, 7A9FD090, B7EC9B89), McMarkis's 2 MB (55852987, 9ACA2168, 8E975117, 1BFA7B15) and SA-1 builds (A89C4F84, EBE148AB, 625CA20A, 949BC3EE). 2,521 fights in computer games (fight ratings up, Checking 60): none stuck, the
+counts on the ice and in the box right at every restart.
+
+| | every | never | the patch's rule (base and "as in the patch") |
+|---|---|---|---|
+| 1 MB: fights with an instigator | 153 of 153 | 0 of 122 | 0 of 234 |
+| 2 MB | 266 of 266 | 0 of 258 | 106 of 494 |
+| SA-1 | 262 of 262 | 0 of 252 | 131 of 480 |
+
+- Never two in one fight; always the first teammate on the ice who could (no goalie, fighter, penalty, $1000 flag). The man who served given a penalty or made unavailable: the next man (84 of 84); nobody left: none (42 of 42).
+- **Hurt, of the fights with a winner:** base 267 of 268, half 136 of 287 (47%), quarter 86 of 363 (24%), nobody 0 of 322.
+- **Fights hardly ever start in a shoulder check.** checkfight's "On" rule wants both men unlocked, and the check locks; in computer play none did on any build. Each man put in one by hand: his own team's teammate serves it (2 MB 20 of 21, SA-1 22
+  of 22 on "every"; the odd one lost the animation before the test). It can matter with McMarkis's Fights After Whistle, not played.
+- The 1 MB patch looks only at the man in X, for $F27A and $F310. McMarkis's pair is shoulder left and right, which on the 1 MB game are $F27A and **$F2AC**; $F310 is the right hip check. The new 1 MB code for "every" tests the same two words, on both men.
+- **B-check from behind, penalties off** (60 placed moments a ROM; Checking against Agility 0-15 / 8-8 / 15-0): a person on the bases trips him 1 / 19 / 42 of 60 (1 MB), 3 / 24 / 41 (2 MB), 1 / 19 / 39 (SA-1); on the nine others 60, 58, 60 at every
+  rating, as with penalties on and as the computer's on every ROM. **Penalties on:** the whole work RAM the same as the base's 120 frames on, in every one of the trials.
+- **Whole games on "every"**, 4 or 5 fights then left alone: 1 MB 6, SA-1 6, 2 MB 4 (5-minute periods set by hand), all finished.
+
+## World Cup 77CE524F, three test games recorded and converted (2026-12-03)
+
+Goals, shots and checks agree with the game's counts; one faceoff short in each, from the recording's late start. A hurt fighter's last shift shows; injuries in fights are kept (the box words $FFFD out for the period, $FFFC for the game, which the
+SNES reader dropped until now, so no SNES injury had ever shown). A faceoff win credited late, or before the puck is dropped (a lost penalty shot, SNES_MECHANICS 10.4), no longer counts for the next draw.

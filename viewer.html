@@ -2676,7 +2676,7 @@ function findCallouts(m) {
   }
   for (const e of (m.injuries || []).filter(e => !e.atStart)) {
     out.push({ f: e.f, kind: 'Injury · ' + (e.team ? m.team2 : m.team1),
-      text: playerName(e.team, e.idx) + ' is hurt' + (e.by !== null && e.by !== undefined ? ' (' + playerName(1 - e.team, e.by).replace(/^#\d+ /, '') + '’s check)' : '') +
+      text: playerName(e.team, e.idx) + ' is hurt' + (e.fight ? ' in the fight' : '') + (e.by !== null && e.by !== undefined ? ' (' + playerName(1 - e.team, e.by).replace(/^#\d+ /, '') + '’s check)' : '') +
         (e.out === 'period' ? ', out for the period' : ', out for the rest of the game') });
   }
   for (const g of m.goals || []) {
@@ -3679,8 +3679,8 @@ function fillTeamStats(snap) {
   const gaveHow = team => ['pass picked off', 'lost the puck'].map(h => turnovers.filter(e => e.from === team && e.kind === 'giveaway' && e.how === h).length).join(' / ');
   const tookHow = team => [['hit'], ['poke check'], ['hook'], ['burst'], ['stolen', 'stick steal']].map(hs => turnovers.filter(e => e.from !== team && e.kind === 'takeaway' && hs.includes(e.how)).length).join(' / ');
   const checkTypes = team => ['shoulder', 'hip', 'cross-check'].map(h => (match.hits || []).filter(e => e.f <= f && e.team === team && e.how === h).length).join(' / ');
-  const injuriesCaused = team => (match.injuries || []).filter(e => !e.atStart && e.f <= f && e.team !== team).length;
-  const anyInjuries = (match.injuries || []).some(e => !e.atStart && e.f <= f);
+  const injuriesCaused = team => (match.injuries || []).filter(e => !e.atStart && !e.fight && e.f <= f && e.team !== team).length;
+  const anyInjuries = (match.injuries || []).some(e => !e.atStart && !e.fight && e.f <= f);
   const fightsSoFar = (match.fights || []).filter(e => e.f <= f);
   const isInstigator = p => /instigat/i.test(((match.rules || {})[p.code] || {}).name || '');
   const instigated = team => (match.penalties || []).filter(p => p.team === team && (p.called !== undefined ? p.called : p.f) <= f && isInstigator(p)).length;
@@ -5621,7 +5621,7 @@ function findHighlights(m) {
       text: h.outcome === 'upended' ? by + ' upends ' + on : by + ' hits ' + on + ' ' + h.outcome });
   }
   for (const e of (m.injuries || []).filter(e => !e.atStart)) {
-    items.push({ f: e.f, ...span(e.f), kind: 'Injury', team: e.team, text: who(e.team, e.idx).replace(/^#\d+ /, '') + ' is hurt' +
+    items.push({ f: e.f, ...span(e.f), kind: 'Injury', team: e.team, text: who(e.team, e.idx).replace(/^#\d+ /, '') + ' is hurt' + (e.fight ? ' in the fight' : '') +
       (e.by !== null && e.by !== undefined ? ' (' + who(1 - e.team, e.by).replace(/^#\d+ /, '') + '’s check)' : '') });
   }
   for (const e of m.fights || []) {

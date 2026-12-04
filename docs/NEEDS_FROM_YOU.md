@@ -44,7 +44,7 @@ record or check and what it will settle. Newest at the bottom of each section.
 
 1. **A Genesis penalty shot that ends the moment it starts.** Note the game and roughly when. The helper now records
    the penalty-shot flags, so a recorded one can be traced.
-2. **A SNES injury.** None recorded yet; it would confirm the SNES injury rules.
+2. **A SNES injury.** No longer needed: 23 were in the recorded games all along (the reader dropped them until 2026-12-03).
 3. **A SNES ghost** (a skater passing straight through an opponent, as in the PIT-WPG GIF). Note the game and the time
    with the helper recording: the recording holds the speeds, animations and flags needed to see why. The known causes
    (a player in a boards fall, identical speeds, or a stacked burst head-on at extreme speed) don't fit the GIF.

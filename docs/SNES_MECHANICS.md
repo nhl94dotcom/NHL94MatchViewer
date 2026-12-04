@@ -636,7 +636,7 @@ a person's skater.
 
 ### 7.9 Injuries
 
-`FallDown`, `setInjuryType`. **Code.** Much rarer than on the Genesis, which is why none has been recorded yet:
+`FallDown`, `setInjuryType`. **Code**, and recorded (below). Rarer than on the Genesis:
 
 - **Only the puck carrier can be hurt**, and only when a check knocks him flat on his back while he faces straight up or
   down the ice, with the clock running and the hitter a skater.
@@ -644,7 +644,8 @@ a person's skater.
 - **Out for the period**, or **for the game 1 time in 7** (on the Genesis the checker's fighting rating decides).
 - With penalties on, **roughing** is called on the hitter and play stops; the hitter is knocked back.
 - **How often:** the computer playing itself (line changes on, 5-minute periods) injured 5 players in 12 games (0.42 a
-  game, 2 for the game); the 29 recorded league games had none (STUDY_NOTES, "computer-vs-computer injury baselines").
+  game, 2 for the game). The 53 recorded SNES games have 21 (0.40 a game, 15 for the period and 6 for the game) and 2 more in fights
+  (builds with fighting); until 2026-12-03 the reader dropped the injury words and showed none.
 - **Where knockdowns happen in the code** (for ROM edits): every knockdown goes through `FallDown` (a2 the player going
   down, X the hitter), from body checks (`checkcheck`, `checkint`), the poke trip (`Bcheck`, from `SPAsweepchk`) and a
   fast high puck (`puckbody`); a real fall, not a stumble, continues at `.t2`, where the team's checks stat goes up. A
@@ -796,6 +797,15 @@ The setup puts the puck at centre and **gives it straight to the shooter where h
 the next faceoff sets up **another** penalty shot instead of dropping the puck. The setup hands the puck to the shooter
 where he stands, and he'd lined up for the faceoff: after a net knocked off by the attacker, that's the dot just outside
 the zone. So the new shot starts from the side dot.
+
+### 10.4 A shot called at a period's end is lost
+
+A foul is held back while the fouled team keeps the puck. If the horn comes first, the penalty shot waits for the next
+period, but setting up that period forgets who the shooter is (`PeriodOver` sets `BA_Sktr_SCnum` to $FFFF and leaves
+`penshot` at 1). So the two men come out and nobody has the puck; the first to take it ends the shot by the rule above
+(10.2), within a frame, and the game counts him a **faceoff won** before holding the real faceoff. **Played**
+(`snes_late_penalty_shot_check.py`, the original game): 6 of 6 shots called with a second left were lost this way, 6 of 6
+called in mid-period lasted 172-257 frames. Seen once in a recorded game.
 
 ---
 

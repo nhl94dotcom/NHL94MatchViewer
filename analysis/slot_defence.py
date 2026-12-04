@@ -24,7 +24,7 @@ K, ZONE, STEP_MS, AHEAD_MS = 12, 89, 250, 3000
 ORDER = ["the carrier in the slot", "an open attacker in the slot (no puck)",
          "a covered attacker in the slot (no puck)", "nobody attacking in the slot, 0 defender(s) in it",
          "nobody attacking in the slot, 1 defender(s) in it", "nobody attacking in the slot, 2+ defender(s) in it"]
-DIRS = [Path("matches"), Path(os.path.expanduser("~/Documents/NHL94 Viewer/matches"))]
+DIRS = ([Path(os.environ["NHL94_HOME"]) / "matches"] if os.environ.get("NHL94_HOME") else []) + [Path("matches"), Path(os.path.expanduser("~/Documents/NHL94 Viewer/matches"))]
 
 
 def load(name):

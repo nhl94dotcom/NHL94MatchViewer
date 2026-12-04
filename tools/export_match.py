@@ -746,6 +746,25 @@ def own_end(m, i, team):
     return -1 if (team == 0) == (per in (0, 2)) else 1
 
 
+def credited_before_the_drop(m):
+    """SNES: a penalty shot called in a period's last seconds waits for the next period, where the game has forgotten the shooter (PeriodOver resets
+    BA_Sktr_SCnum): the first man to take the puck ends the shot at once and is counted a faceoff won, then the real faceoff is held (a bug of the original game,
+    SNES_MECHANICS 10.4; 2026-12-03_225243 NJ-VAN P3). Those counts: the clock still full, the puck hidden, only a goalie and the shooter on the ice.
+    Returns [(stat snapshot, team)]."""
+    st = m.get("stats") or {}
+    if m.get("system") != "snes" or not st.get("f"):
+        return []
+    at, out, N, full = STAT_FIELDS.index("faceoffs"), [], len(m["t"]), max(m["clock"])
+    for k in range(1, len(st["f"])):
+        f = st["f"][k]
+        if f >= N or m["puck"][3 * f + 2] >= -100 or m["period"][f] == 0 or m["clock"][f] != full:
+            continue
+        own = next((m["owner"][q] for q in range(f, min(f + 8, N)) if m["owner"][q] >= 0), -1)
+        if own >= 0 and m["role"][f * 12:f * 12 + 12].count("x") >= 6 and st[("home", "away")[own // 6]][k][at] > st[("home", "away")[own // 6]][k - 1][at]:
+            out.append((k, own // 6))
+    return out
+
+
 def find_faceoffs(m):
     """Every faceoff: where the puck was dropped, who won it (the team whose faceoff count, team stat +$0E, went up
     first after the drop, before the next stoppage) and in which zone, for Home (Away's is the mirror: Home's attacking zone is Away's defensive one).
@@ -763,6 +782,8 @@ def find_faceoffs(m):
             starts.insert(0, (0, first))
     spots = m.get('foSpot') or []                # Genesis: the game's own spot, as it stood at the drop
     spot_f = [r[0] for r in spots]
+    used = 0                                     # the stat snapshot that credited the last faceoff
+    early = [k for k, _ in credited_before_the_drop(m)]
     for a, b in starts:
         x, y = P[3 * b], P[3 * b + 1]
         if spots:
@@ -782,10 +803,12 @@ def find_faceoffs(m):
             # (a scramble: 7.8 s in 2026-10-16_1528_TOR-CHI P2 4:51), and can credit it a moment into the next stoppage
             # (a whistle 0.6 s after the drop, the count 2.4 s after it, P3 3:52 there): the first rise of either count
             # from the whistle (the win can count at the drop) to the next stoppage or 6 s after the drop, whichever is
-            # later, and never past the next drop.
+            # later, and never past the next drop. A count after the next whistle belongs to the faceoff before it, so the
+            # next one looks on from there (2026-12-01_1921_CAN-FIN P1 0:20: Canada's late credit was given twice).
             nxt = next((a2 for a2, b2 in starts if a2 > b), N)
             next_drop = next((b2 for a2, b2 in starts if b2 > b), N)
-            before = max([i for i, f in enumerate(stats['f']) if f <= a] or [0])
+            before = max([i for i, f in enumerate(stats['f']) if f <= a] + [used])
+            before = max([before] + [k for k in early if stats['f'][k] <= b])
             for i in range(before + 1, len(stats['f'])):
                 f = stats['f'][i]
                 if f >= next_drop or (f > nxt and t[f] > t[b] + 6000):
@@ -793,6 +816,7 @@ def find_faceoffs(m):
                 rose = [team for team, side in ((0, 'home'), (1, 'away')) if stats[side][i][at] > stats[side][before][at]]
                 if rose:
                     won = rose[0] if len(rose) == 1 else -1
+                    used = i
                     break
         out.append({'f': b, 'x': round(x), 'y': round(y), 'won': won, 'zone': zone})
     return out
@@ -2379,7 +2403,7 @@ def find_injuries(m):
     read, so those were missed); the SNES also uses $FFFC for an empty roster place, so only the team's real roster
     places are looked at.
     Returns [{f, team, idx, by, out: 'period' | 'game', until (frame the code cleared, or None), atStart (already
-    out when the recording began)}]."""
+    out when the recording began), fight (hurt in a fight)}]."""
     st = m.get('stats') or {}
     if not st.get('f') or st.get('p', 0) < 8:
         return []
@@ -2416,11 +2440,28 @@ def find_injuries(m):
                                 f -= 1
                             break
                     hit = next((h for h in reversed(m.get('hits', [])) if h['f'] <= f and t[f] - t[h['f']] <= 1500 and h['team'] != team and h['on'] == idx), None)
+                    # SNES: the game calls roughing on the hitter as it hurts the man (FallDown), so the call says who did it
+                    # (2026-12-03_225243 NJ-VAN: Stevens hurt, the hit had gone down as on a man beside him)
+                    if hit is None and m.get('system') == 'snes':
+                        pen = next((p for p in m.get('penalties', []) if p.get('code') == 20 and p['team'] != team and abs(p.get('called', p['f']) - f) <= 30), None)
+                        hit = pen and {'by': pen['idx']}
                     until = next((fr2 for c2, fr2 in ((code(side, j, idx), frames[j]) for j in range(s_ + 1, len(frames))) if c2 not in OUT), None)
                     out.append({'f': f, 'team': team, 'idx': idx, 'by': hit['by'] if hit else None,
                                 'out': 'period' if until is not None and c != 0xFFFC else 'game', 'until': until})
                 was = down
-    return sorted(out, key=lambda e: e['f'])
+    # Hurt in a fight (SNES builds with fights): the code is out for the game at the fight, the box time while he serves,
+    # out for the game again as he comes out (on NOSE4Web's builds from 2026-12-03 for one last shift): one injury.
+    fights, kept = m.get('fights') or [], {}
+    for e in sorted(out, key=lambda e: e['f']):
+        first = kept.setdefault((e['team'], e['idx']), [])
+        in_fight = next((x for x in fights if [e['team'], e['idx']] in [list(p) for p in x['players']] and x['f'] <= e['f'] <= x['end'] + 600), None)
+        if first and first[-1].get('fight') and e['out'] == 'game':
+            first[-1]['until'] = None
+            continue
+        if in_fight and e['out'] == 'game' and not e.get('atStart'):
+            e.update(fight=True, by=None, until=None)
+        first.append(e)
+    return sorted((e for v in kept.values() for e in v), key=lambda e: e['f'])
 
 
 def find_goals(match, rosters):

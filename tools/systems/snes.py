@@ -739,7 +739,8 @@ class MatchReader:
         vector2 = [sum(w(a + 2) for a in SHOTS_BY_PERIOD)] + [w(STAT_ADDRESSES[f] + 2) for f in STAT_FIELDS[1:]]
         # then 8 values per roster place, as the Genesis reader: goals, assists, shots, penalty minutes ('x' = PIM),
         # checks thrown (where known), ice time (the game keeps none that was found: counted here, each second the
-        # clock ticks off going to everyone on the ice), energy, penalty word ($00ss serving ss seconds, $FFFF none;
+        # clock ticks off going to everyone on the ice), energy, penalty word ($00ss serving ss seconds, $FFFD / $FFFC out
+        # for the period / the game (find_injuries; lost until 2026-12-03, so no SNES injury could show), $FFFF none;
         # the delayed flag is not known)
         clock = w(CLOCK)
         if i and w(PERIOD) == cap.word(i - 1, PERIOD) and 0 < cap.word(i - 1, CLOCK) - clock <= 3:
@@ -762,7 +763,7 @@ class MatchReader:
                 at = 26 * side + idx
                 box = boxes[2 * at] | (boxes[2 * at + 1] << 8)
                 vec += [goals[at], assists[at], shots[at], pim[at], checks[at] if self.checks_known else 0, self.ice[at],
-                        energy[2 * at + 1], min(box, 255) if 0 < box < 0x1000 else 0xFFFF]
+                        energy[2 * at + 1], min(box, 255) if 0 < box < 0x1000 else box if box in (0xFFFD, 0xFFFC) else 0xFFFF]
         if (vector, vector2) != self.last_vectors or cap.ms(i) - self.last_stat_ms >= 1000:
             self.stats["f"].append(len(self.match["t"]) - 1)
             self.stats["home"].append(vector)

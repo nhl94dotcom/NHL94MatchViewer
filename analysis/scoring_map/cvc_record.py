@@ -28,6 +28,8 @@ LINES_ON = os.environ.get("NHL94_CVC_LINES") == "on"     # line changes on (2026
 # NHL94_CVC_DRAIN=on (Genesis, with line changes on): every second the skaters on the ice held at half energy (tmpde
 # $800, team struct +$32; tmpdst +$66 $FFFF on the ice), so the computer changes lines on the fly (chk4lc: its
 # carrier past centre, the line's average <= $C00, then a dump-in): lines changed while the puck is loose
+# NHL94_CVC_HURT=on (SNES builds with fights): the loser of every fight hurt (his rating in the fight, $1483, at 60)
+HURT = os.environ.get("NHL94_CVC_HURT") == "on"
 DRAIN = os.environ.get("NHL94_CVC_DRAIN") == "on"
 
 
@@ -106,7 +108,8 @@ def record_snes(rom, n, folder, fast, full, watch=None):
     # (from 1765 frames of intro on, the presses land before Game Setup: the waits of games 0-4 again)
     # (2026-11-23: 40 a step, not 53: NOSE4Web's season ROMs reach the title a little sooner than retail, and at
     # 1,712 frames their presses came before Game Setup: game 4 of every five never started)
-    M.play(e, f"w{1500 + 40 * (n % 5)} START w240 START w240 DOWN w20", folder)
+    # (SA-1 builds: at Game Setup by 1800 frames with no press)
+    M.play(e, (f"w{1800 + 40 * (n % 5)} DOWN w20" if m.sa1 else f"w{1500 + 40 * (n % 5)} START w240 START w240 DOWN w20"), folder)
     for addr, team in ((0x1C98, h), (0x1C9A, a)):
         for _ in range(40):
             if m.w(addr) == team:
@@ -115,9 +118,13 @@ def record_snes(rom, n, folder, fast, full, watch=None):
         M.play(e, "DOWN w20", folder)
     if (m.w(0x1C98), m.w(0x1C9A)) != (h, a):
         return None
-    M.play(e, "RIGHT*2 DOWN RIGHT*2 w30", folder)
+    if m.sa1:
+        for addr, v in ((0x34C2, 0), (OPTPEN, 2), (0x34C8, 0)):      # 5-minute periods, penalties On, No Offside, goalies automatic
+            m.setw(addr, v)
+    else:
+        M.play(e, "RIGHT*2 DOWN RIGHT*2 w30", folder)
     if LINES_ON:
-        m.setw(0x34C6, 1)                        # OptLine (snes_energy_shifts); not the SA-1 build's moved RAM
+        m.setw(0x34C6, 1)                        # OptLine (snes_energy_shifts)
     M.play(e, "START w240 START w200 w2400", folder)
     for _ in range(12):
         c = m.w(CLOCK)
@@ -149,6 +156,9 @@ def record_snes(rom, n, folder, fast, full, watch=None):
     while frame < 60 * 60 * FPS:
         if frame % 300 == 0:
             computer_only(m)
+        if HURT and any(m.w(0x1283 + 2 * k) & 0x400 for k in range(12)):
+            for k in range(12):
+                m.setw(0x1483 + 2 * k, 60)
         c = m.w(CLOCK)
         still = still + 1 if c == last else 0
         last = c

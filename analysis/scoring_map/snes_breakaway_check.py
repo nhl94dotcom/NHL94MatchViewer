@@ -14,7 +14,7 @@ the same seeds): only reads are added, so a seed gives the same game again with 
   report OUT.jsonl ...     a game each, +- by resampling games
 
 How a carrier got the puck: the last man to have it before him, with no stoppage between: a teammate who passed (his animation a pass within 30 frames), a teammate
-otherwise, an opponent who passed (picked off), an opponent within 2 frames (stolen), an opponent whose puck was loose longer; faceoff: the first to hold it after one."""
+otherwise, an opponent who passed (picked off), an opponent within 2 frames (stolen), an opponent whose puck was loose longer; a rebound (the last man had shot); faceoff: the first to hold it after one."""
 import json
 import math
 import random
@@ -60,6 +60,7 @@ def games(rom, out, first, last):
     b0 = words(m, BREAKS, 2)
     y0 = s16(w(G.YPOS + G.PUCK))
     have, how, got, prev_run, fo = None, "start", 0, False, False
+    shot = False
     lost, lastpass, lastbreak, lastcross = 0, {}, {}, -999
     nstep = Counter()
     trips = {}
@@ -108,12 +109,15 @@ def games(rom, out, first, last):
                     mate = (c < 6) == (have < 6)
                     passed = lost and lost - lastpass.get(have, -999) <= 30
                     how = ("pass" if passed else "loose, off a teammate") if mate else "pass picked off" if passed else "steal" if f - (lost or f) <= 2 else "loose, off an opponent"
+                    if shot and lost:
+                        how = "rebound"                           # loose since a shot (whoever shot it)
                     got = f
                 if fo:
                     got = f
                 have, lost, fo = c, 0, False
         elif have is not None and not lost:
             lost = f
+            shot = 0xED4A <= spa[have] <= 0xF020
         if not run:
             have = None
             lost = 0
@@ -246,7 +250,7 @@ def report(files):
     line("  ... in the 300 frames before", B(lambda b: b["again"] is not None and b["again"] <= 300))
     for lab, c in (("even", lambda d: d == 0), ("his team a man up", lambda d: d > 0), ("his team a man down", lambda d: d < 0)):
         line(f"  skaters: {lab}", B(lambda b: c(b["sk"][b["team"]] - b["sk"][1 - b["team"]])))
-    for h in ("pass", "loose, off a teammate", "steal", "pass picked off", "loose, off an opponent", "faceoff"):
+    for h in ("pass", "loose, off a teammate", "steal", "pass picked off", "loose, off an opponent", "rebound", "faceoff"):
         line(f"  he got it by: {h}", B(lambda b: b["how"] == h))
 
     def dmen(b):

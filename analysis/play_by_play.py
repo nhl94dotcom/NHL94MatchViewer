@@ -17,7 +17,7 @@ from share_game import load_js_object  # noqa: E402
 from export_match import own_end  # noqa: E402
 
 K = 12
-DIRS = [Path("matches"), Path(os.path.expanduser("~/Documents/NHL94 Viewer/matches"))]
+DIRS = ([Path(os.environ["NHL94_HOME"]) / "matches"] if os.environ.get("NHL94_HOME") else []) + [Path("matches"), Path(os.path.expanduser("~/Documents/NHL94 Viewer/matches"))]
 NET = 268
 FT = 3.0  # game units a foot (536 between the goal lines, 178 ft)
 
