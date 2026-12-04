@@ -11545,6 +11545,14 @@ put into a net by hand at the right frame):
 - **Genesis:** a goal 1-4 frames after the call counts and wipes the whole fight, penalties too; no freeze. **NHL '95:** once the fight is called the goal isn't counted, so the two never came together (2,200 tries).
 - **77CE524F, the same 70 games:** all finished; 51 the same as 53256998's to the last count; breakaways 2.43 +- 0.19, penalties 6.50 +- 0.26, goals 2.54 +- 0.21, fights 1.59 +- 0.07 a game. The 11 saved states all play on (8 froze).
 
+**Real line changes on the other builds (2026-12-03, the same evening):**
+- **Genesis**, ten line cases from 15 fights with a hurt fighter: 4BC74A12 had the same skater on twice in 7 of 150 runs; 427A9351 never, but in one of them (the change 18 s before the time's end) no substitute came and the team
+  was a skater short for 21 game seconds, to the next whistle.
+- **NHL '95** (861134E3, nobody hurt): 150 runs, nobody twice, the counts right.
+- **0EC9BD99 (1 MB SNES) 144 runs, 77CE524F 84 more:** nobody twice, the counts right.
+- **A hurt fighter back for another shift (both SNES builds):** if a second line change starts on the very frame he leaves the ice at the first (his word just $FFFE), he can be picked again; out for good after that shift. Aimed at: 4 of 10 fights on
+  77CE524F, on that one frame only of the 15 tried (200 before to 15 after); 3 of 8 on 0EC9BD99, that frame or the one before.
+
 ### Instigator penalties "always after the whistle, sometimes during play", played (2026-12-03)
 
 Genesis, 472FE547 (the `jsr` at $2004DA to 32 bytes at $0FFC2A): late-check fights 37 instigators of 39, the other two with no teammate who could take it; in play 41 of 148 judged fights, the same ROM with the jump undone 31 of 152

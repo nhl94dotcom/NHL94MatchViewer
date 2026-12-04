@@ -376,7 +376,7 @@ def line_hook_gen(rom, g):
     import re
     b = bytearray(Path(rom).read_bytes())
     hx = bytes.fromhex
-    sp = [x.start() for x in re.finditer(rb"\x48\xe7\xfc\xf8\x36\x6a..\x78\x05\x50\xeb", bytes(b), re.S)]
+    sp = [x.start() for x in re.finditer(rb"\x48\xe7\xfc\xf8(?:\x08\x38\x00...\x67\x00..\x4e\xb9....)?\x36\x6a..\x78\x05\x50\xeb", bytes(b), re.S)]
     gm = g.GMODE.to_bytes(2, "big")
     site = [x.start() for x in re.finditer(rb"\x08\x38\x00." + re.escape(gm) + rb"\x67\x00..(?:\x08\x38\x00...\x66\x00..)?\x32\x7c" + re.escape(g.sm[0].to_bytes(2, "big")), bytes(b), re.S)]
     assert len(sp) == 1 and len(site) == 1, (sp, site)
@@ -496,6 +496,7 @@ def states(rom, out, n, lines, boxed=False, always=False):
 
 CASES = ["full", "short", "goal", "goal2", "minors", "minors_last", "period", "ot", "whistle-40", "whistle-10", "whistle-2", "whistle+3", "pull0", "pull1", "lines", "igoal", "real3", "real3goal", "lonegoal",
          "ord1", "ord2", "ord2s", "ord3"]
+GAP = 240                                                     # shift-S: frames of play from one later change to the next
 LONG = ("rest", "shift-2", "shift-4", "shift-8")             # on through the periods into overtime
 REAL = ("full", "igoal", "real3", "real3goal")                  # the box times as they are
 
@@ -696,7 +697,7 @@ def one(g, r, si, case):
                         out["events"].append(("minor on the hurt fighter", g.gsp(), g.clock()))
             if case.startswith("shift-") and did["lines"] and run:                  # later changes: one every 10 game seconds of play
                 did["since"] += 1
-                if did["since"] >= 240 and all(not b for b in box):
+                if did["since"] >= GAP and all(not b for b in box):
                     change("later")
         for c in changes:
             if f < c["f"] + 900:
