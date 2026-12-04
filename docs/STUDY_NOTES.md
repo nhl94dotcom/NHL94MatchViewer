@@ -11793,3 +11793,23 @@ Net: the spell's xG less xG against in the 15 game s after. Ranges 95%, whole ga
 - **The person in most of the library** passes 0.70 times a spell on both systems, everyone else 0.53 / 0.44, for the same net on the SNES (+0.080, +0.081) and more on the Genesis (+0.106, +0.075).
 - **Their wins and losses don't differ in it:** passes a spell 0.68 won, 0.73 lost (difference -0.05, -0.15 to +0.05) on the SNES; 0.72 and 0.67 (+0.04, -0.06 to +0.16) on the Genesis. xG a spell does: 0.122 / 0.088 and 0.154 / 0.110. More passes
   were picked off in their SNES wins (19%) than losses (15%).
+
+### Taking the goalie over (2026-12-04)
+
+`analysis/goalie_takeover.py` (`--snes`), the same 62 SNES and 48 Genesis games between people: 1,681 and 1,457 unblocked shots at a goalie. Expected: from a goalie-blind model (place, kind, deke, the puck's travel the second before, nearest
+opponent, rebound, shot speed) fitted on the shots at a computer's goalie, each game predicted from the others. Who had the goalie is taken at the release. Ranges 95%, whole games drawn.
+
+| person in net at the release | SNES: shots, scored, expected, difference | Genesis |
+|---|---|---|
+| all | 515, 33%, 28%, +5 points (0 to +9) | 338, 36%, 31%, +5 (+1 to +10) |
+| one-timers | 121, 34%, 22%, +12 (+3 to +21) | 77, 55%, 36%, +19 (+9 to +29) |
+| dekes | 203, 34%, 37%, -3 (-9 to +4) | 70, 27%, 29%, -2 (-12 to +7) |
+| other shots | 191, 31%, 22%, +8 (+2 to +15) | 191, 31%, 29%, +2 (-4 to +8) |
+
+- **One-timers are where a person in net does worse, on both systems,** and the goalie's place goes with it: 15.4 units off the line from the puck to the net at the release against the computer's 10.6 on the SNES, 14.5 against 8.2 on the Genesis. The xG
+  model, which sees the goalie, gives the person's 34% / 53%, as scored.
+- **Dekes: no difference.** Genesis dekes with the goalie taken under 0.4 s (real) before the release 16% against 28% expected, but only 32 of them, and the SNES's 126 say -5 (-13 to +3).
+- **Taken 0.4 s or more before the release is no better than later** (SNES one-timers +19 points against +8, other shots +13 against +4; Genesis one-timers the other way, +12 against +24): no sign that going earlier helps.
+- **Whether to take him at all isn't settled.** From the moment he is taken more goals follow than from like moments without (SNES +0.053 in 2.5 s (real), Genesis +0.038), but the model of those moments explains only 1-3% of the spread, so it can't
+  separate the choice from people taking him when it looks bad. Shots that never came because he was taken aren't in the table above either.
+- The person in most of the library is in net for 40% of the SNES shots they face (everyone else 26%), 18% on the Genesis (25%). Their SNES one-timers against: 68 in net, 34% scored, 23% expected (+11, 0 to +22); 101 with the computer's, 23%, 21%.
