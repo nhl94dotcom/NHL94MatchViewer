@@ -11923,5 +11923,24 @@ a pad's skater checking after whistles, goals, penalty calls, horns and around p
 he lands a penalty takes a man off his side, setpersonel sets newpos / newpnum to $FF and names nobody for him; .done then does `move.b newpnum(a3),d3 / bsr / jmp setplayer` with $FF: setplayer looks 32,767 players past the roster
 (NHL '95 $964C0, an odd address: an address error, the handler an rts in a loop). Forced (the replacement called off in mid-hop, as setpersonel does it): the unhacked NHL '94 and NHL '95 freeze at once.
 Needs line changes under way at a whistle and a penalty: once in about 3,000 NHL '95 stoppages here, never seen in the recorded games (the leagues play with line changes off).
-A trial fix: the `jmp setplayer` ($82966 on NHL '95, $C842 on NHL '94) through `tst.b d3 / bmi.s .no / jmp setplayer / .no move.b d3,pnum(a3) / rts` (16 bytes): 60 called off, no freeze; the natural case, played on from 10, 17 and 67 frames before, resumes
+A trial fix: the `jmp setplayer` ($82966 on NHL '95, $C842 on NHL '94) through `tst.b d3 / bmi.s .no / jmp setplayer / .no move.b d3,pnum(a3) / rts` (16 bytes): 72 called off in 6 games, no freeze; the natural case, played on from 7, 17 and 67 frames before, resumes
 with the right men on the ice. The SNES not looked at.
+
+## Genesis xG against people's games, the community sites' among them (2026-12-04)
+
+Every rated attempt in 49 games between two people (no bots): 38 in the library, 11 from the sites. Work files (not in the repo): `%USERPROFILE%\NHL94_scoring_map\xg_people_2026-12-04`.
+
+| Games | Attempts | Goals | xG |
+| --- | --- | --- | --- |
+| Sites (11) | 356 | 93 | 92.0 |
+| Library, smooth recordings (29) | 903 | 216 | 236.9 |
+| Library, choppy recordings (9: 2026-11-06 and 2026-11-10) | 317 | 56 | 83.0 |
+
+- The choppy ones have a gap of 40 ms or more after 2-6% of their samples (the other library games 0.1-1.3%, the sites' under 0.3%). There the model is far too high, more so with a gap just before the release (25 goals, 42.3 xG; 31, 40.7 without).
+  Why isn't known: samples the recorder missed, or netplay showing a guess it corrects later. Leave these games out of any fit. The split was made after seeing the gap, so part of the difference may be chance.
+- Smooth recordings, both sources: 309 goals, 329 xG (about 1.7 standard errors). In the library's: the computer's goalie 113 / 115.6, a person in net at the release 67 / 72.6, the goalie taken over within 60 samples of the release 36 / 48.8
+  (the sites' 18 / 17.9). That last group is chosen by what happened after the release, so it can't be corrected by itself.
+- The shot code holds: ordinary shots from within 200 go exactly where aimed about as often as the rating says (smooth library 282 of 447, 252 expected; sites 108 of 175, 94 expected).
+- A correction learned from people's games (the xG rescaled; then by a computer goalie from 70 out and a person in net; then by kind, rush, rebound and distance), tested on sets left out: gains of -0.2, 1.1 and 4.1 in total log likelihood over 1,259
+  smooth attempts, each within its standard error (2.1, 3.0, 4.4). Not used: the model is unchanged. At that rate the fullest one would need about four to five times the games to show.
+- Replaying a shot with the recorded launch and the recorded goalie path gives too few goals (about 80% in the smooth games), so it isn't a usable measure yet.
