@@ -11647,3 +11647,19 @@ counts on the ice and in the box right at every restart.
 
 Goals, shots and checks agree with the game's counts; one faceoff short in each, from the recording's late start. A hurt fighter's last shift shows; injuries in fights are kept (the box words $FFFD out for the period, $FFFC for the game, which the
 SNES reader dropped until now, so no SNES injury had ever shown). A faceoff win credited late, or before the puck is dropped (a lost penalty shot, SNES_MECHANICS 10.4), no longer counts for the next draw.
+
+## NHL '95: the Instigator penalties option (2026-12-04, NOSE4Web)
+
+`analysis/scoring_map/gen95_instigator_check.py` on six retail builds with Vancecookcobxin's fighting: as in the patch (B7BDC270, with Fights 4 on 4 861134E3), every fight (F0391CC0, FB91FD7C), never (8D258987, 8E489CB9). The
+willingness test ($1E04F4): a2 is the starter; both get the fighting bit, then with penalties on the first of his team's six objects who isn't him, is at a position above 0 and has neither bit 4 nor bit 2 of +$63 gets $2A.
+A scratch copy writes a2 / a3 down at $1E054E (the routine runs for each of the two: only the first counts).
+
+| 100 fights a ROM | as in the patch | every fight | never |
+|---|---|---|---|
+| with an instigator | 20 | 100 | 0 |
+| with an instigator, Fights 4 on 4 | 23 | 100 | 0 |
+
+- Always the starter's team, the first teammate who could; never a fighter, the goalie or a second one. Both majors every time. "Nobody could serve it" never came up, so that path wasn't played.
+- Penalties Off (20 fights on each of B7BDC270, F0391CC0, FB91FD7C): no instigator, both majors as before.
+- Skaters (goalie counted) after a fight with one: 5 against 6; with Fights 4 on 4, 4 against 5. Followed every game second until the box was empty (times cut to 40 s and 24 s; 20 fights at the real times): the count never wrong in 680 fights.
+- Whole games on the untouched ROMs: F0391CC0 8 and FB91FD7C 8, all finished, 34 fights, 34 instigators.
