@@ -11695,6 +11695,15 @@ update every frame, the original mostly every second, so checkplcoll ran twice a
 - A man put down by hand elsewhere on the ice isn't met: checkplcoll goes by Ylist ($1583), which only a move updates. Test against men where the game left them.
 - **World Cup** (77CE524F / D30876E4, line changes on, 70 games each, all finished, per equal time): fights 1.55 +- 0.06 / 1.37 +- 0.06 (111 and 98; 2.0 standard errors), falls 50.6 / 41.8, checks 48.9 / 39.7, penalties 6.36 / 5.98.
 
+**The step-back kept over the skipped step (6EC086FE, 2026-12-04).** 0ED3B140 skipped checkplcoll on every second step, so a player who touched another went back one step, half as far as in the original. 6EC086FE keeps OldXpos,
+OldYpos and gameframes on the step it skips (BW-RAM $40:5850-$5897) and puts him back there. (E1BFB9BC, the first file, had the addresses as $80:D850 ...: ROM, so the writes were lost and its games were 0ED3B140's, meeting for meeting.)
+70 games, seeds 101-170, per 21,600 frames with the clock running (original / 0ED3B140 / 6EC086FE): falls 45.6 / 46.6 / 46.9 +- 0.8; checks 48.5 / 43.7 / 44.9 +- 0.8 (3.0 standard errors under the original); burst contacts
+116.5 / 120.2 / 117.1; holds 9.9 / 11.2 / 10.8; hooks 9.4 / 10.2 / 8.4; penalties 2.78 / 3.24 / 2.86 +- 0.19; interference 0.79 / 1.35 / 0.91 +- 0.12; breakaways 2.71 / 3.08 / 2.97; goals 2.30 / 2.68 / 2.38.
+24 games, seeds 101-124: frames in contact (centres within 16) with a goalie 401 +- 41 / 677 +- 45 / 508 +- 53, between skaters 4,667 / 8,476 / 5,195 +- 115 (a meeting that ran on through an intermission is left out, over 600 frames: the count
+starts with the clock running and goes on until they part); falls at a goalie 5.0 / 7.3 / 6.3 +- 0.5. Set-up meetings: 0 of 3,196 gone through. The kept places (`snes_collision_check.py kept`, line changes on, 6 games, 216,000 frames): 661,000
+writes, none of a place over 12 from the man; 12,929 put back, none from over 10 away; on 0ED3B140 nothing writes there (4 games every frame; and `snes_ram_use_check.py`: a game with every pause screen, the replay and the end, and a
+Shootout-mode game: $40:46F4-$5FFF never written).
+
 ## What the better players do: a first pass (Genesis, 2026-12-04)
 
 `analysis/skill_traits.py` (`measure`, then `report`): 67 habits a side, from positions, buttons and the puck. Found in the 37 library games between people, then looked at in 11 games that played no part in the finding (3 of a very strong

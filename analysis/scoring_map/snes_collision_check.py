@@ -170,7 +170,6 @@ def kept(rom, out, first, last):
             c["jumps of over 12 in a frame, running"] += bool(run and b.pos[i] >= 0 and a.pos[i] >= 0 and math.hypot(b.x[i] - a.x[i], b.y[i] - a.y[i]) > 12)
             c["came on or went off"] += (a.pos[i] < 0) != (b.pos[i] < 0)
         c["whistles"] += b0 and not run
-        c["penalties"] += 0
         a, k0, b0 = b, k1, run
         goals = [m.w(0x178E), m.w(0x1790)]
         over = over + 1 if not run and ((per == 2 and clock == 0 and goals[0] != goals[1]) or (per > 2 and (clock == 0 or goals[0] != goals[1]))) else 0
