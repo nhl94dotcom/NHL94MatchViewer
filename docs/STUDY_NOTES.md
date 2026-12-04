@@ -11849,3 +11849,30 @@ of the goal line. Moments overlap (each looks 2.5 s (real) ahead), so the rates 
 - **Out of the slot the puck comes back a little sooner and more goals go in:** on the SNES about 5 more recoveries and 3 to 4 more goals against for each 100 moments. A skater may be out because he was beaten, which the puck's place doesn't show.
 - **Going into the slot against stronger opponents** (`slot_approach.py strength`, that person's 40 SNES games against 10 rated opponents; rated 72 or more less the rest): approaches a minute with the puck in the zone 17.9 and 17.2, reached the slot 58%
   and 65% (-7 points, -11 to 0), passed 44% and 40%, lost it 22% and 20%, net xG an approach +0.147 and +0.124 (the last three all within chance). He tries as often and gets there a little less. The Genesis has one opponent under 72 (3 games): nothing to say.
+
+### Which pass with the other person's skater ahead; how SNES dekes get set up; after a lost puck or a goal (2026-12-05)
+
+**The pass** (`analysis/pass_when_faced.py`, `--snes`): passes by a person's skater within 180 units (60 ft) of the goal line with the other person's skater ahead within 80 units (27 ft): 1,084 SNES, 616 Genesis. Meant for the teammate nearest the
+puck's line, so picked-off ones count too. Net: xG for less against in the next 15 game s (95%, whole games drawn). What followed, not what each is worth from the same spot.
+
+| to | SNES: passes, got there, net | Genesis |
+|---|---|---|
+| the slot, from the other side of the ice | 95, 68%, +0.143 (+0.094 to +0.193) | 68, 60%, +0.217 (+0.115 to +0.317) |
+| the slot, same side | 46, 74%, +0.065 (+0.019 to +0.114) | 38, 53%, +0.167 (+0.063 to +0.283) |
+| down, 30 or more units nearer the goal line | 95, 81%, +0.125 (+0.075 to +0.181) | 72, 76%, +0.134 (+0.064 to +0.200) |
+| across, level | 131, 78%, +0.123 (+0.085 to +0.164) | 85, 71%, +0.093 (+0.034 to +0.158) |
+| back, 30 or more farther out | 384, 76%, +0.065 (+0.043 to +0.087) | 164, 67%, +0.081 (+0.050 to +0.112) |
+
+- **Away from him, not past him** (the line within 25 degrees of him): to the slot 73% against 58% got there (SNES), 64% against 26% (Genesis, 19 passes past him); across 82% / 59%, 73% / 57%. A lane with nobody within 25 units (8 ft) 88% / 75%, under 15 units 59% / about 50%.
+- The back pass is the commonest (35% / 27%) and worth least. How near he was made no clear difference.
+
+**SNES dekes, the second before** (`analysis/snes_deke_setup.py`, 492 dekes, 33% scored): where he was, his speed, his heading, how he got the puck and where the other person's skater was a second before the release separate little (21-41% scored in
+every band with 50 or more, most within a standard error or two of the mean). **How far out he lets go does:** 35-50 units 42%, 50-65 26%, 65 or more 21%. One person releases 62% of his from 50 or more (everyone else 46%, the strongest rated
+opponent 38%) and scores 49% from 35-50 (59 dekes), 21% from 65 or more (48).
+
+![A deke let go close in: scored](img/coaching/snes_deke_close_goal.gif)
+![A deke let go from far out: saved](img/coaching/snes_deke_far_saved.gif)
+![The pass around him to the far side of the slot, one-timed](img/coaching/snes_pass_around_him.gif)
+
+**After a lost puck or a goal** (`analysis/after_events.py`, `--snes`): the dear ones are pucks lost while carrying in his own zone: xG against in 15 game s SNES 0.124 (that person) and 0.093 (everyone else), Genesis 0.190 and 0.126 (the ranges
+overlap); in the attacking zone 0.04 to 0.08. In the 60 game s after conceding, that person's net xG is +0.046 (-0.028 to +0.129) SNES, +0.106 (-0.090 to +0.302) Genesis: no sign of a slump.
