@@ -11535,6 +11535,21 @@ The goalie fix, the SA-1 timing fixes, Fights 4 on 4 (2:00) and four control fix
 $D400 to $5400 within 30 frames, both slide along the end to the far corner and never fight; the clock stayed stopped to the end of the run (40,000 frames). 53256998 loaded with the states of the last 14 frames before it does the same.
 With a pad on the home fighter (53256998) it sometimes resolved from the fight's start; once stuck, nothing tried freed it. Whether $8000 also goes in a normal fight wasn't looked at.
 
+**The cause and the fix (NOSE4Web, the same evening; played here).** A goal in the step the fight is called: PenGoalStuff turns the scored-on team's penalty into a void ($34), InProgress takes the last entry of PenBuf, finds the
+void "still on the ice" and keeps it for ever. Their fix clears a void in InProgress and calls no fight with the puck at a net. The original game has the freeze without any fight. `goal_and_fight_check.py` (the puck
+put into a net by hand at the right frame):
+- **A goal with a penalty waiting on each team, the scorer's called first:** retail froze 24 of 24, 53256998 16 of 16; with the fix 0 of 24 (98CB84CA, the fix only), 0 of 24 (77CE524F, World Cup) and 0 of 16 (0EC9BD99, 1 MB
+  with fights). The other orders, one penalty, none: never, on any. The Genesis (427A9351) and NHL '95 (861134E3): never (64 tries each with a penalty waiting).
+- **A goal as a fight is called:** 53256998 froze in 15 of 29 tries with both (8 fights); 77CE524F 0 of 16, 0EC9BD99 0 of 10. When the goal comes after the call, the scored-on team's fighter loses his penalty and
+  the other goes to the box: the scoring team a skater short, on all three.
+- **Genesis:** a goal 1-4 frames after the call counts and wipes the whole fight, penalties too; no freeze. **NHL '95:** once the fight is called the goal isn't counted, so the two never came together (2,200 tries).
+- **77CE524F, the same 70 games:** all finished; 51 the same as 53256998's to the last count; breakaways 2.43 +- 0.19, penalties 6.50 +- 0.26, goals 2.54 +- 0.21, fights 1.59 +- 0.07 a game. The 11 saved states all play on (8 froze).
+
+### Instigator penalties "always after the whistle, sometimes during play", played (2026-12-03)
+
+Genesis, 472FE547 (the `jsr` at $2004DA to 32 bytes at $0FFC2A): late-check fights 37 instigators of 39, the other two with no teammate who could take it; in play 41 of 148 judged fights, the same ROM with the jump undone 31 of 152
+(the patch's roll is two bits of the HV counter, 1 in 4); AC490AA1 ("never during play") none of 57; Penalties Off none (3 late, 56 in play); every major there, every stoppage resumed (longest 4,297 frames).
+
 ## The SA-1 scoring gap: 100 computer games on each ROM (2026-12-03, NOSE4Web)
 
 `snes_goalie_cross_check.py games` / `gap`: LA at Montreal, line changes off, seeds 1-100 on the retail SNES ROM (42212A77) and the SA-1 ROM with both fixes (76EEB3A9). The first 30 games had suggested the gap; games 31-100 test it.
