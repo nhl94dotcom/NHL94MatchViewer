@@ -11926,6 +11926,14 @@ Needs line changes under way at a whistle and a penalty: once in about 3,000 NHL
 A trial fix: the `jmp setplayer` ($82966 on NHL '95, $C842 on NHL '94) through `tst.b d3 / bmi.s .no / jmp setplayer / .no move.b d3,pnum(a3) / rts` (16 bytes): 72 called off in 6 games, no freeze; the natural case, played on from 7, 17 and 67 frames before, resumes
 with the right men on the ice. The SNES not looked at.
 
+NOSE4Web's option for it (2026-12-04, evening: `hop_94` 433A4785, `hop_95` 0E64CEE5, `hop_all_new_95_retail` 222C1D79, `hop_all_new_95_w18` 2DE76296; the jmp a jsr, the stub dropping its return address first), by `gen_bench_hop_check.py watch`
+(work files in `%USERPROFILE%\NHL94_scoring_map\benchhop_2026-12-04`): 157 hops called off by hand (62, 46, 38, 11), no freeze; the game that froze on 6E508B7D, from the three states before it, plays on; 1.14 million frames of computer games (16 runs) with line
+changes on and 283 extra minors, 171 hops all landing the right man, every one of 535 draws with the right count. Runs that stood still were our own START as play resumed (the pause menu): START again and they go on.
+
+The SNES (original 42212A77, 2 MB 4453E804, SA-1 A9F9F5AF), forced on 168 hops: no freeze, no stray skater (he waits off the ice as number 255, and the next man takes his place), every draw right. But setplayer writes $FFFF into the hot / cold table: $1A50 when he is home, $1A84 when
+he is a visitor, both among the home team's bytes (12 a man): the home team's 6th man's two Awareness ratings, its 10th man's Stickhandling and Shot Accuracy. $FF counts as +63, so they are 15, the most, from his next shift until the table is made again.
+In 9 computer games with extra minors (720,000 frames) the game cleared the request in mid-hop 41 times, always at a stoppage; he was on the ice again within a few frames and the table was never touched: the bad write was seen only when forced.
+
 ## Genesis xG against people's games, the community sites' among them (2026-12-04)
 
 Every rated attempt in 49 games between two people (no bots): 38 in the library, 11 from the sites. Work files (not in the repo): `%USERPROFILE%\NHL94_scoring_map\xg_people_2026-12-04`.
@@ -11944,3 +11952,8 @@ Every rated attempt in 49 games between two people (no bots): 38 in the library,
 - A correction learned from people's games (the xG rescaled; then by a computer goalie from 70 out and a person in net; then by kind, rush, rebound and distance), tested on sets left out: gains of -0.2, 1.1 and 4.1 in total log likelihood over 1,259
   smooth attempts, each within its standard error (2.1, 3.0, 4.4). Not used: the model is unchanged. At that rate the fullest one would need about four to five times the games to show.
 - Replaying a shot with the recorded launch and the recorded goalie path gives too few goals (about 80% in the smooth games), so it isn't a usable measure yet.
+
+### Choppy recordings (the nine games left out above)
+
+The game's own frame counter in the raw samples: two causes. 2026-11-06 (3 games) and 2026-11-10 22:47 and 22:57: netplay's rollback undid 10-17% of the frames (under 1.5% in most others, 3-5% in two), and the converter leaves those samples out, hence the gaps. 2026-11-10 21:57-22:35
+(4 games): hardly any rollback (about 1% or less), but 11% of the samples two frames on and 2% after 40 ms or more: the recorder or the computer slow that evening. The model is too high in both kinds. The games since are clean.
