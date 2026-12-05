@@ -11989,3 +11989,16 @@ and the regular 1 MB league ROMs (CD85E387, BC6C4C01; 38 games).
 - **Knockdowns** (`snes_breakaway_check.py`, the World Cup's 70 seeds, line changes on, all finished; per 21,600 frames with the clock running, 2E8759F1 / 77CE524F / D30876E4 / C9286066): falls 55.5 /
   50.6 / 41.8 / 41.2 +- 0.7, checks 53.3 / 48.9 / 39.7 / 39.6, burst contacts 125.5 / 109.5 / 119.7 / 113.1 +- 1.0-1.3, penalties 6.92 / 6.36 / 5.98 / 5.11 +- 0.2, fights 1.63 / 1.55 / 1.37 / 1.08 +-
   0.06, breakaways 3.22 / 2.38 / 2.48 / 2.98 +- 0.2, goals 2.11 / 2.49 / 2.14 / 2.49 +- 0.2. Falls and checks as D30876E4's; fewer burst contacts (3.8 standard errors), penalties (2.8) and fights (3.7).
+
+## Stars of the Game with a 26-player home team, World Cup builds (2026-12-05)
+
+ShowThreeStars (the SNES's own, unchanged on the 2 MB / SA-1 builds) moves its scan on to the visitors at .16 only while `starplayerend` (until then the home team's player count) is under 26
+(`lda starplayerend / cmp #$1A / bpl .1xxx`). With 26 players at home it never switches: X runs on past 26 with starplayerend still 26, every visitor slot jumps straight to .16 unscored, and the
+three stars are the three best home players whatever the score. The World Cup files' Russia and Slovakia have 26 (USA 25, the rest fewer). NOSE4Web's fix (A5A4B030 = C9286066 with only it):
+the guard made nops and the `cpx #$1A / bmi` a `bne`, so the switch is made once, when X reaches 26.
+- Played (`snes_gen_settings_check.py cvc` with TEAMS=home,visitor, the teams picked on Game Setup by presses; the 2 MB build ignores team numbers written into RAM), the same seeds on both ROMs, so the
+  same games: Slovakia at home to Sweden 4 games, Russia to Canada 3 (+1 on the fix alone), USA to Russia 2. On C9286066 every star with Slovakia or Russia at home was theirs, in losses too (0-3 and
+  0-1: three home players with no points, star scores 7-59). On A5A4B030 the stars were the formula's top three on all 52 slots in every game (visiting goalies' shutouts, scorers); with USA at home the
+  same on both ROMs, a visiting star included. A visitor's hat trick didn't come up. Two games gave no stars on either ROM (a 0-0 tie the harness doesn't play past; one USA-Russia game the harness lost).
+- The 10-0 report of 2026-11-20 (all three stars to the losers): the build tested then (STUDY_NOTES "Three stars after a lopsided game", file CRC 216B4903) has the same 26-player Russia and Slovakia,
+  but that test played the default Canada-USA game, 24 players at home. A home Russia or Slovakia losing 10-0 gives exactly that report.

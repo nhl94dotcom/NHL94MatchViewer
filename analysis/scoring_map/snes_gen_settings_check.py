@@ -23,7 +23,7 @@
   end of the game and ShowThreeStars: every clock tick's frame (play, the replay, a pause), each penalty box stay in
   frames and clock seconds, the clock at each period's start, icing (iflags $0CF1 armed, PenIcing $0C calls), the
   three stars (star1-3 $1E2B, scores $1E31) with each player's goals, assists, shots (goalies: against) and whether
-  the box came up, and a work RAM hash each 600 frames (`same` compares two ROMs' runs: where they first differ).
+  the box came up (TEAMS=home,visitor picks the teams by TeamList number on Game Setup, SA-1 / 2 MB builds), and a work RAM hash each 600 frames (`same` compares two ROMs' runs: where they first differ).
   PLAYOFFS=1: Play Mode set to New Playoffs on the menu (RIGHT x 2) (intermission highlights: DoHiLights, ticks counted as
   'highlight' while sflags3 bit 3 is set). AGG=1: every skater's Aggression ($1443) held at 15 (more penalties). CLUTCH=1: in the third period the scores are set level when the clock reaches 2:30 (clutch time's case).
 
@@ -230,7 +230,16 @@ def cvc_game(rom, n):
     m = C.Mem(e, rom)
     tmp = Path(f"x_tmp_gs{os.getpid()}")
     if m.sa1:
-        M.play(e, f"w{1800 + 53 * n} START w240", tmp)
+        M.play(e, f"w{1800 + 53 * n}", tmp)
+        if os.environ.get("TEAMS"):             # TEAMS=home,visitor (TeamList numbers): Game Setup's Home and Visitor rows (Opt1team / Opt2team) by presses
+            for addr, want in zip((0x34BE, 0x34C0), map(int, os.environ["TEAMS"].split(","))):
+                M.play(e, "DOWN w20", tmp)
+                for _ in range(60):
+                    if m.w(addr) == want:
+                        break
+                    M.play(e, "RIGHT w10" if m.w(addr) < want else "LEFT w10", tmp)
+            M.play(e, "UP w20 UP w20", tmp)
+        M.play(e, "START w240", tmp)
     else:
         po = "RIGHT*2 w30 " if os.environ.get("PLAYOFFS") == "1" else "LEFT w30 " if os.environ.get("SHOOTOUT") == "1" else ""       # Play Mode: Playoffs
         M.play(e, f"w{1500 + 53 * n} START w240 START w240 {po}DOWN*3 RIGHT*2 DOWN RIGHT*2 w30", tmp)
@@ -357,7 +366,7 @@ def cvc_game(rom, n):
     for x in range(52):                         # NOSE4Web's / McMarkis's time on ice: a word a player at $7E:E800
         buf, o = m.at(0xE800 + 2 * x)
         toi.append(buf[o] | buf[o + 1] << 8)
-    return dict(pp_time=[m.w(0x1756), m.w(0x1758)], pp_ticks=pp_ticks, toi=toi, penalty_shots=ps, checks168e=checks, game=n, rom=Path(rom).name, frames=frame, ticks=[[k[0], k[1], v] for k, v in ticks.items()],
+    return dict(teams=[m.w(0x1C98), m.w(0x1C9A)], pp_time=[m.w(0x1756), m.w(0x1758)], pp_ticks=pp_ticks, toi=toi, penalty_shots=ps, checks168e=checks, game=n, rom=Path(rom).name, frames=frame, ticks=[[k[0], k[1], v] for k, v in ticks.items()],
                 period_start=period_start, boxes=boxes, icing_armed=armed, icing_calls=icing_calls,
                 stars=stars, star_scores=scores, stars_frame=stars_at, players=players,
                 goals=[per(GOALS_P, t) for t in (0, 1)], shots=[per(SHOTS_P, t) for t in (0, 1)],
