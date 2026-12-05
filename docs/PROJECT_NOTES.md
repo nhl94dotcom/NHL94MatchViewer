@@ -1110,3 +1110,5 @@ a sample later stayed as a second, uncounted attempt. `leaving` now gives the co
 each (2026-10-20_2138_CGY-TOR, 2026-10-25_2153_NYI-TOR, 2026-11-28_2215_RUS-FIN).
 
 Known: `check_matches.py` finds one faceoff given to the other team in each of 2026-11-30_2052_CZE-FIN and 2026-12-01_1921_CAN-FIN, before and after this change; not looked into.
+
+- **A faceoff with the puck never shown** (2026-12-05, SNES, a game from a playing site, P3): a goal with 0:01 left, the draw held and the period over before the game showed the puck again; the game counted the faceoff won. `whistles` now ends a hidden stretch where the clock starts running in the same period, as well as where the puck shows (over the 150 games then in the folders this changed only that game, and King of 94's Genesis replays by one sample).

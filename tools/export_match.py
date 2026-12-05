@@ -647,13 +647,17 @@ def steady_puck(m):
 
 
 def whistles(m):
-    """Stretches when the game hides the puck (a whistle until the next faceoff): [(first hidden frame, faceoff frame)]."""
+    """Stretches when the game hides the puck (a whistle until the next faceoff): [(first hidden frame, faceoff frame)].
+    The faceoff is where the puck shows again, or where the clock starts running in the same period if that comes first:
+    a goal with 0:01 left, the draw held and the period over before the puck was ever shown (SNES, 2026-12-05_132139 P3; the
+    game counted that faceoff won). On King of 94's Genesis replays the clock ticks one sample before the puck shows."""
     P, N = m['puck'], len(m['t'])
+    clock, period = m.get('clock'), m.get('period')
     out, i = [], 1
     while i < N:
         if P[3 * i + 2] < -100 and P[3 * i - 1] > -100:
             j = i
-            while j < N and P[3 * j + 2] < -100:
+            while j < N and P[3 * j + 2] < -100 and not (clock and period[j] == period[i] and clock[j] < clock[i]):
                 j += 1
             out.append((i, j))
             i = j
