@@ -223,7 +223,8 @@ the real moment of a deke (where the goalie is, his slide and save move), the mo
   sample (`snes_xg_check.py`, fitted on alternate games and tested on the others, both ways): 52 goals for 56.1
   predicted (70.2 uncorrected) and 70 for 64.5 (84.3). The factor is an average over every shot a person could have
   taken over; the shots actually taken over went in at about a third of the model's own rate (14 goals on 37.5). The 39 people's games: 239 goals, 244.3 xG (275.6 before). `analysis/snes_xg_check.py` checks
-  it by group.
+  it by group. **Refit 2026-12-05** on 67 people's games (the library's and games from the playing sites): 0.88 under 70 units
+  (191 goals for 217.4 of the model's own), **0.66** at 70-100 (45 for 67.8; it had drifted 2.3 standard errors above 0.43).
 
 - Genesis: a goalie **already in a save move** at the shot (often a pad stack) must be held in it: pass
   `locked=<frames left in his lock>` to `Goalie` (the game's pflags bit 5, +$62's low byte bit 5; this project's

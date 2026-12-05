@@ -406,7 +406,9 @@ def touch_timer(m, f, gk, frames=10):
 # side could take him over (136 for 168.8: 0.89 of the model's under 70 units out, 0.43 at 70-100, as it says beyond;
 # the takeover comes a median 11 samples after the release). Fitted on half the games and tested on the other half
 # both ways, it lowered the log loss each time. The model's own value is kept as xgRaw.
-TAKEOVER = ((70, 0.89), (100, 0.43))
+# Refit 2026-12-05 on 67 people's games (the library's 50 and 17 from the playing sites): under 70 units 191 goals for 217.4
+# (0.88 +- 0.05), 70-100 units 45 for 67.8 (0.66 +- 0.10, 2.3 standard errors above the 0.43 in use).
+TAKEOVER = ((70, 0.88), (100, 0.66))
 
 
 def takeover_factor(m, f, team, gk, dist):

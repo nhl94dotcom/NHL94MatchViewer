@@ -40,6 +40,7 @@ def ci(vals, gid):
 
 
 def game(m, gi, A, B, C, per_side):
+    """Adds one game's moments to A, B and C, and its counts per team to per_side[team] (match_report.py's decisions section uses these)."""
     t = np.array(m["t"], float)
     N = len(t)
     pos = np.array(m["pos"], float).reshape(N, 12, 2)
@@ -95,6 +96,8 @@ def game(m, gi, A, B, C, per_side):
             per_side[T]["exits"] += 1
             per_side[T]["lost"] += res == "lost in the zone"
             per_side[T]["kept"] += dec == "kept it"
+            per_side[T]["out_" + dec[:4]] += res == "out with the puck"
+            per_side[T]["lost_" + dec[:4]] += res == "lost in the zone"
             while i < N - 1 and own[i] == k:
                 i += 1
             continue
@@ -114,6 +117,7 @@ def game(m, gi, A, B, C, per_side):
         per_side[T]["slot"] += 1
         per_side[T]["across"] += across
         per_side[T]["ot"] += p["result"] == "one-timer"
+        per_side[T]["across_ok" if across else "same_ok"] += ok
     for i in range(0, N, 15):                                            # C
         k = own[i]
         if not live[i] or k < 0 or role[i, k] in ("0", "x"):
@@ -144,6 +148,7 @@ def game(m, gi, A, B, C, per_side):
             per_side[D]["dt"] += 1
             per_side[D]["chase"] += where.startswith("on the carrier")
             per_side[D]["home"] += where in ("in the slot", "goal-side of the carrier")
+            per_side[D]["w_" + where.split()[0]] += 1
 
 
 def main(args):

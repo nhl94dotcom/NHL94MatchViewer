@@ -11936,6 +11936,11 @@ From across beats the same side at every count. Against two or more in the slot 
 
 Chasing the carrier is no better than being out of the play; between him and the net, or in the slot, a fifth to a third less. With the carrier in the slot: goal-side of him is best but rare (3-5%), in the slot or on him about the same (0.14-0.16), elsewhere 0.20. Taking the goalie (0.13-0.29) is mostly done with a shot coming: not a choice's value.
 
+![A pass across the slot one-timed in past two defenders (Genesis)](img/coaching/gen_cross_slot_two_defenders.gif)
+![A pass picked off in the own zone, and the goal (Genesis)](img/coaching/gen_own_zone_pass_picked_off.gif)
+![The defender on the carrier, the pass goes past him, a goal (Genesis)](img/coaching/gen_defender_chasing.gif)
+![The defender goal-side wins the puck (Genesis; Boston scored at the other end 6 game s later)](img/coaching/gen_defender_goal_side.gif)
+
 **By person** (D, `--who` / `--ratings`, private; 6 Genesis, 10 SNES people with two or more games): stronger people carried a larger share of their exits (rank correlation +0.83 Genesis, +0.44 SNES) and one-timed more of their slot passes on the Genesis (+0.83) but fewer on the SNES (-0.62: the deke game); the rest within chance. Few people: by chance 1 time in 20, about 0.83 with six, 0.64 with ten.
 
 ## 4-on-4 overtime in NOSE4Web's ROMs (2026-12-04, for NOSE4Web)

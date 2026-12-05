@@ -117,7 +117,7 @@ for the user's online league community (RetroArch 1.17, Genesis Plus GX and Snes
 ### analysis/ (each script documents itself at the top; reports go to the git-ignored `reports/`)
 
 - Match and set reports: `match_report.py <match> ...` (a standard match report per game: chances and luck, hot / cold,
-  goaltending, faceoff timing, C vs CB against the weight bug, pokes, rush defence, leading / trailing, slot defence
+  goaltending, faceoff timing, C vs CB against the weight bug, pokes, rush defence, leading / trailing, decisions in and around the own zone (`defence_decisions.py`), slot defence
   from `slot_defence.py`, post luck, check attempts from `check_outcomes.py`, passing out of a check);
   `play_by_play.py <match>` (each goal's build-up, big saves, posts, hits, injuries, rushes, the flow by minute: the raw
   material for a written match story; check every detail of a story against it, never add colour it doesn't show);

@@ -1,7 +1,7 @@
 """The standard match report (2026-10-21, the user picked the sections): result and luck vs skill, the game's story,
 ratings as played (hot / cold), goaltending and how each person played the goalie, faceoff skill, shot timing,
 checking (C vs CB choice against the weight bug), pokes, rush defence, costly turnovers, who carried the team, score
-effects, special teams, post luck, what check attempts led to. Both teams measured the same way. Genesis games (the checking and faceoff sections use Genesis
+effects, special teams, post luck, what check attempts led to, decisions in and around the own zone (defence_decisions.py: exits kept or passed, passes into the slot, where the defender stands). Both teams measured the same way. Genesis games (the checking and faceoff sections use Genesis
 frames and the weight-bug rule).
 python analysis/match_report.py <match name> ...   (matches/ or Documents/NHL94 Viewer/matches) -> reports/<name>.md"""
 import json
@@ -21,6 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import slot_defence as SD  # noqa: E402
 import check_outcomes as CO  # noqa: E402
 import check_pass as CPASS  # noqa: E402
+import defence_decisions as DD  # noqa: E402
 
 K = 12
 DIRS = ([Path(os.environ["NHL94_HOME"]) / "matches"] if os.environ.get("NHL94_HOME") else []) + [Path("matches"), Path(os.path.expanduser("~/Documents/NHL94 Viewer/matches"))]
@@ -580,6 +581,29 @@ def report(name):
               f"{sum(e['out'] == CPASS.OUTCOMES[2] for e in es)} by another opponent); B a moment too late {sum(e['out'] in CPASS.OUTCOMES[5:7] for e in es)}.")
     w("\nPasses here are the ones the recording tracks. The game's own 'completed' count only credits the intended receiver, so it reads lower "
       "(the viewer's Passes row, season PASS%).\n")
+
+    w("## 18. Decisions in and around the own zone (defence_decisions.py)\n")
+    sides = [defaultdict(float), defaultdict(float)]
+    DD.game(m, 0, defaultdict(list), defaultdict(list), defaultdict(list), sides)
+    for team in (0, 1):
+        d = sides[team]
+        kept, passed = int(d["kept"]), int(d["exits"] - d["kept"])
+        own_picked = sum(p["team"] == team and bool(p.get("human")) and p["zone"] == "def" and p["result"] == "intercepted" for p in m.get("passes", []))
+        w(f"- **{ab[team]}** getting out: the person's skater had the puck in his own zone {int(d['exits'])} times; kept it {kept} (out with it {int(d['out_kept'])}, "
+          f"lost in the zone {int(d['lost_kept'])}), passed it {passed} (out with it {int(d['out_pass'])}, lost in the zone {int(d['lost_pass'])}); "
+          f"the person's passes picked off in his own zone {own_picked}.")
+        sl, ac = int(d["slot"]), int(d["across"])
+        w(f"- **{ab[team]}** passes into the slot: {sl}; from across the ice {ac} ({int(d['across_ok'])} got there), same side or straight {sl - ac} "
+          f"({int(d['same_ok'])} got there); one-timed {int(d['ot'])}.")
+        dt = d["dt"]
+        if dt:
+            sh = lambda k: f"{100 * d[k] / dt:.0f}%"
+            w(f"- **{ab[team]}** defending (the other team carrying outside his slot, {dt * 0.25 / 0.4:.0f} game s): his skater in the slot {sh('w_in')}, "
+              f"goal-side of the carrier {sh('w_goal-side')}, on the carrier {sh('w_on')}, elsewhere {sh('w_elsewhere')}.")
+    w("\nIn every recorded people's game: kept or passed out of the own zone came out about even (lost in the zone about 11% kept, 15% passed); "
+      "a pass into the slot from across the ice beat a same-side one at every number of defenders there; with the carrier outside the slot, "
+      "a defender in the slot or goal-side gave up a fifth to a third less in the next 7.5 game s than one on the carrier or out of the play "
+      "(Genesis about 26% / 26% / 15% / 34% of the time in the slot / goal-side / on him / elsewhere; SNES 36% / 21% / 14% / 29%). One game's counts are small.\n")
     return "\n".join(L)
 
 
