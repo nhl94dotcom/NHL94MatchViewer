@@ -78,7 +78,7 @@ A5. Choose what the panel shows. Everything is set in its address. Open the sour
           attack_zone    time in the attacking zone
           one_timers     one-timer goals / tries
           breakaways     breakaway goals / tries
-          posts          shots off the post
+          posts          shots off the post / the expected goals they were worth (3/1.1: three posts on chances worth 1.1 goals)
           takeaways      pucks taken from the other team
           giveaways      pucks given away
           goals          goals

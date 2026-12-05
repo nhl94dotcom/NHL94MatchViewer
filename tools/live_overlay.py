@@ -85,12 +85,20 @@ def team_stats(m, s, team, final=False):
         "attack_zone": clock_text(zone) if isinstance(zone, int) else zone,
         "one_timers": f"{t.get('oneTimerGoals', 0)}/{t.get('oneTimerTried', 0)}",
         "breakaways": f"{t.get('breakGoals', 0)}/{t.get('breakTried', 0)}",
-        "posts": t.get("posts", 0),
+        "posts": posts_xg(m, team),
         "takeaways": t.get("take", 0),
         "giveaways": t.get("give", 0),
         **more_stats(m, s, team),
         **story_stats(m, s, team, final),
     }
+
+
+def posts_xg(m, team):
+    """The team's shots off the post / their xG added up ("3/1.1"); "3/-" in a game without xG."""
+    posts = [x for x in m.get("shotList", []) if x["team"] == team and x.get("result") == "post"]
+    if not any(x.get("xg") is not None for x in m.get("shotList", [])):
+        return f"{len(posts)}/-"
+    return f"{len(posts)}/{sum(x.get('xg') or 0 for x in posts):.1f}"
 
 
 def more_stats(m, s, team):

@@ -570,7 +570,8 @@ FolderTarget at `<home>/live` (the helper's own server serves it: the live viewe
 the gzipped data itself), and sets `after_send` to `live_overlay.write`. After every update (and the final one) that
 writes `live/stats.json` (both teams' numbers from season.summarize, so the same as the season page: shots, attempts,
 xG, shooting and save %, hits, knockdowns, faceoffs, passes, power play, penalties, PIM, attack-zone time,
-one-timers, breakaways, posts, takeaways, giveaways; and the events: goals with tags, tying / go-ahead and the score,
+one-timers, breakaways, posts (with their summed xG since 2026-12-04, "3/1.1", row "Posts/xG"; all 121 posts in the
+library's 97 games have an xG: SNES 100 worth 22.8, Genesis 21 worth 9.5), takeaways, giveaways; and the events: goals with tags, tying / go-ahead and the score,
 big saves (saved shots of xG 0.30+), posts, big hits (upended, into the boards or the bench: about 7 a game; plain
 knockdowns, about 40, are their own kind "hit"), injuries, penalties, giveaways that led to a goal, fights,
 unanswered-goal streaks; the last 40 events but plain hits, and the last 10 of those) and `live/obs/*.txt` (one file
