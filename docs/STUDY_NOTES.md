@@ -11767,6 +11767,27 @@ tries, 0.49 in one of twenty. Ten people have a league rating and two or more ga
 - **A defender closes in:** 18% / 20% lost it inside 0.4 s (real), net xG after -0.02 / -0.05; still had it about +0.10 / +0.14, turned or straight alike. From ahead 21% / 21%, beside 17% / 20%, behind 11% / 12%.
 - **The strongest rated opponent (9 games)** took dekes on 49% of his shots (everyone else 13-41%) and scored on 41% of them. Nine games against one person: his style, not proof that more dekes win.
 
+### The better players' habits again, with the refit SNES xG and more site games (2026-12-05)
+
+`skill_traits.py measure` / `report` on every people's game (Genesis 37 library + 12 fresh, SNES 50 + 17; fresh: the playing sites' games), the SNES xG after the takeover refit. Chance's 1-in-20 bar for the strongest of 74 links: 0.51
+Genesis, 0.46 SNES. Strength: rank correlation over the rated people with two or more games (6 Genesis, 10 SNES; 1 in 20 by chance at about 0.83 and 0.64).
+
+| habit | Genesis link / fresh / strength | SNES link / fresh / strength |
+|---|---|---|
+| pucks lost a minute with it | -0.58 / -0.64 / -0.77 | -0.36 / -0.58 / -0.20 |
+| pucks won a minute the other side has it | +0.57 / +0.64 / -0.20 | +0.37 / +0.54 / -0.31 |
+| passes completed | +0.62 / +0.55 / +0.77 | |
+| completed above the lane model's chance | +0.61 / +0.76 / +0.77 | |
+| goalie off the line at the shot | +0.62 / +0.59 / +0.14 | +0.36 / -0.21 / -0.30 |
+| his skater goal-side of the puck defending | +0.42 / +0.73 / +0.09 | +0.17 / +0.16 / +0.39 |
+| shots a minute with the puck | | +0.33 / +0.50 / -0.33 |
+| pressed: knocked off it | | -0.35 / -0.27 / -0.41 |
+| the puck's value added a minute with it (the value map) | +0.73 / +0.78 / +0.89 | +0.43 / +0.67 / +0.15 |
+
+- **Unchanged on the Genesis:** losing the puck less, winning it back, completing passes and getting the goalie off his line all hold in the fresh games again, and the first three go with strength. Goal-side defending is stronger in the fresh games (+0.73).
+- **SNES:** losing the puck less and winning it back hold; being knocked off it under pressure weaker in the fresh games than before (-0.27, was -0.51). The goalie off his line, library only.
+- Same caveats: associations, few people, one person in most library games.
+
 ### Carrying into the slot: which way in (2026-12-04)
 
 `analysis/slot_approach.py` (`--snes` for the SNES): 2,486 SNES and 1,484 Genesis moments in 62 and 48 games between people when a person's carrier in the attacking zone was about to skate into the slot (there within 0.5 s (real) at his speed),
