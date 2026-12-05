@@ -246,6 +246,8 @@ and more of his passes reach their man; and he gives the puck away far less for 
 better shot, usually through a pass, goes with winning. **Check or hang back:** winners don't throw more checks, but
 more of theirs win the puck or lead to a shot: picking the moment beats hitting a lot.
 
+**More decisions (2026-12-05, `analysis/defence_decisions.py`, STUDY_NOTES "Passes by zone, exits ..."):** a pass picked off in the own zone costs two to three times one in the attacking zone; carrying or passing out of the own zone come out about even; passes into the slot from across the ice beat same-side ones at every number of defenders there; a defender between the carrier and the net or in the slot gives up a fifth to a third less than one chasing the carrier.
+
 ## Caveats
 
 - Small samples: 31 and 25 games, many of them the user's own, so the results lean toward how the user's games go.

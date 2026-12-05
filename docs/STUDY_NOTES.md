@@ -11886,6 +11886,58 @@ opponent 38%) and scores 49% from 35-50 (59 dekes), 21% from 65 or more (48).
 **After a lost puck or a goal** (`analysis/after_events.py`, `--snes`): the dear ones are pucks lost while carrying in his own zone: xG against in 15 game s SNES 0.124 (that person) and 0.093 (everyone else), Genesis 0.190 and 0.126 (the ranges
 overlap); in the attacking zone 0.04 to 0.08. In the 60 game s after conceding, that person's net xG is +0.046 (-0.028 to +0.129) SNES, +0.106 (-0.090 to +0.302) Genesis: no sign of a slump.
 
+### Passes by zone, exits from the own zone, passes into the slot, where the defender stands (2026-12-05, the user)
+
+People's games, both sides people, no bot (49 Genesis, 67 SNES: the library and games collected from the playing sites). Net xG: the team's less the other's after the moment. What followed each choice, not its worth from the same spot; ranges 95%, whole games drawn.
+
+**Every pass by a person, by zone** (net xG in 15 game s, completed / picked off; share picked off):
+
+| | Genesis | SNES |
+|---|---|---|
+| own zone | +0.079 / -0.078 (23%) | +0.066 / -0.068 (17%) |
+| neutral zone | +0.122 / -0.032 (18%) | +0.106 / -0.040 (15%) |
+| attacking zone | +0.120 / -0.047 (31%); one-timed +0.421 | +0.113 / -0.025 (26%); one-timed +0.251 |
+
+An interception costs most in the own zone (two to three times the attacking zone's); passes there are picked off most often but cost least.
+
+**Exits** (`analysis/defence_decisions.py` A): a person's skater gets the puck in his own zone; his first choice; net xG in 25 game s.
+
+| | Genesis kept it / passed it | SNES kept it / passed it |
+|---|---|---|
+| exits | 1,570 / 1,126 | 2,212 / 1,404 |
+| out with the puck | 75% / 69% | 76% / 75% |
+| out, then lost | 5% / 13% | 4% / 11% |
+| lost in the zone | 11% / 16% | 11% / 14% |
+| net xG | +0.057 (+0.040 to +0.071) / +0.042 (+0.025 to +0.059) | +0.040 (+0.030 to +0.051) / +0.057 (+0.041 to +0.078) |
+
+Close to even on both, at every distance of the nearest opponent (under 10 ft, 10-20, 20 or more): neither is the safe choice in general. Losing it while carrying in the own zone is the dearest turnover (xG against 0.13-0.19 Genesis, 0.09-0.12 SNES in 15 game s, `after_events.py`).
+
+**Passes into the slot** (B), by the defending skaters in the slot at the release; net xG in 15 game s:
+
+| from / in the slot | Genesis: passes, got there, net | SNES |
+|---|---|---|
+| across the ice, 0 | 79, 89%, +0.447 | 78, 83%, +0.327 |
+| across, 1 | 48, 83%, +0.319 | 126, 68%, +0.211 |
+| across, 2+ | 11, 64%, +0.323 (-0.02 to +0.72) | 64, 50%, +0.153 (+0.090 to +0.216) |
+| same side or straight, 0 | 132, 73%, +0.201 | 106, 63%, +0.152 |
+| same side, 1 | 147, 48%, +0.171 | 212, 54%, +0.116 |
+| same side, 2+ | 67, 46%, +0.152 | 123, 37%, +0.025 (-0.023 to +0.063) |
+
+From across beats the same side at every count. Against two or more in the slot the SNES cross-slot pass is about an average attacking-zone pass (+0.11 a pass there) and the same-side one is worth nothing; the Genesis has too few against two.
+
+**Where the defending person's skater is** (C) while the other team carries in his zone, carrier outside the slot (xG against in 7.5 game s; share of the time):
+
+| | Genesis | SNES |
+|---|---|---|
+| in the slot | 24%, 0.109 | 34%, 0.075 |
+| goal-side of the carrier (within 20 ft across) | 24%, 0.101 | 20%, 0.091 |
+| on the carrier (within 10 ft) | 14%, 0.129 | 13%, 0.110 |
+| elsewhere (behind the play, wide) | 32%, 0.129 | 27%, 0.113 |
+
+Chasing the carrier is no better than being out of the play; between him and the net, or in the slot, a fifth to a third less. With the carrier in the slot: goal-side of him is best but rare (3-5%), in the slot or on him about the same (0.14-0.16), elsewhere 0.20. Taking the goalie (0.13-0.29) is mostly done with a shot coming: not a choice's value.
+
+**By person** (D, `--who` / `--ratings`, private; 6 Genesis, 10 SNES people with two or more games): stronger people carried a larger share of their exits (rank correlation +0.83 Genesis, +0.44 SNES) and one-timed more of their slot passes on the Genesis (+0.83) but fewer on the SNES (-0.62: the deke game); the rest within chance. Few people: by chance 1 time in 20, about 0.83 with six, 0.64 with ten.
+
 ## 4-on-4 overtime in NOSE4Web's ROMs (2026-12-04, for NOSE4Web)
 
 `analysis/scoring_map/ot_4on4_check.py play ROM OUT CASE ...` / `report OUT` on eight ROMs (NHL '94 110643E5, 7AC04B51, EFA935AA; NHL '95 1BA2F66C, EF232F35; SNES 0B365F07, 7EC4A52D; SA-1 9274006E): computer games taken into overtime, penalties put in the
