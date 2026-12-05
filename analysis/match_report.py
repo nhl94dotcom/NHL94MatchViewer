@@ -139,7 +139,9 @@ def report(name):
         goals = sum(1 for g in m.get("goals", []) if g["team"] == team) if m.get("shootout") else final[team]
         rows["Goals"].append(f"{final[team]} (1 in the shootout)" if final[team] > goals else goals)
         rows["Shots on goal / attempts"].append(f"{sog} / {len(mine)}")
-        rows["Expected goals (xG)"].append(f"{sum(s['xg'] for s in xs):.1f}")
+        en = [s for s in xs if s.get("goalie") == -1]                    # at an empty net (a pulled goalie: rare, but a long pull skews the totals)
+        rows["Expected goals (xG)"].append(f"{sum(s['xg'] for s in xs):.1f}" + (f" ({sum(s['xg'] for s in en):.1f} at an empty net, "
+                                           f"{sum(s['xg'] for s in xs if s not in en):.1f} with a goalie in)" if en else ""))
         rows["Goals from xG shots vs xG"].append(f"{sum(s['result'] == 'goal' for s in xs)} vs {sum(s['xg'] for s in xs):.1f}")
         rows["Goaltending: goals against vs xG against"].append(f"{sum(s['result'] == 'goal' for s in xga)} vs {sum(s['xg'] for s in xga):.1f}")
         against = sum(1 for g in m.get("goals", []) if g["team"] == 1 - team) if m.get("shootout") else final[1 - team]
@@ -152,6 +154,8 @@ def report(name):
     for k, v in rows.items():
         w(f"| {k} | {v[0]} | {v[1]} |")
     w("\nPDO near 100 is normal; well above it means the bounces (shooting and goaltending) went that team's way.\n")
+    if any(s.get("goalie") == -1 and s["result"] != "blocked" and s.get("xg") for s in shots):
+        w("Some shots were at an empty net (a pulled goalie). They count in the xG and in deserve to win; judge the chances by the xG with a goalie in.\n")
 
     # the season shootout (NOSE4Web's, SNES): the helper logs each attempt (shootout.json); the rounds themselves aren't
     # recorded, so this is who shot, against whom, and how it went
