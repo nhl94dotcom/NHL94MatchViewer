@@ -11975,3 +11975,17 @@ and the regular 1 MB league ROMs (CD85E387, BC6C4C01; 38 games).
   and 0:12 of the 3rd (tmgoalie $FFFF / 0 / $FFFF), tmap 6-6 throughout; no countdown beep was recorded then The user keeps the beep as it is (2026-12-04).
 - **Knockdowns** 55.5 a game (regular 42.7, 2E8759F1 44.9): 77CE524F has no collision fix (D30876E4 is the same file with it). Steals 8.5 a game (12.0, 14.3), penalties 8.5; two games, one pair
   of people. Computer goalie on shots on goal moving right: 10, 2 goals (xG 1.7); left 24, 7 (5.3). No fights.
+
+### NOSE4Web's fixes for it (2026-12-05)
+
+"Line changes after a penalty shot" (puckfaceoff's `ora penshotlive` made three nops) on the original 1 MB game (F478967E) and the SA-1 original (21659E72), and both fixes in the World Cup file C9286066
+(77CE524F with the line box fix and the current SA-1 timing fixes: collisions at the original's rate, with the step back).
+- **The line box** (`snes_penshot_lines_check.py`: computer games with pad 1 left idle on the Home team, line changes on, penalty shots called as the game does, every second one put into the net by
+  hand; 6 a side a ROM): the box opened at the faceoff after the shot every time on the three fixed ROMs (F478967E 11 of 11, 21659E72 12 of 12, C9286066 11 of 11: goals and misses, Home or Away
+  shooting), never on the controls (retail 42212A77 0 of 12, 77CE524F 0 of 12), and never at the faceoff before the shot or during it on any ROM. Two tries never reached the shot (the delayed call
+  not whistled in 15,000 frames). Boxes at ordinary faceoffs opened on every ROM (3-5 each). Two traps for the test: the harness turns line changes on after the opening faceoff, so newperiod was never
+  cleared and the first box-eligible faceoff showed none (cleared by hand now); and PenGoalStuff leaves a void ($34) at the head of PenBuf after some goals, to the game's end (every recording looked at,
+  retail-based too; play goes on), which the carrier search must skip.
+- **Knockdowns** (`snes_breakaway_check.py`, the World Cup's 70 seeds, line changes on, all finished; per 21,600 frames with the clock running, 2E8759F1 / 77CE524F / D30876E4 / C9286066): falls 55.5 /
+  50.6 / 41.8 / 41.2 +- 0.7, checks 53.3 / 48.9 / 39.7 / 39.6, burst contacts 125.5 / 109.5 / 119.7 / 113.1 +- 1.0-1.3, penalties 6.92 / 6.36 / 5.98 / 5.11 +- 0.2, fights 1.63 / 1.55 / 1.37 / 1.08 +-
+  0.06, breakaways 3.22 / 2.38 / 2.48 / 2.98 +- 0.2, goals 2.11 / 2.49 / 2.14 / 2.49 +- 0.2. Falls and checks as D30876E4's; fewer burst contacts (3.8 standard errors), penalties (2.8) and fights (3.7).
