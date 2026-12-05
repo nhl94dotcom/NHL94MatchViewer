@@ -2,7 +2,7 @@
 - XG (viewer.html, "xG model") against tools/xg.py's play_out / Goalie / auto_aim;
 - deserveToWin (viewer.html) against tools/deserve.py, on real match files.
 Both xG versions are random: each spot and aim is played out N times in each, so differences up to about
-3 x sqrt(p(1-p)/N) are noise. Needs node. python tests/xg_parity.py"""
+4 x sqrt(p(1-p)/N) x sqrt(2) are noise (2026-12-05: was 3; with about 70 values compared, 3 gave a false alarm about one run in six). Needs node. python tests/xg_parity.py"""
 import json
 import math
 import random
@@ -19,7 +19,7 @@ import deserve  # noqa: E402
 import xg  # noqa: E402
 from share_game import load_js_object  # noqa: E402
 
-N = 4000
+N = 8000                 # trials a spot and aim (2026-12-05: was 4000)
 SPOTS = [(0, 150, 1), (40, 200, 1), (-60, 120, 1), (20, 230, 1), (0, -150, 0), (-40, -210, 0), (70, -110, 0)]
 GOALIE = {"weight": 6, "agility": 14, "speed": 12, "aidef": 9}
 SHOT = {"speed": 20000, "sha": 15}
@@ -86,7 +86,7 @@ console.log(JSON.stringify(out));"""
         py_aims = python_spot(px, py, top, False, rng)
         py_ot = python_spot(px, py, top, True, rng)
         for a, b in zip(py_aims + py_ot, js_aims + js_ot):
-            noise = 3 * math.sqrt(max(a * (1 - a), b * (1 - b), 1 / N) / N) * math.sqrt(2)
+            noise = 4 * math.sqrt(max(a * (1 - a), b * (1 - b), 1 / N) / N) * math.sqrt(2)
             worst = max(worst, abs(a - b) / noise if noise else 0)
             if abs(a - b) > noise:
                 print(f"  xG differs at ({px}, {py}): python {a:.3f}, viewer {b:.3f}")
@@ -146,7 +146,7 @@ console.log(JSON.stringify(out));""")
                 tx, tz = xg_snes.AIM[d]
                 a = sum(xg_snes.play_out(px, py, tx, gl, tz, pp, SNES_SHOT["sha"], perfect, goalie, rng, step=step) == "goal"
                         for _ in range(N)) / N
-                noise = 3 * math.sqrt(max(a * (1 - a), b * (1 - b), 1 / N) / N) * math.sqrt(2)
+                noise = 4 * math.sqrt(max(a * (1 - a), b * (1 - b), 1 / N) / N) * math.sqrt(2)
                 worst = max(worst, abs(a - b) / noise)
                 if abs(a - b) > noise:
                     print(f"  SNES xG (step {step}, fault {fault}) differs at ({px}, {py}) aim {d}: python {a:.3f}, viewer {b:.3f}")
