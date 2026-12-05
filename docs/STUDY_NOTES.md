@@ -11726,6 +11726,10 @@ both odds halved, B141542D / NOSE4Web's 30-steps-a-second reference 2B03977C):
 - **Falls at a goalie stay high either way** (7.4 / 7.3 against 5.9: about 3.5 standard errors), so their cause is elsewhere: the goalie's contacts
   (checkint) rather than his own moves. Interference on undo2 is already within chance of the reference (0.90 against 0.83), as with 6EC086FE.
 - Breakaways are higher on both 60-step builds than on the reference (2.9-3.0 against 2.3, about 2.5 standard errors).
+- **Do the extra breakaways explain the extra falls?** (NOSE4Web: a carrier falls on nearly any touch of the goalie.) From the same 210 games, game by game: each
+  breakaway goes with 0.29 +- 0.13 more falls at a goalie; with breakaways taken into account the 60-step builds' extra falls go from 1.45 +- 0.39 to
+  1.27 +- 0.40. The breakaways explain only about an eighth of the gap. The runner now also counts the falls by the carrier and within 10 s (real) of
+  the team's breakaway (`gfallsCarrier`, `gfallsBreak`) for a later run.
 
 ## What the better players do: a first pass (Genesis, 2026-12-04)
 
