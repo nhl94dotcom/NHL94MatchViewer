@@ -210,6 +210,8 @@ the real moment of a deke (where the goalie is, his slide and save move), the mo
   Genesis and 9,617 SNES shots from the exact state): right on dekes, EA first shots, standing shots and (checked
   before, `ot_xg_check.py`) one-timers on both systems.
 
+**Shots by a team with a delayed penalty against it** after the call get no xG (they are dropped from the shot list): play is dead the moment that team holds the puck, so they can never score (PROJECT_NOTES "Dead plays during a delayed penalty"). Before 2026-12-05 they were every Genesis "empty-net" shot.
+
 **Known gaps**, all documented in the two shooting docs:
 
 - SNES SA-1 builds (2026-12-03): an unfixed build's computer goalie makes no save move on a puck moving right (its

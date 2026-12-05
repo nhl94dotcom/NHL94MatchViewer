@@ -843,6 +843,41 @@ def find_faceoffs(m):
     return out
 
 
+def drop_dead_play(m):
+    """A delayed penalty ends the moment the penalised team holds the puck: the game calls it then (Stop4Pen, both systems:
+    Genesis penalty94.asm .callit, SNES checkfornewpen) and stops the clock, and with the clock stopped no goal counts
+    (Genesis collide94 "no goal after the whistle", SNES Goal). The puck slides on until the whistle shows, so the
+    finders saw shots, interceptions and takeaways by the penalised team that were dead plays: on the Genesis 22 shots
+    with 5.9 xG (none ever counted by the game, every Genesis "empty-net" shot) in the recordings of 2026-12-05, and 7 interceptions. In a
+    delayed penalty's window (its call to the next whistle, at most 30 s real) with the clock stopped (no tick in the
+    second (real) after: Stop4Pen has run), a shot by the penalised team released 0.25 s or more after the call that the
+    game didn't count is dropped; a pass the penalised team picked off is a failed pass (deadPlay); a turnover to it is
+    dropped. Shots released before the call (the puck already loose: the call waits, the clock runs and a goal counts) and
+    the SNES fights' calls that don't stop play (the clock running) are left alone."""
+    t, N = m['t'], len(m['t'])
+    starts = [a for a, b in whistles(m)]
+    wins = []
+    for p in m.get('penalties', []):
+        a = p.get('called')
+        if a is None or a >= N or p['team'] not in (0, 1):
+            continue
+        b = next((w for w in starts if w >= a), None)
+        if b is not None and t[b] - t[a] <= 30000:
+            wins.append((p['team'], a, b))
+    if not wins:
+        return
+    clock, period = m['clock'], m['period']
+    def stopped(f):                                                      # no tick in the second (real) after sample f: the claim
+        j = next((j for j in range(f, N) if t[j] - t[f] >= 1000), N - 1)  # (an interception, a takeaway) stops it at once
+        return clock[f] == clock[j] and period[f] == period[j]
+    dead = lambda team, f, lag: any(team == T and t[a] + lag <= t[f] and f < b for T, a, b in wins) and stopped(f)
+    m['shotList'] = [s for s in m.get('shotList', []) if not (dead(s['team'], s['f'], 250) and not s.get('counted') and s['result'] != 'goal')]
+    for q in m.get('passes', []):
+        if q['result'] == 'intercepted' and q['team'] in (0, 1) and dead(1 - q['team'], q['f'], 0):
+            q['result'], q['deadPlay'] = 'failed', True
+    m['turnovers'] = [x for x in m.get('turnovers', []) if not (x.get('from') in (0, 1) and dead(1 - x['from'], x['f'], 0))]
+
+
 NET_HOME = 268   # the nets sit at (0, +/-268)
 NET_REACH = 45   # who knocked a net off: a player this close to it as it starts to move
 
@@ -2623,6 +2658,7 @@ def analyse(match, system, cap, rom_path):
                           lock=True)                                   # and held in a save move until it runs out
     if match.get("system") == "snes" and rom_path.exists():
         xg_snes.add_expected_goals(match, rom_path.read_bytes())
+    drop_dead_play(match)
     for goal in match.get("goals", []):  # a goal scored with a pass shot says so, beside the game's own kinds
         if any(sh["kind"] == "pass shot" and sh["result"] == "goal" and sh["team"] == goal["team"]
                and abs(match["t"][sh["f"]] - match["t"][goal["f"]]) <= 5000 for sh in match.get("shotList", [])):

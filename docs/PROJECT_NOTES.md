@@ -1112,3 +1112,18 @@ each (2026-10-20_2138_CGY-TOR, 2026-10-25_2153_NYI-TOR, 2026-11-28_2215_RUS-FIN)
 Known: `check_matches.py` finds one faceoff given to the other team in each of 2026-11-30_2052_CZE-FIN and 2026-12-01_1921_CAN-FIN, before and after this change; not looked into.
 
 - **A faceoff with the puck never shown** (2026-12-05, SNES, a game from a playing site, P3): a goal with 0:01 left, the draw held and the period over before the game showed the puck again; the game counted the faceoff won. `whistles` now ends a hidden stretch where the clock starts running in the same period, as well as where the puck shows (over the 150 games then in the folders this changed only that game, and King of 94's Genesis replays by one sample).
+
+## Dead plays during a delayed penalty (2026-12-05)
+
+A delayed penalty ends when the penalised team holds the puck: the game calls it then (Stop4Pen, both systems) and stops the clock, and no goal counts with
+the clock stopped. The puck slides on until the whistle shows, so the finders had counted shots, interceptions and takeaways by the penalised team that were
+dead plays. On the Genesis that was 22 shots worth 5.9 xG, none ever counted by the game: every Genesis "empty-net" shot in the folders (the other team's
+goalie pulled for the delay), 1.4 to 9 s (real) after the call. `drop_dead_play` (export_match.py, after xG) drops a shot by the penalised team released
+0.25 s (real) or more after its call, with the clock stopped and not counted by the game; turns a pass the penalised team picked off into a failed pass
+(`deadPlay`); and drops a turnover to it (7 interceptions in the folders). A shot released before the call stays: with the puck loose the call waits and
+the clock runs, so a goal counts (the shot-then-interference goals the user described, all the SNES cases in the folders: interference on the goalie a
+fraction of a second after the release; three were goals). SNES fight calls that don't stop play are left alone (the clock running). season.py VERSION 45.
+After it the Genesis has no empty-net shots left; the SNES's 6 (2 goals, 2.8 xG) are a real pull.
+
+Goals with no shot in the list: 4 of about 980 (a Genesis penalty shot, three SNES pucks or passes that slid into an open net): the game counted no
+shot either, so they stay goals without xG.
