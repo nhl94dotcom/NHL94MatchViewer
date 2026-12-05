@@ -11957,3 +11957,21 @@ Every rated attempt in 49 games between two people (no bots): 38 in the library,
 
 The game's own frame counter in the raw samples: two causes. 2026-11-06 (3 games) and 2026-11-10 22:47 and 22:57: netplay's rollback undid 10-17% of the frames (under 1.5% in most others, 3-5% in two), and the converter leaves those samples out, hence the gaps. 2026-11-10 21:57-22:35
 (4 games): hardly any rollback (about 1% or less), but 11% of the samples two frames on and 2% after 40 ms or more: the recorder or the computer slow that evening. The model is too high in both kinds. The games since are clean.
+
+## World Cup 77CE524F in two people's games (FIN-GER, 2026-12-04)
+
+Two recorded games on the World Cup file with the goalie, timing and puck friction fixes (77CE524F), against the earlier World Cup files (2E8759F1, 9 games; 216B4903, 3)
+and the regular 1 MB league ROMs (CD85E387, BC6C4C01; 38 games).
+- **Puck friction:** a loose puck on the ice, no touch and no turn, keeps 0.886 of its speed after 1 s (real) (12 slides; quartiles 0.884-0.887); the earlier World Cup files 0.785
+  (82 and 26 slides), the regular ROMs 0.877 (302). The fix holds in people's games, a shade slower to stop than the regular game.
+- **Frames a real second** (the frame counter over 5 s (real) with the clock running): 59.65 and 59.47; 2E8759F1 59.87 / 60.06; a regular game 60.05. Under 1% slow, more skipped samples
+  (2-3% of samples jump 3+ frames, a regular game 0.1%).
+- **Skating** (0.25 s (real) windows, clock running): each skater's 95th percentile, median 126 units a real second (2E8759F1 128, 216B4903 118, regular ROMs 125, other rosters); carriers' median
+  91 (95, 93, 90); the same 17 players against the earlier World Cup files 1.007. Not a same-roster test against retail.
+- **No line choice after a penalty shot.** puckfaceoff skips the line change box while `penshot | penshotlive`; SetupPenaltyShot sets penshotlive and only puckfaceoff's own .9 clears it, so
+  the faceoff after the shot (penshot already cleared by EndPenaltyShotPlay) still sees it and opens no box: both teams keep their lines (here GER PK1, chosen at a whistle while short, and FIN Sc2).
+  The original game's code; the same on 2E8759F1 (FIN-CZE 2026-11-30: the first box 48 game s after the penalty shot goal). A fix would test only penshot there.
+- **The box countdown beep at even strength:** the L+R goalie pull (ManualPullGoalie) queues sound 5, the power play's last-seconds beep (updatepwrplay). GER toggled its goalie at 0:14, 0:13
+  and 0:12 of the 3rd (tmgoalie $FFFF / 0 / $FFFF), tmap 6-6 throughout; no countdown beep was recorded then.
+- **Knockdowns** 55.5 a game (regular 42.7, 2E8759F1 44.9): 77CE524F has no collision fix (D30876E4 is the same file with it). Steals 8.5 a game (12.0, 14.3), penalties 8.5; two games, one pair
+  of people. Computer goalie on shots on goal moving right: 10, 2 goals (xG 1.7); left 24, 7 (5.3). No fights.
