@@ -11972,6 +11972,6 @@ and the regular 1 MB league ROMs (CD85E387, BC6C4C01; 38 games).
   the faceoff after the shot (penshot already cleared by EndPenaltyShotPlay) still sees it and opens no box: both teams keep their lines (here GER PK1, chosen at a whistle while short, and FIN Sc2).
   The original game's code; the same on 2E8759F1 (FIN-CZE 2026-11-30: the first box 48 game s after the penalty shot goal). A fix would test only penshot there.
 - **The box countdown beep at even strength:** the L+R goalie pull (ManualPullGoalie) queues sound 5, the power play's last-seconds beep (updatepwrplay). GER toggled its goalie at 0:14, 0:13
-  and 0:12 of the 3rd (tmgoalie $FFFF / 0 / $FFFF), tmap 6-6 throughout; no countdown beep was recorded then.
+  and 0:12 of the 3rd (tmgoalie $FFFF / 0 / $FFFF), tmap 6-6 throughout; no countdown beep was recorded then The user keeps the beep as it is (2026-12-04).
 - **Knockdowns** 55.5 a game (regular 42.7, 2E8759F1 44.9): 77CE524F has no collision fix (D30876E4 is the same file with it). Steals 8.5 a game (12.0, 14.3), penalties 8.5; two games, one pair
   of people. Computer goalie on shots on goal moving right: 10, 2 goals (xG 1.7); left 24, 7 (5.3). No fights.
