@@ -75,16 +75,16 @@ attempt, 0.25), **better chances** (the rest of the xG difference), **finishing*
 them out** (the other's xG minus his goals). Attempts include blocked ones; xG and its goals don't: the split is
 close, not exact.
 
-| share of the winner's margin | Genesis (29 decided) | SNES (36 decided) |
+| share of the winner's margin | Genesis (29 decided) | SNES (47 decided; 2026-12-05) |
 |---|---|---|
-| more attempts | 32% (favoured him in 72%) | 16% (56%) |
-| better chances | **56%** (79%) | 27% (72%) |
-| finishing | 3% (45%) | 27% (67%) |
-| keeping them out | 9% (62%) | 30% (75%) |
-| won with more xG | 93% of games | 75% |
+| more attempts | 32% (favoured him in 72%) | 16% (53%) |
+| better chances | **56%** (79%) | 22% (68%) |
+| finishing | 3% (45%) | 23% (64%) |
+| keeping them out | 9% (62%) | 38% (81%) |
+| won with more xG | 93% of games | 70% |
 
 (SNES after the model's takeover correction of 2026-11-26: XG_MODELS "Known gaps". Before it the SNES model was 15%
-high in these games and the split read 18 / 31 / 17 / 34%.)
+high in these games and the split read 18 / 31 / 17 / 34%. The SNES column redone 2026-12-05 on 50 games, after the correction's refit (36 decided games read 16 / 27 / 27 / 30%).)
 
 - **Genesis: the half of the edge the league data put in "finishing and defending" is chance quality.** Winners make
   better chances, not luckier ones: goals above xG are a coin flip (favoured the winner in 45% of games), and the
