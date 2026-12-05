@@ -11704,6 +11704,29 @@ starts with the clock running and goes on until they part); falls at a goalie 5.
 writes, none of a place over 12 from the man; 12,929 put back, none from over 10 away; on 0ED3B140 nothing writes there (4 games every frame; and `snes_ram_use_check.py`: a game with every pause screen, the replay and the end, and a
 Shootout-mode game: $40:46F4-$5FFF never written).
 
+**The computer goalie's poke and dive rolls (2026-12-05, NOSE4Web).** assgoalie rolls a poke (RandomWord < $0A00, an opponent carrying within $23) and a
+dive (< $0800, a loose puck within $2D) on every step, so NOSE4Web asked whether they come up twice as often in real time at 60 steps a second, and whether
+that is the extra goalie interference and falls at a goalie. `analysis/scoring_map/snes_goalie_rolls_check.py`: 70 computer games a ROM, seeds 101-170, line
+changes off, all finished, per 21,600 frames with the clock running, +- one standard error (the shipped collision-fix build SA1_undo2 46D4EBCA / the same with
+both odds halved, B141542D / NOSE4Web's 30-steps-a-second reference 2B03977C):
+
+| | undo2 | halved odds | 30 steps |
+|---|---|---|---|
+| goalie pokes | 1.99 +- 0.17 | 0.91 +- 0.10 | 1.90 +- 0.16 |
+| goalie dives | 0.12 +- 0.03 | 0.03 +- 0.02 | 0.07 +- 0.03 |
+| falls at a goalie | 7.44 +- 0.30 | 7.27 +- 0.33 | 5.91 +- 0.31 |
+| interference | 0.90 +- 0.12 | 0.87 +- 0.11 | 0.83 +- 0.10 |
+| all penalties | 3.18 +- 0.22 | 2.83 +- 0.20 | 3.02 +- 0.18 |
+| goals | 2.31 +- 0.19 | 2.36 +- 0.17 | 2.55 +- 0.15 |
+| shots on goal | 34.96 +- 0.56 | 35.77 +- 0.61 | 33.78 +- 0.53 |
+| breakaways | 2.96 +- 0.17 | 2.89 +- 0.17 | 2.32 +- 0.17 |
+
+- **The pokes weren't doubled:** undo2's equal the 30-step build's, and halving the odds halved them, under it. Dives are too rare to judge (9, 2 and 5 in
+  70 games). So the rolls aren't the cause, and halving them would make the computer goalie poke half as often as in the reference.
+- **Falls at a goalie stay high either way** (7.4 / 7.3 against 5.9: about 3.5 standard errors), so their cause is elsewhere: the goalie's contacts
+  (checkint) rather than his own moves. Interference on undo2 is already within chance of the reference (0.90 against 0.83), as with 6EC086FE.
+- Breakaways are higher on both 60-step builds than on the reference (2.9-3.0 against 2.3, about 2.5 standard errors).
+
 ## What the better players do: a first pass (Genesis, 2026-12-04)
 
 `analysis/skill_traits.py` (`measure`, then `report`): 67 habits a side, from positions, buttons and the puck. Found in the 37 library games between people, then looked at in 11 games that played no part in the finding (3 of a very strong
