@@ -520,7 +520,7 @@ games between your team and one opponent, for the stats of one set; the Games ta
 <dl>
   <dt>Standings</dt><dd>Wins, losses, OT losses, ties, points (2 a win, 1 an OT loss or tie), goals, power play and penalty kill; your team's record, home and away, last five.</dd>
   <dt>Skaters, Goalies, Team stats, Head to head</dt><dd>The usual totals. Goalies also split save % by a person or the computer in net, high-danger save %, rebound rate, and show where they get beaten.</dd>
-  <dt>Advanced</dt><dd>Corsi, Fenwick, PDO, high-danger chances, rebounds, EA Specials, shot assists, costly turnovers, zone entries. On-ice stats are for leagues with line changes.</dd>
+  <dt>Advanced</dt><dd>Corsi, Fenwick, PDO, high-danger chances, rebounds, EA Specials, shot assists, costly turnovers, zone entries and exits, entries stopped, loose pucks won by zone, passes into the slot. On-ice stats are for leagues with line changes.</dd>
   <dt>Play style</dt><dd>How chances were made, the person against the computer, each person's controller habits, and the passing network.</dd>
   <dt>Heat maps</dt><dd>A team's or skater's heat map over the whole season.</dd>
 </dl>
@@ -3422,6 +3422,14 @@ const STAT_HELP = {
   'Attack zone': 'The game\u2019s own attack-zone time: game time the puck spent in the zone the team attacks, whoever had it.',
   'Zone entries': 'Times the team took the puck over the attacking blue line from the neutral zone.',
   'Zone entries|· carried / passed / dumped': 'Carried: on a stick. Passed: a pass across the line. Dumped: shot or chipped in.',
+  'Entries stopped': 'The other team lost the puck between the red line and this team’s blue line: stopped before it could get into the zone (the analysts’ entry denials). A turnover either way: a takeaway or a giveaway.',
+  'Zone exits': 'Tries to get the puck out of the defensive zone that got it out, of all tries. A try starts when the team has the puck in its own zone and ends with the puck over the blue line, the other team getting it first (lost; only after the team had it at least 0.15 s real), or a whistle (not counted).',
+  'Zone exits|· carried / passed / cleared / iced': 'How it got out. Carried: on a stick over the blue line. Passed: a pass across the line. Cleared: flipped, chipped or shot out. Iced: cleared, and icing was called.',
+  'Loose pucks won': 'Pucks that were free of every stick for at least 0.25 s (real) that this team’s skater picked up (a pass reaching its receiver and the faceoff draw are left out). In brackets, the share of all loose pucks won by either team.',
+  'Loose pucks won|· defensive / neutral / attacking zone': 'Where they were picked up, in this team’s view. Defensive: the analysts’ retrievals. Attacking: pucks won back on the forecheck.',
+  'Passes into the slot': 'Completed passes caught in front of the net the team attacks: within about 33 ft of the net and inside the faceoff dots. In recorded games about a quarter of them end in a goal.',
+  'Passes into the slot|· from behind / across / in front': 'From behind the goal line; across the slot (from one side of the middle to the other); or anything else (from the point or the high slot).',
+  'Passes into the slot|· → shot / goal': 'Passes whose receiver took a shot attempt within 2 s (real) of the pass, and those that went in.',
   'Zone entries|· led to a shot attempt': 'Entries followed by a shot attempt before the puck left the zone or the whistle went.',
   'Faceoffs won': 'Faceoffs the team won (the game\u2019s count).',
   'Faceoffs won|· attacking zone': 'Won / taken in the zone the team attacks.',
@@ -3626,6 +3634,17 @@ function fillTeamStats(snap) {
   const onGoalie = team => (match.bumps || []).filter(e => e.f <= f && e.team === team && e.kind === 'goalie').length;  // ... or lost it skating into a goalie
   const entries = team => (match.zoneEntries || []).filter(e => known(e, f) && e.team === team);
   const entryKinds = team => ['carried', 'passed', 'dumped'].map(k => entries(team).filter(e => e.kind === k).length).join(' / ');
+  // 2026-12-06, the analysts' transition and loose-puck microstats (export_match: find_zone_exits, mark_denials,
+  // find_loose_pucks, mark_slot_passes)
+  const exits = team => (match.zoneExits || []).filter(e => known(e, f) && e.team === team);
+  const exitsOut = team => exits(team).filter(e => e.kind !== 'lost').length + '/' + exits(team).length;
+  const exitKinds = team => ['carried', 'passed', 'cleared', 'iced'].map(k => exits(team).filter(e => e.kind === k).length).join(' / ');
+  const denied = team => (match.turnovers || []).filter(e => known(e, f) && e.denied && e.from !== team).length;
+  const loose = (team, zone) => (match.loosePucks || []).filter(e => e.f <= f && e.team === team && (!zone || e.zone === zone)).length;
+  const looseShare = team => { const a = loose(team), b = loose(1 - team); return a + (a + b ? ' (' + Math.round(100 * a / (a + b)) + '%)' : ''); };
+  const slotPasses = team => (match.passes || []).filter(p => known(p, f) && p.team === team && p.slot);
+  const slotKinds = team => ['behind', 'across', 'front'].map(k => slotPasses(team).filter(p => p.slot === k).length).join(' / ');
+  const slotAfter = team => slotPasses(team).filter(p => p.slotShot !== undefined && p.slotShot <= f).length + ' / ' + slotPasses(team).filter(p => p.slotGoal && p.slotShot <= f).length;
   const teamSkated = team => [...skating.keys()].filter(key => key[0] === String(team)).reduce((s, key) => s + skatingAt(team, Number(key.slice(2)), f).dist, 0);
   const failed = team => (match.failedOneTimers || []).filter(e => known(e, f) && e.team === team).length;
   const turnovers = (match.turnovers || []).filter(e => known(e, f));
@@ -3864,12 +3883,20 @@ function fillTeamStats(snap) {
     ...(match.zoneEntries ? [['Zone entries', entries(0).length, entries(1).length],
       ['· carried / passed / dumped', entryKinds(0), entryKinds(1)],
       ['· led to a shot attempt', entries(0).filter(e => entryShot(e, f)).length, entries(1).filter(e => entryShot(e, f)).length]] : []),
+    ...(match.turnovers && match.zoneEntries ? [['Entries stopped', denied(0), denied(1)]] : []),
+    ...(match.zoneExits ? [['Zone exits', exitsOut(0), exitsOut(1)],
+      ['· carried / passed / cleared / iced', exitKinds(0), exitKinds(1)]] : []),
+    ...(match.loosePucks ? [['Loose pucks won', looseShare(0), looseShare(1)],
+      ['· defensive / neutral / attacking zone', ...[0, 1].map(team => ['def', 'neu', 'att'].map(z => loose(team, z)).join(' / '))]] : []),
     ['Faceoffs won', h.faceoffs, a.faceoffs],
     // By zone, each team's own view (Home's attacking zone is Away's defensive one): won / taken there.
     ...(match.faceoffs ? [['· attacking zone', foZone(0, 'att'), foZone(1, 'att')], ['· neutral zone', foZone(0, 'neu'), foZone(1, 'neu')],
       ['· defensive zone', foZone(0, 'def'), foZone(1, 'def')]] : []),
     ['Passes', made(h) + '/' + h.passTried, made(a) + '/' + a.passTried],
     ['Pass %', pct(h), pct(a)],
+    ...(match.passes && match.passes.some(p => p.slot) || match.loosePucks ? [['Passes into the slot', slotPasses(0).length, slotPasses(1).length],
+      ['· from behind / across / in front', slotKinds(0), slotKinds(1)],
+      ['· → shot / goal', slotAfter(0), slotAfter(1)]] : []),
     ...(match.bobbles ? [['Bobbled passes', bobbled(0), bobbled(1)]] : []),
     ...(match.turnovers ? [['Giveaways', gave(0), gave(1)], ['· picked off / lost', gaveHow(0), gaveHow(1)],
       ['Takeaways', took(0), took(1)], ['· hit / poke / hook / burst / steal', tookHow(0), tookHow(1)]] : []),

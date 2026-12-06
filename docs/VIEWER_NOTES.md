@@ -2692,3 +2692,26 @@ networks that never saw it; mean error a game, and the side with more xG wrong (
 The average was chosen on these 12 games, so it is not proof; the bot's games didn't clearly help. At a chance of 0.3 it finds 294 of 369
 shots with 29 false, the release about 20 ms (real) off, the kind right 97-99%; each shot's xG correlates 0.69 with the recording's. Eight exam games
 (BOS-DAL 2026-10-17, BOS-LA 2026-10-23) stay untouched for the last test.
+
+## Exits, entries stopped, loose pucks and slot passes (2026-12-06)
+
+The public hockey trackers' transition and loose-puck microstats (the user asked which advanced stats we don't have
+yet; they chose these, as team stats only). They are worked out exactly from every frame, where the trackers count
+by eye. Converter (`export_match.py`), summary `micro` (season.py VERSION 46), viewer team stats with help, season
+page Advanced "Chances" table (Stopped, Exit%, Loose%, Slot passes):
+
+- `zoneExits` (`find_zone_exits`): a team with the puck in its own zone until the puck is out past |Y| 83 with that
+  team the last to touch it (carried / passed / cleared / iced, by find_zone_entries' rules), or the other team gets
+  it first (`lost`; only after the team had it 0.15 s real or more, so a stick touch is no try). A whistle ends a try
+  with no exit.
+- Turnovers' `denied` (`mark_denials`): lost between the red line and the blue line the losing team was heading for.
+- `loosePucks` (`find_loose_pucks`): the puck free of every stick for 0.25 s (real) or more, picked up by a skater.
+  Left out: a pass reaching its receiver, a goalie's pickup, the draw after a faceoff. Each one has `zone` (the
+  picker's view) and `from` (other / own: who touched it last).
+- Passes' `slot` (`mark_slot_passes`): a completed pass caught within 100 of the net it attacks, inside the dots
+  (MEDIUM_DANGER's area): from `behind` the goal line, `across` the middle (from 20 or more out on one side), or
+  `front`. `slotShot` / `slotGoal`: the receiver's attempt within 2 s (real). In 60 recent games, 3.8 a team a game
+  and 24% scored. The high-danger slot alone catches only 0.8, so the wider area was chosen.
+
+In those 60 games a team averaged about 25 exit tries a game. Checked frame by frame on a few of each kind in
+2026-12-05_225955. A game recorded from part-way through (fill_partial) has these counts for its recorded part only.

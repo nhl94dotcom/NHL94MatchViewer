@@ -357,7 +357,7 @@ function standings(list) {
       r.gp++; r.seconds += g.seconds;
       if (g.humans[side]) r.humanGames++;
       for (const k of Object.keys(t)) if (k in r && typeof t[k] === 'number') r[k] += t[k];
-      for (const k of ['adv', 'advEv', 'hd', 'reb', 'flip', 'toShot', 'entries', 'xg', 'dekes', 'oneTimerXg', 'gTake']) if (t[k]) { r[k] = r[k] || t[k].map(() => 0); t[k].forEach((x, i) => { r[k][i] += x; }); }
+      for (const k of ['adv', 'advEv', 'hd', 'reb', 'flip', 'toShot', 'entries', 'xg', 'dekes', 'oneTimerXg', 'gTake', 'micro']) if (t[k]) { r[k] = r[k] || t[k].map(() => 0); t[k].forEach((x, i) => { r[k][i] += x; }); }
       if (!g.finished) continue;
       // Deserved points (the Deserve to Win meter, tools/deserve.py): 2 a deserved win, 1 a deserved tie (no point for
       // an overtime loss, as in the user's leagues), so a game's two teams share 2
@@ -936,6 +936,8 @@ function viewAdvanced(list, team) {
   ], 'cfp');
   const hd = (r, i) => (r.hd || [])[i] || 0, rb = (r, i) => (r.reb || [])[i] || 0, fl = (r, i) => (r.flip || [])[i] || 0;
   const en = (r, i) => (r.entries || [])[i] || 0, ts = (r, i) => (r.toShot || [])[i] || 0;
+  const mi = (r, i) => (r.micro || [])[i] || 0, hasMicro = r => !!r.micro;
+  const pg = (r, v) => (r.gp ? v / r.gp : NaN), one = v => (isNaN(v) ? '–' : v.toFixed(1));
   const chances = table('advChances', teams, [
     { key: 'name', label: 'Team', left: true, show: teamCell },
     { key: 'hdcf', label: 'HDCF', title: 'High-danger attempts for (from the slot, within about 20 ft)', value: r => hd(r, 0) },
@@ -959,6 +961,15 @@ function viewAdvanced(list, team) {
     { key: 'entries', label: 'Entries', title: 'Zone entries: carried / all', value: r => en(r, 0), show: r => `${en(r, 1)}<small>/${en(r, 0)}</small>` },
     { key: 'entShot', label: 'Entry\u2192shot', title: 'Share of its zone entries that led to a shot attempt', value: r => (en(r, 0) ? en(r, 4) / en(r, 0) : NaN),
       show: r => pct1(en(r, 0) ? 100 * en(r, 4) / en(r, 0) : NaN) },
+    { key: 'stopped', label: 'Stopped', title: 'The other team’s rushes stopped before its blue line, a game (lost between the red line and the blue line it was heading for: entry denials)',
+      value: r => (hasMicro(r) ? pg(r, mi(r, 6)) : NaN), show: r => (hasMicro(r) ? one(pg(r, mi(r, 6))) : '–') },
+    { key: 'exitp', label: 'Exit%', title: 'Tries to get the puck out of the defensive zone that got it out (carried, passed, cleared or iced); after the dot, the share carried out',
+      value: r => (mi(r, 0) ? 100 * mi(r, 1) / mi(r, 0) : NaN), show: r => (mi(r, 0) ? pct1(100 * mi(r, 1) / mi(r, 0)) + '<small> · ' + Math.round(100 * mi(r, 2) / Math.max(1, mi(r, 1))) + '% carried</small>' : '–') },
+    { key: 'loosep', label: 'Loose%', title: 'Share of the loose pucks (free of every stick 0.25 s real or more; passes reaching their receiver and faceoff draws left out) that its skaters won; after the dot, won a game in its defensive / attacking zone',
+      value: r => (mi(r, 7) + mi(r, 11) ? 100 * mi(r, 7) / (mi(r, 7) + mi(r, 11)) : NaN),
+      show: r => (mi(r, 7) + mi(r, 11) ? pct1(100 * mi(r, 7) / (mi(r, 7) + mi(r, 11))) + '<small> · ' + one(pg(r, mi(r, 8))) + ' / ' + one(pg(r, mi(r, 10))) + '</small>' : '–') },
+    { key: 'slotp', label: 'Slot passes', title: 'Completed passes caught in front of the net it attacks (within about 33 ft, inside the faceoff dots), a game; after the dot, goals off them / all',
+      value: r => (hasMicro(r) ? pg(r, mi(r, 12)) : NaN), show: r => (hasMicro(r) ? one(pg(r, mi(r, 12))) + `<small> · ${mi(r, 14)}/${mi(r, 12)} G</small>` : '–') },
   ], 'hdcfp');
   return '<h2>Advanced</h2>' + toggle + '<h2 style="font-size:14px">Teams</h2>' + teamTable +
     '<h2 style="font-size:14px;margin-top:20px">Chances, rebounds and turnovers</h2>' + chances +

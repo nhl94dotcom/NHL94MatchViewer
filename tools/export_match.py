@@ -1243,6 +1243,154 @@ def find_zone_entries(m):
     return out
 
 
+EXIT_HELD_MS = 150  # an exit try the team lost counts only if it had the puck this long (a stick touch is no try)
+
+
+def find_zone_exits(m):
+    """Zone exits (2026-12-06, the analysts' microstat): a team with the puck in its defensive zone (beyond its blue
+    line) until the puck is out in the neutral zone (|Y| under ZONE_LINE - 6, as find_zone_entries' crossings) with that
+    team the last to touch it, or the other team touches it first. Each is
+      - 'carried': a player of that team has the puck as it crosses the blue line;
+      - 'passed': a targeted pass (find_passes, counted by the game) across the line;
+      - 'cleared': anything else: flipped, chipped or shot out, an untargeted pass;
+      - 'iced': cleared, and the game called an icing on it;
+      - 'lost': the other team got the puck first (only after the team had it EXIT_HELD_MS or more).
+    A whistle, a goal or the period's end leaves no exit. A new try starts the next time the team touches the puck in
+    its zone. Returns [{f (crossing or loss), start, team, idx (last carrier / passer), kind, x, known}]."""
+    t, P, own, N = m['t'], m['puck'], m['owner'], len(m['t'])
+    roster = m['roster']
+    idx = lambda i, k: (lambda v: v if v < 35 else -1)(int(roster[i * 12 + k], 36))
+    hidden = lambda i: P[3 * i + 2] < -100
+    passes = [p for p in m.get('passes', []) if p.get('counted')]
+    icings = m.get('icings', [])
+    out, spell, last, last_f = [], None, -1, -1
+    for i in range(N):
+        if hidden(i) or (i and m['period'][i] != m['period'][i - 1]):
+            spell, last = None, -1
+            continue
+        if own[i] >= 0:
+            last, last_f = own[i], i
+        if last < 0:
+            continue
+        e = own_end(m, i, 0)  # +1: Home defends +Y
+        depth = lambda team: P[3 * i + 1] * (e if team == 0 else -e)  # > 0 into that team's own end
+        if spell:
+            T = spell['team']
+            if own[i] >= 0 and (own[i] < 6) != (T == 0):  # the other team touched it before it was out
+                if spell['held'] >= EXIT_HELD_MS:
+                    out.append({'f': i, 'start': spell['start'], 'team': T, 'idx': spell['idx'], 'kind': 'lost',
+                                'x': round(P[3 * i]), 'known': i})
+                spell = None
+            else:
+                if own[i] >= 0:
+                    spell['idx'] = idx(i, own[i])
+                    if i and own[i - 1] == own[i]:
+                        spell['held'] += t[i] - t[i - 1]
+                d = depth(T)
+                if d >= ZONE_LINE:
+                    spell['cross'] = None
+                elif spell['cross'] is None:
+                    spell['cross'] = i
+                if d < ZONE_LINE - 6:
+                    c = spell['cross']
+                    ev = {'f': c, 'start': spell['start'], 'team': T, 'idx': spell['idx'], 'x': round(P[3 * c]), 'known': c}
+                    mates = range(T * 6, T * 6 + 6)
+                    if own[c] in mates or (c + 1 < N and own[c - 1] in mates and own[c + 1] == own[c - 1]):
+                        ev['kind'] = 'carried'
+                    else:
+                        nxt = next((j for j in range(c, N) if own[j] >= 0 or hidden(j)), N - 1)
+                        ic = next((ic for ic in icings if ic['team'] == T and last_f <= ic['f'] <= nxt + 1), None)
+                        p = next((p for p in passes if p['team'] == T and last_f - 2 <= p['f'] <= c), None)
+                        ev['kind'] = 'iced' if ic else 'passed' if p else 'cleared'
+                        ev['known'] = ic['f'] if ic else max(c, p.get('known', c)) if p else nxt
+                    out.append(ev)
+                    spell = None
+                continue
+        if own[i] >= 0:
+            T = 0 if own[i] < 6 else 1
+            if depth(T) >= ZONE_LINE:
+                spell = {'start': i, 'team': T, 'idx': idx(i, own[i]), 'held': 0, 'cross': None}
+    return out
+
+
+def mark_denials(m):
+    """Entry defence (2026-12-06): a turnover whose losing team had the puck between the red line and the blue line it
+    was heading for (the neutral zone's far half, its own view) is `denied`: stopped before it could get in."""
+    P = m['puck']
+    for tv in m.get('turnovers', []):
+        if tv.get('kind') not in ('giveaway', 'takeaway'):
+            continue
+        q = tv['lost']
+        towards = -own_end(m, q, tv['from'])  # the end the losing team attacks
+        d = P[3 * q + 1] * towards
+        if 0 <= d < ZONE_LINE:
+            tv['denied'] = True
+
+
+LOOSE_MS = 250   # the puck free this long (real) is a loose puck; a pass to a teammate that arrives is not one
+
+
+def find_loose_pucks(m):
+    """Loose pucks and who won them (2026-12-06; the analysts' retrievals and forecheck recoveries): the puck free of
+    every stick for LOOSE_MS or more with no whistle, then picked up by a skater (a goalie's pickup ends it uncounted).
+    Left out: a completed pass to its receiver, and the draw after a faceoff (nobody had touched it since the whistle).
+    `from`: 'other' when the other team (its skater or goalie) touched it last, 'own' when the picker's team did.
+    `zone` where it was picked up, in the picker's team's view. Returns [{f, team, idx, zone, from, x, y}]."""
+    t, P, own, N = m['t'], m['puck'], m['owner'], len(m['t'])
+    roster, role = m['roster'], m['role']
+    idx = lambda i, k: (lambda v: v if v < 35 else -1)(int(roster[i * 12 + k], 36))
+    hidden = lambda i: P[3 * i + 2] < -100
+    reception = [(p['team'], p.get('to'), p['f']) for p in m.get('passes', []) if p['result'] in ('completed', 'one-timer')]
+    out, last, last_f, free_from = [], -1, -1, None
+    for i in range(N):
+        if hidden(i) or (i and m['period'][i] != m['period'][i - 1]):
+            last, free_from = -1, None
+            continue
+        if own[i] < 0:
+            if free_from is None:
+                free_from = i
+            continue
+        k = own[i]
+        if free_from is not None and last >= 0 and t[i] - t[free_from] >= LOOSE_MS and role[i * 12 + k] != '0':
+            T = 0 if k < 6 else 1
+            r = idx(i, k)
+            if not any(team == T and to == r and last_f - 3 <= f <= i for team, to, f in reception):
+                fwd = -own_end(m, i, T)
+                out.append({'f': i, 'team': T, 'idx': r, 'zone': zone_of(P[3 * i + 1], fwd),
+                            'from': 'own' if (last < 6) == (T == 0) else 'other', 'x': round(P[3 * i]), 'y': round(P[3 * i + 1])})
+        last, last_f, free_from = k, i, None
+    return out
+
+
+SLOT_ACROSS = 20   # a cross-slot pass starts at least this far to one side of the middle and is caught on the other
+
+
+def mark_slot_passes(m):
+    """Dangerous passes (2026-12-06): a completed pass caught in the slot of the net the team attacks (MEDIUM_DANGER's
+    area: within 100 of the net, inside the faceoff dots; 3.8 a team a game in 60 recent games, 24% of them scored, against
+    0.8 caught in the high-danger slot) is `slot`: 'behind' (from behind that goal line), 'across' (from one side of the middle, at least
+    SLOT_ACROSS out, to the other) or 'front' (anything else: from the point or the high slot). `slotShot`: the
+    receiver's shot attempt within 2 s (real) of the catch (its frame); `slotGoal` if it went in."""
+    shots = m.get('shotList', [])
+    t = m['t']
+    for p in m.get('passes', []):
+        if p['result'] not in ('completed', 'one-timer'):
+            continue
+        rel = p['f']
+        fwd = -own_end(m, rel, p['team'])
+        x1, y1 = p['x1'], p['y1'] * fwd
+        if not (math.hypot(x1, NET_Y - y1) < MEDIUM_DANGER[0] and abs(x1) <= MEDIUM_DANGER[1] and y1 < NET_Y):
+            continue
+        x0, y0 = p['x0'], p['y0'] * fwd
+        p['slot'] = 'behind' if y0 > NET_Y else 'across' if abs(x0) >= SLOT_ACROSS and x0 * x1 < 0 else 'front'
+        sh = next((s for s in shots if s['team'] == p['team'] and s['idx'] == p.get('to') and s['f'] >= rel
+                   and t[s['f']] - t[rel] <= 2000 + 1500), None)  # 2 s after the catch (the pass itself takes up to 1.5 s)
+        if sh:
+            p['slotShot'] = sh['f']
+            if sh['result'] == 'goal':
+                p['slotGoal'] = True
+
+
 BURST_CONTACT = 18  # a burster this close to the carrier has reached him
 
 
@@ -2646,6 +2794,10 @@ def analyse(match, system, cap, rom_path):
         match["bobbles"] = find_bobbles(match)
         match["netsOff"] = find_dislodged_nets(match)
         add_pass_shape(match)
+        match["zoneExits"] = find_zone_exits(match)
+        mark_denials(match)
+        match["loosePucks"] = find_loose_pucks(match)
+        mark_slot_passes(match)
         add_check_payoff(match)
         add_goalie_giveaways(match)
     add_goal_spots(match)

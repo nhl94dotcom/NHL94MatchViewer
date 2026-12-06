@@ -268,7 +268,7 @@ person-controlled records), and per record `pos`, `role`, `roster`, `anim`, `fra
 snapshots (STAT_FIELDS order); rosters, palettes, `romSettings`, sprite library id (`rom`). Event lists from the
 analysis: `goals`, `shotList` (kind shot / one-timer / pass shot / other, result, counted, xg, aim, danger, origin,
 gctl, gOff (the goalie off the shot line) ...), `passes`, `turnovers`, `hits`, `checkAttempts`, `checkPasses`
-(passing out of a check), `zoneEntries`, `faceoffs`, `penalties`, `bumps`, `bobbles`, `netsOff`, `runaways`, `habits`,
+(passing out of a check), `zoneEntries`, `zoneExits`, `loosePucks` (passes' `slot`, turnovers' `denied`), `faceoffs`, `penalties`, `bumps`, `bobbles`, `netsOff`, `runaways`, `habits`,
 SNES `flips` (the Y dump-in, kept apart from the passes), SNES `fights` and on 2 MB builds `gameStats` (both shown
 by the viewer: a Fight banner and highlight, a Fights section, the game's own counts, Fighting on the card) (the game's own
 posts, checks for / against, ice time) and more (each documented where it is made in
