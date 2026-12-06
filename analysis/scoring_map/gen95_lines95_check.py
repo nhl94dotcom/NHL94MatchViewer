@@ -5,7 +5,8 @@ runs out with no line chosen, PP1 / PK1 on a power play, A / B still Sc1 / Sc2, 
 From power-on, Game Setup by the pad (Team 1 at home, Team 2, Penalties On, Line Changes as asked), save RAM cleared.
 Team struct (home $C288, away +$366): +$16 the line on (tmline: 0 Sc1, 1 Sc2, 2 Sc3, 3 PP1, 4 PP2, 5 PK1, 6 PK2), +$30
 bit 5 NLC on, +$24 skaters, +$16C the seven lines (8 bytes: goalie, LD, RD, LW, C, RW, roster place + 1). The box's
-timer: the puck record's +$40 (home) / +$42 (away) in a stoppage (gmode bit 8), set to $F0 (4 s, real) as the box opens,
+timer: the puck record's +$40 (home) / +$42 (away) in a stoppage (gmode bit 8), set to $F0 (4 s, real) as the box opens
+($258 / $168 in the original; a box is the word jumping up in a stoppage),
 closed at 0 or below; in play the same words hold the puck's own values. The players on: records' +$66.
 
   box ROM OUT HOME AWAY OPTLINE [FRAMES]   both teams on a pad (each box runs out, or the plan's A / B / C press 30
@@ -14,7 +15,7 @@ closed at 0 or below; in play the same words hold the puck's own values. The pla
         window; every write to $FFF7F0-$FFF7FF. Each box also: its stoppage (counted from play to play) and its place
         in it (nth), the frame it opened, both timers then, tmline and the NLC flag before (2026-12-05, NOSE4Web's
         follow-up; SAVEBOX=1 saves a state as each box opens: open_FRAME_h / _a.state); every change of either team's
-        tmap (+$24) with the lines on 120 frames later (penalties starting and ending); SETROWS=R=V,... more Game Setup
+        tmap (+$24) with the lines on 10, 60 and 120 frames later and whether a box is open (penalties starting and ending); SETROWS=R=V,... more Game Setup
         rows by the pad (8=0: Fighting Off on the all-hacks ROMs)
   play ROM OUT HOME AWAY OPTLINE [FRAMES]  the computer on both sides: the players on against each line, a sample a
         second (Line Changes Off: Sc1 throughout?)
@@ -118,6 +119,7 @@ def box(rom, out, home, away, optline, frames=60 * 60 * 30):
     pending, waiting, still, last_clock = {}, [], 0, None
     stoppage, nth, was_stopped = 0, [0, 0], True                         # a stoppage counted from play to play
     last_tmaps, later = (e.w(team(0) + 0x24), e.w(team(1) + 0x24)), []
+    prev_tm = [e.w(PUCK + 0x40), e.w(PUCK + 0x42)]
     for f in range(frames):
         if f % 10 == 0:                                                  # the pads stay on (the boxes open for them), the
             for k in range(12):                                          # computer skates their players: whistles come
@@ -152,11 +154,12 @@ def box(rom, out, home, away, optline, frames=60 * 60 * 30):
             ram = now
         tmaps = (e.w(team(0) + 0x24), e.w(team(1) + 0x24))
         if tmaps != last_tmaps:                                          # a penalty starting or ending: the lines 2 s (real) on
-            later.append((f + 120, last_tmaps, tmaps, bool(e.w(GMODE) & 0x0100)))
+            for d in (10, 60, 120):
+                later.append((f + d, last_tmaps, tmaps, bool(e.w(GMODE) & 0x0100), d, list(opened)))
             last_tmaps = tmaps
         for item in [x for x in later if x[0] == f]:
             later.remove(item)
-            row = dict(f=f, strength_change=[list(item[1]), list(item[2])], in_stoppage=item[3], gsp=e.w(GSP), clock=e.w(CLOCK),
+            row = dict(f=f, after=item[4], box_open=[o is not None for o in opened], strength_change=[list(item[1]), list(item[2])], in_stoppage=item[3], gsp=e.w(GSP), clock=e.w(CLOCK),
                        lines=[e.w(team(t) + 0x16) for t in (0, 1)], nlc_flags=[e.b(team(t) + 0x30) >> 5 & 1 for t in (0, 1)],
                        on=[which(e, t) for t in (0, 1)])
             print(json.dumps(row), flush=True)
@@ -171,7 +174,9 @@ def box(rom, out, home, away, optline, frames=60 * 60 * 30):
         for t in (0, 1):
             tm = e.w(PUCK + 0x40 + 2 * t)
             stopped = e.w(GMODE) & 0x0100
-            if stopped and 0xE0 <= tm <= 0xF0 and opened[t] is None:
+            rose = tm <= 0x258 and (prev_tm[t] >= 0x8000 or tm > prev_tm[t] + 8)  # the box opens: the timer set ($F0 on the
+            prev_tm[t] = tm                                                  # builds, $258 / $168 in the original)
+            if stopped and rose and tm >= 0xE0 and opened[t] is None:
                 opened[t] = f
                 nth[t] += 1
                 pending[t] = dict(strength=[e.w(team(0) + 0x24), e.w(team(1) + 0x24)], before=e.w(team(t) + 0x16), stoppage=stoppage,

@@ -12206,6 +12206,19 @@ core: whether the run-out went through $886A0 is not seen, only its result.
   first stoppage) gave NLC at even strength whether the flag was set or clear before (7 with it clear), PP1 / PK1
   short-handed.
 
+### Follow-up 2: the unmodified NHL_95 (2026-12-05, NOSE4Web's questions)
+
+`gen95_lines95_check.py box` on NHL_95 (150,000 frames, SAVEBOX=1) and NHL_95_nlc again; a box is now found by the
+timer jumping up in a stoppage ($258 / $168 in the original, $F0 on the builds), and penalties are sampled 10, 60 and
+120 frames after the count drops.
+- **Period starts in the original:** a box opens at the opening faceoff there too, and a press does nothing: B, C or
+  nothing from three saved openings (periods 1 and 3), each left Sc1 (tmline 0). The same as NHL_95_nlc: the game's own
+  behaviour.
+- **A penalty at even strength:** in the original the penalized team's tmline at the penalty's stoppage, before its
+  box, was not always the line its last box left: from Sc1, tmline 1 with Sc2 on (1 of 4; frame 32212), and from Sc2
+  back to 0 (1 of 2). On NHL_95_nlc from NLC: 1 of 4 showed tmline 1 with Sc2 on (frame 61829). When in the gap the line
+  moved (in play or at the whistle) isn't recorded; the original does it too.
+
 ## NHL '95 intermission report played (report95, 2026-12-05, for NOSE4Web)
 
 NOSE4Web's port of Match Viewer's intermission report (romhacks/intreport94.asm) to NHL '95: up to two pages of two
@@ -12243,4 +12256,31 @@ period's end (gen_intreport_check.want()'s rules with NHL '95's offsets and name
   build's fighting setting was not looked at), the organ (not listened to), created players.
 - Harness notes: with neither pad on a team NHL '95 plays as its demo and any button quits to Game Setup (the original
   too); the fighting rating is +$74, a fight in progress the puck's +$63 bit 0.
+
+## The merged NHL '95 ROMs played (all_new_95_retail 6E508B7D, all_new_95_w18 E5AB234E; 2026-12-05, for NOSE4Web)
+
+Every new option at once (fighting, Fights 4 on 4, late-check fights, instigator, the skaters fix, season and NHL
+shootouts with the injured skip, 4-on-4 overtime, Sc1 shooters, NLC by default, Off as Sc1, a 4 s box, the
+intermission report). The earlier sets' scripts on both ROMs: `gen95_report_check.py play` (PUSH, TIES=2),
+`gen95_lines95_check.py box` / `play` (Line Changes Off), `gen95_fight_check.py game --push --tie`,
+`shootout_sc1_check.py`, `ot_4on4_check.py play` (open, a minor, one each, fights). Run folder
+merged_2026-12-05.
+- **Both boot;** Game Setup is the original's rows plus Fighting (On; Off / On / Arcade).
+- **Report:** 2 games a ROM, the scores level after the third and overtime: every page right (1st, 2nd, Before
+  Overtime, Final), none before the shootout, the Final after it. Retail with 6 and 14 fights: the stack's deepest
+  $FFFB5C (deeper than report95's $FFFBAE, still $40C above the RAM the _all builds use at $F750); W18 $FFFBD6 /
+  $FFFBD2. (A page read 4 frames into its drawing is now left out by the script.)
+- **Fights:** retail fights with 5-minute majors each, then a tie into the shootout: the shootout untouched by the
+  fight RAM, and the season shootout block unchanged outside it. W18: no fight in computer games (2 report games, the
+  fight check, a probe) with the fighting byte set to 8 and the tension pushed: the same on W18_lines_fighting, so not
+  the merge (late fights did come on E5AB234E in the late-fight run).
+- **Lines:** the first box in play at even strength gave NLC every time (58 of 58 retail, 36 of 36 W18), short-handed
+  PP / PK lines with the flag cleared (17, 11); the box open 232-240 frames (4 s real). Line Changes Off: Sc1 (PP1 /
+  PK1 on special teams).
+- **Shootout shooters:** Sc1 (retail Boston: Casey; Bourque, Sweeney, Kvartalnov, Oates, Neely; W18 teams 1 and 2:
+  their Sc1 by the line tables).
+- **4-on-4 overtime:** 110 draws, about 5,800 s of play: every draw and box count right (4 on 3, 5 on 3, 3 on 3,
+  fights). Retail 101 s with two men at one position after changes on the fly: as in the original (4-on-4 notes).
+- The W18 fight check sat paused twice (the script's START on a still clock opens the pause menu), then went on: no
+  hang.
 

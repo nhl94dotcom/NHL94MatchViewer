@@ -16,7 +16,8 @@ text after its first space) and the team abbreviations (the String after the cit
         TIES=N in the environment: the first N period ends from the 3rd on made tied (the visitors' score set to the home
         team's with 3 s left; each overtime cut to 10 s while ties remain); MODE=3 New Playoffs with single games (overtimes until a goal)
         PUSH=1: check tension held at 40 or more (fights come; gen95_fight_check --push), FGT=N every skater's fighting
-        byte (+$74) set to N (W18's rosters have 0); fights counted by the puck's +$63 bit 0
+        byte (+$74) set to N (W18's rosters have 0); fights counted by the puck's +$63 bit 0. PADS=1: pads on both teams
+        (the computer still skating their players), as gen95_lines95_check's box mode
   names ROM OUT [FIRST] [LAST]  every skater's name in the report, team by team (see names())
   other ROM OUT MODE [FRAMES]  Practice Mode (2) or Shootout (12): no report may show (every box title seen logged,
         with Practice's flag, sflags9 bit 7; Practice stops when the flag clears, the game left)
@@ -44,6 +45,7 @@ MARK_LO, MARK_HI = 0xF900, 0xFC00                                      # NOSE4We
 TIES = int(os.environ.get("TIES", "0"))                                  # period ends from the 3rd on made tied
 HELDKEY = os.environ.get("HELDKEY", "A")
 PUSH = bool(os.environ.get("PUSH"))
+PADS = bool(os.environ.get("PADS"))
 FGT = int(os.environ["FGT"]) if os.environ.get("FGT") else None
 MODE = int(os.environ["MODE"]) if os.environ.get("MODE") else None        # Game Setup's mode row (3 New Playoffs, single)
 
@@ -227,6 +229,7 @@ def compare(pages, expected, gsp):
     """Problems: the title, then the facts shown page by page against the expected order."""
     probs = []
     title = TITLES[min(gsp, 4) - 1]
+    pages = [p for p in pages if p.get("frames", 99) >= 8]              # a page read while it is still being drawn
     shown = [f for p in pages for f in p["facts"]]
     exp = [" ".join(x for x in f if x) for f in expected]               # the ROM puts a fact on one line when it fits:
     shown = [t for t in (" ".join(x for x in f if x) for f in shown) if t]   # compared as text
@@ -246,15 +249,18 @@ def play(rom_path, out, games=1, plen=0, held=False):
     for g in range(games):
         e = L.start(rom_path, 1 + g % 3, 2 + g % 3, 1, plen=plen, mode=MODE)
         ties, paused, holding, fights, fighting = 0, False, False, 0, 0
+        if PADS:                                                         # PADS=1: pad 1 on the home team, pad 2 on the visitors
+            e.setw(L.CONT1, 1); e.setw(L.CONT2, 2)
         marked = mark_stack(e)
         names, ab, goalies = teams_info(e, rom)
         print(f"game {g}: {ab}, goalies {goalies}, stack marks {len(marked)} from ${MARK_LO:04X}", flush=True)
         last_gsp, f, still, lastc = e.w(GSP), 0, 0, None
         while f < 60 * 60 * 60:
             if f % 10 == 0:
-                if not held:                     # held: pad 1 stays on its team (with no pad on a team the game is its demo: any button
+                if not held and not PADS:        # held: pad 1 stays on its team (with no pad on a team the game is its demo: any button
                     e.setw(L.CONT1, 0)           # quits to Game Setup, the original NHL '95 too); its skaters handed to the computer
-                e.setw(L.CONT2, 0)
+                if not PADS:
+                    e.setw(L.CONT2, 0)
                 for k in range(12):
                     e.setb(L.BASE + L.SZ * k + 0x62, e.b(L.BASE + L.SZ * k + 0x62) & ~8)
                 if f % 3600 == 0:
