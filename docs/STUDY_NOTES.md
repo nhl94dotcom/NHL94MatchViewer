@@ -12271,9 +12271,14 @@ merged_2026-12-05.
   $FFFB5C (deeper than report95's $FFFBAE, still $40C above the RAM the _all builds use at $F750); W18 $FFFBD6 /
   $FFFBD2. (A page read 4 frames into its drawing is now left out by the script.)
 - **Fights:** retail fights with 5-minute majors each, then a tie into the shootout: the shootout untouched by the
-  fight RAM, and the season shootout block unchanged outside it. W18: no fight in computer games (2 report games, the
-  fight check, a probe) with the fighting byte set to 8 and the tension pushed: the same on W18_lines_fighting, so not
-  the merge (late fights did come on E5AB234E in the late-fight run).
+  fight RAM, and the season shootout block unchanged outside it. W18 (W18's rosters have no fighting values, so every
+  skater's +$74 is set by the script): no fight with it at 8, on the merged build, W18_lines_fighting and NOSE4Web's
+  W18_fighting (78A4BF23) alike: below the patch's bar. **At 10 or 14 all three fight** (tension pushed: 11 and 8
+  fights on the merged build, 4 and 8 on W18_lines_fighting, 5 and 3 on W18_fighting; run folder
+  w18fights_2026-12-06). Unpushed, at 10: a natural fight in the third (tension 27), both fighters 5:00, then the
+  tie, overtime and the shootout: the fight RAM untouched through it, the shootout block unchanged outside it. Pushed
+  back-to-back (96 fights in one period) a skater outside the pair showed a fight frame now and then without the
+  fight flag: the pose already noted with pushed fights. (`gen95_fight_check.py`'s tie no longer needs screenshots.)
 - **Lines:** the first box in play at even strength gave NLC every time (58 of 58 retail, 36 of 36 W18), short-handed
   PP / PK lines with the flag cleared (17, 11); the box open 232-240 frames (4 s real). Line Changes Off: Sc1 (PP1 /
   PK1 on special teams).

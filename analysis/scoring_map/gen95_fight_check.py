@@ -152,9 +152,10 @@ def game(e, out, setting, push, tie, maxfights, five=False, fgt=None, perlen=Non
             gap["done"] = True
             print(f"  after the fight: the clock stopped {f - after[0]} frames later, {gap['clock'] - e.w(CLOCK)} s run;"
                   f" score {gap['score']} -> {(e.w(S.HM), e.w(S.AW))}; a fight running then: {bool(e.b(PUCKFLAGS) & 1)}")
-        if shots_on and after is not None and (f - after[0]) % 30 == 0 and f - after[0] <= 1200:
-            e.screenshot(out / f"after{fights}_{(f - after[0]) // 30:02d}.png")
-            if f - after[0] == 1200:
+        if after is not None and (f - after[0]) % 30 == 0 and f - after[0] <= 1200:
+            if shots_on:
+                e.screenshot(out / f"after{fights}_{(f - after[0]) // 30:02d}.png")
+            if f - after[0] == 1200:                                     # (the tie no longer needs the screenshots: 2026-12-06)
                 pens = []
                 for t in range(2):
                     for r in range(26):
