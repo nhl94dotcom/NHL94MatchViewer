@@ -18,6 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 from share_game import load_js_object  # noqa: E402
+from season import apply_fill  # noqa: E402
 
 FOLDERS = [ROOT, Path.home() / "Documents" / "NHL94 Viewer"]
 SKIP = ("_live", "snes_NHL94_Classic_state", "snes_SDL", "explore1_menus")  # tests, as tests/check_matches.py skips them
@@ -56,7 +57,7 @@ def check_folder(folder, v):
             bad("summary older than the match file")
         if name not in in_season:
             bad("not in season.js")
-        elif in_season[name].get("teams") != s.get("teams"):
+        elif in_season[name].get("teams") != apply_fill(s, matches).get("teams"):     # a game's filled-in periods: season.py
             bad("season.js has a different summary")
         if s["abbr"][0] == s["abbr"][1]:
             bad(f"both teams are {s['abbr'][0]}: season.html adds this game to one row twice")

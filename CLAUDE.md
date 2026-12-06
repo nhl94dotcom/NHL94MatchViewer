@@ -103,7 +103,7 @@ for the user's online league community (RetroArch 1.17, Genesis Plus GX and Snes
   `season.html` + `tools/season.py` (per-game summaries, `matches/season.js`), `helper.html`.
 - `tools/`: `reconvert.py` (re-convert the library, above), `xg.py`, `xg_snes.py` (`make_xg_figures.py` draws
   XG_MODELS' figures), `deserve.py`, `share_game.py` (self-contained game files), `share_season.py`,
-  `merge_recordings.py` (join a game the helper split), `make_diagrams.py` (docs/img SVGs), `romnames.py`,
+  `merge_recordings.py` (join a game the helper split), `fill_partial.py` (a game recorded from part-way through: its missing periods filled in for the season page, exact game counts plus estimates; VIEWER_NOTES), `make_diagrams.py` (docs/img SVGs), `romnames.py`,
   `extract_sprites.py`, `embed_rink.py`, `bench_mask.py`.
 - `tests/`: fake-emulator tests of the helper (`helper_genesis.py`, `helper_snes.py`, `helper_live.py`,
   `helper_snes_penalty_shots.py`, `helper_snes_sa1.py` ...: a recording played back as if RetroArch were running it),

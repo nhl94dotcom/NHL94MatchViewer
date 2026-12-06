@@ -567,8 +567,50 @@ def dates():
         return {}
 
 
+def apply_fill(s, matches=None):
+    """A game recorded from part-way through (a site replay that would only play its last period) with its missing
+    periods filled in by tools/fill_partial.py: matches/<name>.fill.json holds what to add to each team's numbers and to
+    each player's line, and what to set (fromStart, seconds, dtw ...). Applied each time the summary is read, so the
+    summary file itself stays the recording's own (tests/check_season.py checks that against the match file); a fill
+    made for another VERSION is left out (the summary then shows the recorded part only) until fill_partial.py is run
+    again. The filled summary carries `filled`: what was exact and what was estimated."""
+    path = (matches or MATCHES) / f"{s['name']}.fill.json"
+    if not path.exists():
+        return s
+    try:
+        fill = json.loads(path.read_text(encoding="utf-8"))
+    except ValueError:
+        return s
+    if fill.get("v") != s.get("v"):
+        print(f"season: {s['name']}: its fill is for summary version {fill.get('v')}, not {s.get('v')}: run tools/fill_partial.py again",
+              file=sys.stderr)
+        return s
+    raw, s = s, json.loads(json.dumps(s))
+
+    def add(a, b):
+        if isinstance(b, list):
+            return [add(x, y) for x, y in zip(a or [0] * len(b), b)]
+        return round((a or 0) + b, 3) if isinstance(b, float) or isinstance(a, float) else (a or 0) + b
+    try:
+        for side in (0, 1):
+            for k, v in fill["teams"][side].items():
+                s["teams"][side][k] = add(s["teams"][side].get(k), v)
+            for k, v in (fill.get("teamSet") or [{}, {}])[side].items():
+                s["teams"][side][k] = v
+            for line in s["players"][side]:
+                for k, v in (fill.get("players") or [{}, {}])[side].get(str(line["idx"]), {}).items():
+                    line[k] = v if k in ("saves",) else add(line.get(k), v)
+    except (TypeError, KeyError, IndexError) as e:
+        print(f"season: {raw['name']}: its fill doesn't fit the summary ({e}): run tools/fill_partial.py again", file=sys.stderr)
+        return raw
+    s.update(fill.get("set") or {})
+    s["filled"] = fill.get("about") or True
+    return s
+
+
 def summary(name, date=None):
-    """The summary of matches/<name>.js, made if missing or older than the match file."""
+    """The summary of matches/<name>.js, made if missing or older than the match file (with its fill applied, if it
+    has one: apply_fill)."""
     src, out = MATCHES / f"{name}.js", MATCHES / f"{name}.summary.json"
     if out.exists() and out.stat().st_mtime >= src.stat().st_mtime:
         try:
@@ -576,13 +618,13 @@ def summary(name, date=None):
             if s.get("v") == VERSION:
                 if date and s.get("date") != date:
                     s["date"] = date
-                return s
+                return apply_fill(s)
         except ValueError:
             pass
     date = date or datetime.datetime.fromtimestamp(src.stat().st_mtime).isoformat(timespec="minutes")
     s = summarize(load_match(src), name, date)
     out.write_text(json.dumps(s, separators=(",", ":")), encoding="utf-8")
-    return s
+    return apply_fill(s)
 
 
 # Seasons are named by the user: a ROM, the team they play, and when it starts (and ends, if set). Several seasons can

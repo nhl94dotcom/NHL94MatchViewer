@@ -973,6 +973,19 @@ The footer's "Highlights" button (`&highlights` opens it) shows the game's three
 `season.season()` gathers them all. The helper serves them at `/api/season` and rewrites `matches/season.js`
 (`window.NHL94_SEASON`) after every conversion and delete, so the page also works opened from the folder
 (`python tools/season.py` writes it by hand). The games page has a "Season stats" button.
+- A game recorded from part-way through (2026-12-06: a site replay that played only its last period correctly) can
+  have its missing periods filled in: `python tools/fill_partial.py NAME` writes `matches/<name>.fill.json`, which
+  `season.apply_fill` adds to the summary each time it is read (the summary file stays the recording's own, so
+  `tests/check_season.py` still checks it against the match file, and compares season.js with the filled one). Exact
+  for the missing part: the game's own counts when the recording began (goals, shots on goal, checks, passes, zone
+  time, faceoffs won, breakaways, one-timers, penalties). Estimated: attempts, xG, high danger, posts, dekes,
+  possession, turnovers, entries, rushes, hits that paid off, each a ratio to an exact count (shots on goal, goals,
+  checks, passes tried, game seconds) from the team's other whole games in the folder, shrunk toward the league's by
+  three games' worth; the two sides mirror. Deserve to Win is worked out again with the missing part's estimated
+  chances. Players who played the whole recorded part get the missing ice time; goalies' saves are the game's shots
+  less goals against. Habits, pass pairs, the shot map, puck time by position and screen sides stay the recorded part's.
+  The summary gets `fromStart` and `filled` (what was exact, estimated, not filled); season.html marks the game
+  "periods filled in". A fill made for another season.py VERSION is left out until fill_partial.py is run again.
 - A summary: result, `overtime` (the clock ran in period index 3), `finished` (the index reached 4, or 3 with the
   score not tied), `fromStart` (period 0 at 0-0 at the first sample), game seconds, which teams people played
   (padTeam / pad2Team, else the joystick marker over half the game), `you` (padTeam: controller 1's team), team
