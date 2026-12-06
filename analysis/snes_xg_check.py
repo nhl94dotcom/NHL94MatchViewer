@@ -12,7 +12,8 @@ give (goals / xgRaw, with a standard error) beside the one in use, and out of sa
 and tested on the others, both ways. Re-run every 20 or so new SNES games; refit
 TAKEOVER if a band's factor moves by more than about two standard errors.
 
-python analysis/snes_xg_check.py [--people]   (--people: games with a person on both sides only)"""
+python analysis/snes_xg_check.py [--people]   (--people: games with a person on both sides only)
+NHL94_HOME may list several game folders, separated by ";" (the library and the playing sites' games together)."""
 import ast
 import json
 import math
@@ -24,7 +25,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import xg  # noqa: E402
 
-HOME = Path(os.environ.get("NHL94_HOME") or Path.home() / "Documents" / "NHL94 Viewer")
+HOMES = [Path(h) for h in (os.environ.get("NHL94_HOME") or str(Path.home() / "Documents" / "NHL94 Viewer")).split(";") if h]
 
 
 def val(v):
@@ -36,16 +37,23 @@ def val(v):
     return v
 
 
-def season():
-    s = (HOME / "matches" / "season.js").read_text(encoding="utf-8")
+def season(home):
+    s = (home / "matches" / "season.js").read_text(encoding="utf-8")
     d = json.loads(s[s.index("{"):s.rindex("}") + 1])
     return {g["name"]: g for g in d["games"]}
 
 
 def shots(people_only):
-    S = season()
     out = []
-    for p in sorted((HOME / "matches").glob("20*.js")):
+    for home in HOMES:
+        out += shots_in(home, people_only)
+    return out
+
+
+def shots_in(home, people_only):
+    S = season(home)
+    out = []
+    for p in sorted((home / "matches").glob("20*.js")):
         g = S.get(p.stem)
         if g is None or g["system"] != "snes" or g.get("bot"):
             continue

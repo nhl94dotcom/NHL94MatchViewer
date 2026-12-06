@@ -408,6 +408,7 @@ def touch_timer(m, f, gk, frames=10):
 # both ways, it lowered the log loss each time. The model's own value is kept as xgRaw.
 # Refit 2026-12-05 on 67 people's games (the library's 50 and 17 from the playing sites): under 70 units 191 goals for 217.4
 # (0.88 +- 0.05), 70-100 units 45 for 67.8 (0.66 +- 0.10, 2.3 standard errors above the 0.43 in use).
+# Checked 2026-12-06 on 75 (the library's 50, 25 from the sites): 0.87 +- 0.04 and 0.71 +- 0.08, within a standard error: kept.
 TAKEOVER = ((70, 0.88), (100, 0.66))
 
 
