@@ -5,7 +5,7 @@ line changes off, the same seeds), counted with the clock running:
   pokes / dives    goalie animation starts SPAgoaliepoke ($E528) / SPAgdive ($E4B6) (retail words, through the build's layout)
   gfalls           skaters starting to fall (down forward / back, upended) within 24 of a goalie; gfallsCarrier those who had the puck in the 10 frames
                    before, gfallsBreak those whose team's breakaway count went up in the 10 s (real) before with no whistle since (2026-12-05, NOSE4Web:
-                   does the 60-step builds' extra breakaways explain their extra falls at a goalie? Added after the goalie-roll run, not yet run)
+                   does the 60-step builds' extra breakaways explain their extra falls at a goalie? Run 2026-12-06: STUDY_NOTES)
   pens             penalties by code ($26 interference)
   goals, shots, breaks   the game's own counts (tmgoals, shots by period, tmBreakaways)
   python snes_goalie_rolls_check.py games ROM OUT.jsonl FIRST LAST     (one game a process)

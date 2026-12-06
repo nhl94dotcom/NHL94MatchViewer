@@ -11730,6 +11730,12 @@ both odds halved, B141542D / NOSE4Web's 30-steps-a-second reference 2B03977C):
   breakaway goes with 0.29 +- 0.13 more falls at a goalie; with breakaways taken into account the 60-step builds' extra falls go from 1.45 +- 0.39 to
   1.27 +- 0.40. The breakaways explain only about an eighth of the gap. The runner now also counts the falls by the carrier and within 10 s (real) of
   the team's breakaway (`gfallsCarrier`, `gfallsBreak`) for a later run.
+- **The split, run 2026-12-06** (the same 210 games again, seeds 101-170, with the two new counts; totals unchanged): per 21,600 frames,
+  falls by the carrier 1.96 / 1.91 (undo2 / goalie_rolls) against 1.42 (30 steps), within 10 s (real) of a breakaway 0.56 / 0.58 against 0.43.
+  Of the 60-step builds' extra falls at a goalie (about 1.4), the carrier accounts for +0.54 +- 0.17 / +0.49 +- 0.18 and skaters without
+  the puck for +1.00 +- 0.37 / +0.88 +- 0.35; falls near a breakaway for only +0.12 +- 0.11 / +0.14 +- 0.11 (standard errors by resampling
+  games). So the extra falls are mostly not breakaways and mostly not the carrier: about two thirds are other skaters going down near the
+  goalie (the crease scrambles), which points at the goalie's contacts running at 60 steps a second rather than at breakaway play.
 
 ## What the better players do: a first pass (Genesis, 2026-12-04)
 
