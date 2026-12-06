@@ -12133,13 +12133,26 @@ end of regulation. Scripts: `snes_round2_check.py`, `gen95_round2_check.py` (new
   NHL '95 (game and box marks skipped, the period mark shoots, the turn wraps past the list's end).
 - **Shootout mode:** three rounds, an early end once one side can't catch up, sudden death after a tie, on all five
   ROMs (the SNES log's last "attempt" is the win screen).
-- **One open case (W18):** a losing run (team 5, best of 7, lost every series) hung after 16 games and five New
-  Playoffs: a fade to black at a whistle with 0:20 left in the 3rd, then, with START pressed, a garbage screen and
-  the playoff RAM all $FFFF. Deterministic (twice the same). From a save state 30 s (real) before, it hangs with no
-  harness input, and on NOSE4Web's unmodified W18 code as well; NHL '95 retail's losing run (7 New Playoffs, 30 games),
-  W18's winning run (30 games) and the unmodified W18 (30 games) didn't hang. So the trigger is the RAM that session
-  reached (the harness's own pokes, cleared pad flags and forced scores, among the suspects), not shown to be the
-  round-2 change. States kept for NOSE4Web.
+- **The W18 losing-run hang, found (2026-12-06; scratch scripts in `NHL94_scoring_map/w18_hang_2026-12-06` under the
+  user folder):** a losing run (team 5, best of 7) hung at the end of its 17th game, team 30 at home against team 5
+  (1-0). It is not the round-2 change; the code is W18's own (NHL '95's), and the unmodified W18 hangs the same from
+  the same state. `GetRosterName` (trade95.asm), in season and playoff games, reads the roster id from save RAM
+  SRRosters and treats any id $1Exx as a created player (SRCreatedPlayers slot xx). On W18 team 30 (Vokoun, Legace,
+  Stoll ...) is a real team, so its ids $1E00-$1E19 are read as created players. At the end of the game
+  `ShowThreeStars` named the second star, team 30's player 1 (id $1E01): created slot 1's first word, $3301, was taken
+  as the name's length, the name copy (the append loop at $7D234) ran about 13,000 bytes over work RAM from $C000 up
+  (team structs, star scores, playoff RAM: the "all $FFFF" the harness saw), and the 68000 then took an address error
+  in `GetRosterName`'s walk ($0964C2, odd address) and halted at $100042. The same mix-up gives team 30's players in a
+  season or playoff game the created slots' name, number and ratings (`setplayer` reads them through
+  `GetRosterName`); it crashes only when a slot's first word is large (slot 5 here is zero). Teams 32 and 33 lose bit
+  5 there (`andi #$1F`): their players read as teams 0 and 1's. The unmodified W18's losing run never met team 30
+  (team 5's series were against teams 0, 1, 3 and 4); the round-2 draw put team 30 in team 5's path.
+  - The earlier "hangs at a whistle with 0:20 left, from a save state, on the unmodified code too" was my own
+    artifact: Genesis Plus GX states leave save RAM out, so the state ran on blank save RAM (ids $FFFF) and failed at
+    the first line change. With the run's save RAM (sram_16.bin) put back, the whistle passes and the game dies at the
+    Stars of the Game, on both ROMs.
+  - Also, from the code (not seen in play): `TakeTopStarScore` leaves a1 stale (clears 4 bytes there, returns a junk player) when fewer than three
+    star scores are above zero.
 - Not tested: season mode's own playoffs (that they still start in round 1).
 - Seen in passing (SNES): after a finished playoffs, New Playoffs starts with the last run's WinBits until its first
   result; not compared with the retail game.
