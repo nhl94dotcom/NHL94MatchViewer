@@ -12107,3 +12107,39 @@ the guard made nops and the `cpx #$1A / bmi` a `bne`, so the switch is made once
   same on both ROMs, a visiting star included. A visitor's hat trick didn't come up. Two games gave no stars on either ROM (a 0-0 tie the harness doesn't play past; one USA-Russia game the harness lost).
 - The 10-0 report of 2026-11-20 (all three stars to the losers): the build tested then (STUDY_NOTES "Three stars after a lopsided game", file CRC 216B4903) has the same 26-player Russia and Slovakia,
   but that test played the default Canada-USA game, 24 players at home. A home Russia or Slovakia losing 10-0 gives exactly that report.
+
+## Playoffs from round 2 and the Sc1 shootout shooters, played (2026-12-05, for NOSE4Web)
+
+NOSE4Web's r2sc1 builds (SNES 1 MB, 2 MB, SA-1; NHL '95 retail and W18): New Playoffs draws only round 2's eight
+teams (the 32 draws stored as bye pairs), and the shootout takes its five shooters from Scoring line 1. Played from
+power-on, menus by the pad, the computer on both sides, 60-second periods, the chosen team put ahead (or behind) at the
+end of regulation. Scripts: `snes_round2_check.py`, `gen95_round2_check.py` (newpo / play / pw or cont),
+`shootout_sc1_check.py`; the shootout mode and injured-skip runs with `snes_shootout_mode_check.py`,
+`gen95_shootout_mode_check.py`, `snes_shootout_injury_check.py`, `gen95_rules_check.py so`.
+
+- **The draw:** 30 SNES cases (10 teams x 3 builds) and 20 NHL '95 (10 teams x 2): every tree is round 1's bye pairs,
+  round 2 = eight different teams, Team 1 in its slot, the round index on the quarterfinals, 0-0. All OK (one SNES
+  case first missed by my menu presses, OK when redone).
+- **Playing on:** best of 7 goes quarterfinal, semifinal, final to the Cup with every series ending at 4 wins (SNES
+  all three builds, NHL '95 both, two Cups each on NHL '95); single games go QF, SF, final, Cup; a team made to lose
+  ends its playoffs and New Playoffs starts fresh. After the first playoffs my harness's START presses sometimes quit a
+  game on the SNES (round index 0 with no result): harness, not the ROM.
+- **Saving:** SNES passwords after games 2 and 6 restore the tree, round, game, WinBits and series wins exactly (1 MB,
+  2 MB, SA-1), and play goes on. NHL '95 Continue Playoffs after power-off with the save RAM from after games 2, 6
+  and 9 (retail) and 2, 6 (W18): the same, the only differences being finished series rows the save RAM keeps.
+- **Shooters:** the lists are Scoring line 1 on all five ROMs (1 MB / SA-1 Boston: Moog; Sweeney, Bourque, Kvartalnov,
+  Oates, Neely; NHL '95 retail: Casey and the same five; W18 team 0: Carey Price; Gonchar, Byfuglien, Richards,
+  St. Louis, Pavelski). Injured shooters are skipped on the SNES builds (with the mark cleared everyone shoots) and on
+  NHL '95 (game and box marks skipped, the period mark shoots, the turn wraps past the list's end).
+- **Shootout mode:** three rounds, an early end once one side can't catch up, sudden death after a tie, on all five
+  ROMs (the SNES log's last "attempt" is the win screen).
+- **One open case (W18):** a losing run (team 5, best of 7, lost every series) hung after 16 games and five New
+  Playoffs: a fade to black at a whistle with 0:20 left in the 3rd, then, with START pressed, a garbage screen and
+  the playoff RAM all $FFFF. Deterministic (twice the same). From a save state 30 s (real) before, it hangs with no
+  harness input, and on NOSE4Web's unmodified W18 code as well; NHL '95 retail's losing run (7 New Playoffs, 30 games),
+  W18's winning run (30 games) and the unmodified W18 (30 games) didn't hang. So the trigger is the RAM that session
+  reached (the harness's own pokes, cleared pad flags and forced scores, among the suspects), not shown to be the
+  round-2 change. States kept for NOSE4Web.
+- Not tested: season mode's own playoffs (that they still start in round 1).
+- Seen in passing (SNES): after a finished playoffs, New Playoffs starts with the last run's WinBits until its first
+  result; not compared with the retail game.
