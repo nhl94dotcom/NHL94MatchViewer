@@ -12143,3 +12143,34 @@ end of regulation. Scripts: `snes_round2_check.py`, `gen95_round2_check.py` (new
 - Not tested: season mode's own playoffs (that they still start in round 1).
 - Seen in passing (SNES): after a finished playoffs, New Playoffs starts with the last run's WinBits until its first
   result; not compared with the retail game.
+
+## NHL '95 line options played (lines95, 2026-12-05, for NOSE4Web)
+
+NOSE4Web's NLC line (the line a box that runs out gives), Line Changes Off playing Sc1, and new line names, on
+NHL_95_nlc, NHL_95_off_sc1, W18_lines_all, W18p_lines_all and W18_lines_fighting. `gen95_lines95_check.py`: from
+power-on, Game Setup by the pad (Boston at home, Buffalo away, Penalties On), both teams on a pad while the computer
+skates their players (the person flag cleared every 10 frames: whistles come, and the boxes still open), the check
+tension held at 40 so penalties come; A, B or C pressed 30 frames into some boxes. The box's timer is the puck record's
++$40 / +$42 during a stoppage (in play the same words are the puck's own); the original NHL '95 needs one START more
+than the builds to reach Game Setup (a first run of the original sat on its title).
+
+- **The box:** set to 240 frames and closed after 226-240 (4 s, real) on every ROM.
+- **Running out:** the first box of a stoppage at even strength gives line 0 with the NLC flag, NLC's players come on
+  and the faceoff window says NLC (NHL_95_nlc 51 of 53 at 6 on 6, W18_lines_all 55 of 57; 4 on 4 after fights on
+  W18_lines_fighting 40 more). On a power play it gives PP1 (or keeps PP2 if on), on a penalty kill PK1 (or PK2).
+- **Second boxes:** pad 1's team sometimes gets a second box in the same stoppage (30-370 frames after the first
+  closes; 21 times in 150,000 frames on NHL_95_nlc). Run out, it keeps the line the first box set (Sc2, Sc3, PP1 ...)
+  rather than giving NLC. Twice a box at a period's start kept Sc1. Whether that is meant: for NOSE4Web.
+- **Presses:** on NHL_95_nlc A / B / C give Sc1 / Sc2 / Sc3 at even strength (PP1 / PP2, PK1 / PK2 short of even).
+  On the W18 builds the line numbers after a press look odd (A line 2, B line 0), but the unmodified W18 gives the same
+  numbers for the same presses: every W18 team's seven lines are the same players, only NLC differs.
+- **$FFF7F0-$FFF7FF:** never written during play (only at setup) on all four box runs.
+- **Line Changes Off:** NHL_95_off_sc1 and W18_lines_all play Sc1 for both teams all game (short-handed, Sc1 less the
+  man in the box), and a season game on NHL_95_off_sc1 does too. The original NHL '95's Off plays the team data's
+  hidden first row instead (Boston: 18, 20, 6, 3, 8: the players the builds' NLC row holds).
+- **On and Auto as the original:** NHL_95_off_sc1 against NHL_95 with the same game, no presses: 60,000 frames each,
+  the players on and the line identical every frame. NHL_95_nlc parts from the original at its first run-out, as meant.
+- **Names:** One, Two, 3rd in the box (A One / B Two / C 3rd), the faceoff window and Edit Lines (NHL_95_off_sc1,
+  W18_lines_all; W18p not looked at).
+- Not tested: W18_lines_fighting's overtime and shootout, and penalties starting or ending on NLC (fights held on made
+  the game all 4 on 4, so no power play came).
