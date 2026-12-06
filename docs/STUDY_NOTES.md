@@ -12156,11 +12156,12 @@ than the builds to reach Game Setup (a first run of the original sat on its titl
 
 - **The box:** set to 240 frames and closed after 226-240 (4 s, real) on every ROM.
 - **Running out:** the first box of a stoppage at even strength gives line 0 with the NLC flag, NLC's players come on
-  and the faceoff window says NLC (NHL_95_nlc 51 of 53 at 6 on 6, W18_lines_all 55 of 57; 4 on 4 after fights on
-  W18_lines_fighting 40 more). On a power play it gives PP1 (or keeps PP2 if on), on a penalty kill PK1 (or PK2).
+  and the faceoff window says NLC (NHL_95_nlc 47 of 49, W18_lines_all 47 of 49, W18_lines_fighting 44 of 44, most of
+  those 4 on 4 after fights). On a power play it gives PP1 (or keeps PP2 if on), on a penalty kill PK1 (or PK2).
 - **Second boxes:** pad 1's team sometimes gets a second box in the same stoppage (30-370 frames after the first
   closes; 21 times in 150,000 frames on NHL_95_nlc). Run out, it keeps the line the first box set (Sc2, Sc3, PP1 ...)
-  rather than giving NLC. Twice a box at a period's start kept Sc1. Whether that is meant: for NOSE4Web.
+  rather than giving NLC. The two first boxes on NHL_95_nlc that kept Sc1 were at a period's start (W18_lines_all's
+  two: not looked at). Whether that is meant: for NOSE4Web.
 - **Presses:** on NHL_95_nlc A / B / C give Sc1 / Sc2 / Sc3 at even strength (PP1 / PP2, PK1 / PK2 short of even).
   On the W18 builds the line numbers after a press look odd (A line 2, B line 0), but the unmodified W18 gives the same
   numbers for the same presses: every W18 team's seven lines are the same players, only NLC differs.
