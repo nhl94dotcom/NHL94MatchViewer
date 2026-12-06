@@ -11,7 +11,11 @@ closed at 0 or below; in play the same words hold the puck's own values. The pla
   box ROM OUT HOME AWAY OPTLINE [FRAMES]   both teams on a pad (each box runs out, or the plan's A / B / C press 30
         frames after it opens; the computer skates the pads' players, the person flag cleared every 10 frames), the check tension held at 40 so penalties come: every box with its time open,
         the strength, the line chosen, the NLC flag, which line's players are on; screenshots of the box and the faceoff
-        window; every write to $FFF7F0-$FFF7FF
+        window; every write to $FFF7F0-$FFF7FF. Each box also: its stoppage (counted from play to play) and its place
+        in it (nth), the frame it opened, both timers then, tmline and the NLC flag before (2026-12-05, NOSE4Web's
+        follow-up; SAVEBOX=1 saves a state as each box opens: open_FRAME_h / _a.state); every change of either team's
+        tmap (+$24) with the lines on 120 frames later (penalties starting and ending); SETROWS=R=V,... more Game Setup
+        rows by the pad (8=0: Fighting Off on the all-hacks ROMs)
   play ROM OUT HOME AWAY OPTLINE [FRAMES]  the computer on both sides: the players on against each line, a sample a
         second (Line Changes Off: Sc1 throughout?)
   same ROM_A ROM_B OUT OPTLINE [FRAMES]    the same game on two ROMs (pads on both teams, the computer skating them, no
@@ -40,8 +44,8 @@ def press(e, key, pad=1, n=1):
         e.run(24)
 
 
-def start(rom, home, away, optline, penalties=1, mode=None):
-    """Game Setup by the pad: row 1 Team 1 (home), 2 Team 2, 6 Penalties, 7 Line Changes."""
+def start(rom, home, away, optline, penalties=1, mode=None, plen=None):
+    """Game Setup by the pad: row 1 Team 1 (home), 2 Team 2, 3 Period Length, 6 Penalties, 7 Line Changes."""
     e = Emu(rom)
     e.run(1500)
     for _ in range(8):                                                   # START until Game Setup's values are in (the
@@ -50,6 +54,11 @@ def start(rom, home, away, optline, penalties=1, mode=None):
         press(e, "START")
         e.run(180)
     want = {1: home, 2: away, 6: penalties, 7: optline}
+    for kv in filter(None, os.environ.get("SETROWS", "").split(",")):    # more rows: SETROWS=8=0 (Fighting Off on the all-hacks ROMs)
+        r, v = kv.split("=")
+        want[int(r)] = int(v)
+    if plen is not None:
+        want[3] = plen
     if mode is not None:
         want[0] = mode
     row = 0
@@ -107,6 +116,8 @@ def box(rom, out, home, away, optline, frames=60 * 60 * 30):
     print("lines home", lines(e, 0), "NLC home", nlc(e, 0), "\nlines away", lines(e, 1), "NLC away", nlc(e, 1), flush=True)
     opened, count, rows, ram = [None, None], [0, 0], [], bytes(e.b(NLC + i) for i in range(16))
     pending, waiting, still, last_clock = {}, [], 0, None
+    stoppage, nth, was_stopped = 0, [0, 0], True                         # a stoppage counted from play to play
+    last_tmaps, later = (e.w(team(0) + 0x24), e.w(team(1) + 0x24)), []
     for f in range(frames):
         if f % 10 == 0:                                                  # the pads stay on (the boxes open for them), the
             for k in range(12):                                          # computer skates their players: whistles come
@@ -139,6 +150,19 @@ def box(rom, out, home, away, optline, frames=60 * 60 * 30):
         if now != ram:
             print(f"f{f}: $FFF7F0 written: {now.hex()} (gsp {e.w(GSP)} clock {e.w(CLOCK)} gmode ${e.w(GMODE):04X})", flush=True)
             ram = now
+        tmaps = (e.w(team(0) + 0x24), e.w(team(1) + 0x24))
+        if tmaps != last_tmaps:                                          # a penalty starting or ending: the lines 2 s (real) on
+            later.append((f + 120, last_tmaps, tmaps, bool(e.w(GMODE) & 0x0100)))
+            last_tmaps = tmaps
+        for item in [x for x in later if x[0] == f]:
+            later.remove(item)
+            row = dict(f=f, strength_change=[list(item[1]), list(item[2])], in_stoppage=item[3], gsp=e.w(GSP), clock=e.w(CLOCK),
+                       lines=[e.w(team(t) + 0x16) for t in (0, 1)], nlc_flags=[e.b(team(t) + 0x30) >> 5 & 1 for t in (0, 1)],
+                       on=[which(e, t) for t in (0, 1)])
+            print(json.dumps(row), flush=True)
+        if e.w(GMODE) & 0x0100 and not was_stopped:
+            stoppage, nth = stoppage + 1, [0, 0]
+        was_stopped = bool(e.w(GMODE) & 0x0100)
         if waiting and not e.w(GMODE) & 0x0100:                         # play on: who is on the ice
             for t, row in waiting:
                 row["on"], row["on_places"] = which(e, t), [p + 1 for p in on_ice(e, t)]
@@ -149,14 +173,19 @@ def box(rom, out, home, away, optline, frames=60 * 60 * 30):
             stopped = e.w(GMODE) & 0x0100
             if stopped and 0xE0 <= tm <= 0xF0 and opened[t] is None:
                 opened[t] = f
-                pending[t] = dict(strength=[e.w(team(0) + 0x24), e.w(team(1) + 0x24)], before=e.w(team(t) + 0x16))
+                nth[t] += 1
+                pending[t] = dict(strength=[e.w(team(0) + 0x24), e.w(team(1) + 0x24)], before=e.w(team(t) + 0x16), stoppage=stoppage,
+                                  nth=nth[t], f_open=f, timer=tm, other_timer=e.w(PUCK + 0x42 - 2 * t), nlc_before=e.b(team(t) + 0x30) >> 5 & 1)
+                if os.environ.get("SAVEBOX"):
+                    (out / f"open_{f}_{'ha'[t]}.state").write_bytes(bytes(e.serialize()))
             if opened[t] is not None and f - opened[t] == 40 and count[t] < 6:
                 e.screenshot(out / f"box_{'ha'[t]}{count[t]}.png")
             if opened[t] is not None and (tm == 0 or tm >= 0x8000 or not stopped):
                 e.run(2)
                 act = PLAN[count[t] % len(PLAN)]
                 row = dict(f=f, team="home" if t == 0 else "away", n=count[t], action=act, open_frames=f - opened[t],
-                           strength=pending[t]["strength"], line=e.w(team(t) + 0x16), nlc_flag=e.b(team(t) + 0x30) >> 5 & 1, gsp=e.w(GSP), clock=e.w(CLOCK))
+                           strength=pending[t]["strength"], **{k: pending[t][k] for k in ("stoppage", "nth", "f_open", "timer", "other_timer", "before",
+                                                                                          "nlc_before")}, line=e.w(team(t) + 0x16), nlc_flag=e.b(team(t) + 0x30) >> 5 & 1, gsp=e.w(GSP), clock=e.w(CLOCK))
                 rows.append(row)
                 waiting.append((t, row))
                 if count[t] < 6:

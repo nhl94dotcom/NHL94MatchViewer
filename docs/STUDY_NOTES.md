@@ -12158,10 +12158,9 @@ than the builds to reach Game Setup (a first run of the original sat on its titl
 - **Running out:** the first box of a stoppage at even strength gives line 0 with the NLC flag, NLC's players come on
   and the faceoff window says NLC (NHL_95_nlc 47 of 49, W18_lines_all 47 of 49, W18_lines_fighting 44 of 44, most of
   those 4 on 4 after fights). On a power play it gives PP1 (or keeps PP2 if on), on a penalty kill PK1 (or PK2).
-- **Second boxes:** pad 1's team sometimes gets a second box in the same stoppage (30-370 frames after the first
-  closes; 21 times in 150,000 frames on NHL_95_nlc). Run out, it keeps the line the first box set (Sc2, Sc3, PP1 ...)
-  rather than giving NLC. The two first boxes on NHL_95_nlc that kept Sc1 were at a period's start (W18_lines_all's
-  two: not looked at). Whether that is meant: for NOSE4Web.
+- **Second boxes:** pad 1's team sometimes gets a second box in the same stoppage. Run out, it keeps the line the
+  first box left rather than giving NLC. The first boxes that kept Sc1 were at a period's start. (Counts here sorted
+  boxes into stoppages by the clock, which is wrong; see the follow-up below.)
 - **Presses:** on NHL_95_nlc A / B / C give Sc1 / Sc2 / Sc3 at even strength (PP1 / PP2, PK1 / PK2 short of even).
   On the W18 builds the line numbers after a press look odd (A line 2, B line 0), but the unmodified W18 gives the same
   numbers for the same presses: every W18 team's seven lines are the same players, only NLC differs.
@@ -12175,3 +12174,73 @@ than the builds to reach Game Setup (a first run of the original sat on its titl
   W18_lines_all; W18p not looked at).
 - Not tested: W18_lines_fighting's overtime and shootout, and penalties starting or ending on NLC (fights held on made
   the game all 4 on 4, so no power play came).
+
+### Follow-up: second boxes and period starts (2026-12-05, NOSE4Web's questions)
+
+Re-run with each box's stoppage counted from play to play, its place in the stoppage, both teams' tmap and timers as
+it opens, and a save state at every opening (`gen95_lines95_check.py box`, SAVEBOX=1; NHL_95_nlc, W18_lines_all,
+and W18_lines_all with Fighting Off, SETROWS=8=0; 150,000 frames each; states in the run folder,
+`open_FRAME_h.state`). The box is found by the puck's +$40 / +$42 rising to $E0-$F0 in a stoppage, which only the
+faceoff line change (StartFaceoffLineChange's timer) writes in the original game, so every box counted is on that
+path; a box held open by A (doinput, SetLCmode) has no such timer and is not seen here. No CPU trace in the headless
+core: whether the run-out went through $886A0 is not seen, only its result.
+
+- **First boxes in play** (not a period's opening faceoff) run out at even strength: NLC every time (NHL_95_nlc 18 of
+  18, W18_lines_all 30 of 30, W18 Fighting Off 37 of 37; the visitors' pad too, 30 of 30).
+- **Period starts:** a box opens at every opening faceoff for pad 1's team (none for pad 2's), with both teams' tmap 6
+  and 6, and it changes nothing: neither a run-out nor a press (B left Sc1, A left NLC). The line is what the period
+  began with (tmline 0, as SetupTeamForIntermission clears it) and the NLC flag what it was at the last period's end:
+  NLC if on, else Sc1. So every first box that "kept Sc1" was a period start with the flag clear: each game's first
+  faceoff (always) and periods that ended on Sc1 after an A, Sc3, PP1 or PK (NHL_95_nlc frames 49938, 77508, 131075;
+  W18_lines_all 55663, 76282; W18 Fighting Off 55193, 97344). Periods that ended on NLC began on NLC (the same box).
+- **Second boxes** (NHL_95_nlc 44, W18_lines_all 40, W18 Fighting Off 34, pad 1's team only): opened 30-510 frames
+  after the stoppage's first box closed, by the same timer (240 frames). Run out, each kept the line the first left:
+  NLC after a run-out to NLC, Sc1 / Sc2 / Sc3 after an A / B / C, PP / PK lines short-handed.
+- **Penalties from NLC** (all three runs): a penalty while NLC is on: the stoppage's first box gives PK1 (or PP1) and
+  clears the flag (for a moment before the box tmline reads 1 or 2 with the flag still set and Sc2 / Sc3's players
+  on); a penalty ending in play leaves the PP / PK line on, with the player back, until the next box, which at even
+  strength gives NLC again.
+- **NHL '94 (nhl94_nlc.bin F184D092; `gen_nlc_period_check.py`,** two games, pad 1 at home, line changes On,
+  penalties on): no box opened at a period's opening faceoff (StartFaceoffLineChange's $258 never written with the
+  clock at the period's length); the NLC flag carried through the intermissions; the first box of each period (its
+  first stoppage) gave NLC at even strength whether the flag was set or clear before (7 with it clear), PP1 / PK1
+  short-handed.
+
+## NHL '95 intermission report played (report95, 2026-12-05, for NOSE4Web)
+
+NOSE4Web's port of Match Viewer's intermission report (romhacks/intreport94.asm) to NHL '95: up to two pages of two
+facts (3.2 s each, real) in the pause menu's box at each period's end and the Final, then the menu. Six builds:
+report95_retail, _retail_all and _w18_all (fighting, the season shootout, 3 on 3 overtime), _retail_shootoutnow (the
+shootout straight after the 3rd), _w18, _w18p. `gen95_report_check.py`: computer games from power-on (penalties on);
+the box read from plane B through the small font (its '!' and '%' sit one tile on; the font starts 7 tiles lower at
+the game's end: the shift is the one that makes the title row a title); the facts expected from the team stats at the
+period's end (gen_intreport_check.want()'s rules with NHL '95's offsets and names).
+
+- **Facts:** 86 of 86 reports with a page showed the facts expected, in order, under the right title (1st / 2nd
+  Intermission, Before Overtime, Final), in 24 games on all six builds, two on retail_all with 11 fights each.
+  No report shows at a period end with the shootout to follow (8 of 8 on the _all builds, 2 of 2 on shootoutnow),
+  then the Final after it: "Before Overtime" before 3 on 3 on the _all builds, nothing after the 3rd on shootoutnow.
+- **Playoff overtimes:** New Playoffs (single games), tied at the end of the 3rd and two overtimes (the overtimes cut
+  short): "Before Overtime" all three times, then Final (retail and W18).
+- **Pages:** every page showed 188-192 frames (3.1-3.2 s, real). With A, B or C held from 0:03 left in each period
+  through the report (pad 1 on the home team), no page was cut short and the menu did nothing; the button reaches
+  the menu only when pressed again.
+- **No report** in 20 ordinary pauses in play, in Shootout mode (its own menu between attempts, 40,000 frames), or at
+  Practice's end (Practice's flag sflags9 bit 7 still set, the period over, the box empty).
+- **Names:** from one state just before the 1st ends, each roster place given a hat trick (home) and two goals
+  (visitors) in turn: every skater of every team on retail (285 pages), W18 and W18p (28 teams of ten, 112 pages
+  each), as the roster's text after its first space: initials (P.K. Subban "Subban", P.A. Parenteau, T.J. Oshie),
+  hyphens (Nugent-Hopkins, Ekman-Larsson), Van Riemsdyk, all inside the box. A trade made by the pad (New York's
+  Kovalev for Buffalo's Sweeney, Game With Trades): the rosters close up where a player left and the newcomer is
+  placed after the forwards; "Hat trick for Sweeney!" for New York, "Kovalev has 2 goals" for Buffalo, and the
+  game's own Player Stats agree place by place. Created players: not tested.
+- **Stack:** RAM $FFF900-$FFFBFF marked where it was 0 at the start: in play the stack stays above $FFFC00; the
+  report takes it to $FFFBD6 ($FFFBD2 at a Final after a shootout, $FFFBAE in the games with 11 fights), as
+  NOSE4Web's $FFFBD8. The original names no RAM between $FFDC82 and the stack ($FFFDFA); the builds' own nearest is
+  NLC at $FFF7F0 (lines95) and the _all builds' at $FFF750 and below (which my first marks from $F700 touched: the
+  marks start at $F900 since).
+- **Not tested:** fights on w18_all (none came even with the skaters' fighting byte at 8 and check tension held; the
+  build's fighting setting was not looked at), the organ (not listened to), created players.
+- Harness notes: with neither pad on a team NHL '95 plays as its demo and any button quits to Game Setup (the original
+  too); the fighting rating is +$74, a fight in progress the puck's +$63 bit 0.
+
