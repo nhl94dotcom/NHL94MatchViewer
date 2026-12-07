@@ -10338,6 +10338,19 @@ Between periods the ROM itself writes a few lines about the game, from what it a
   goals 3.75 against 3.41 (+0.34 +- 0.54), shots on goal 21.8 against 23.5 (-1.7 +- 1.5), penalties 2.06 / 2.03,
   goals against 1.25 / 0.97 (+0.28 +- 0.27): no difference in strength beyond noise, and a little fewer shots, the
   way the sweep moved it (toward the experts' 13.7).
+- **Version 72 against people, and version 73** (2026-12-06/07; `%USERPROFILE%/NHL94_scoring_map/runs/bot_vs_people.py`:
+  `team_style_compare.rows_of` per 15:00 over 114 people's Genesis team-games from the library and the playing sites,
+  against runs/cmp_v72's games). 72 tries 30 attempts against people's 16, at 0.17 xG an attempt (people 0.24, the
+  winners 0.28): 67% wrist shots (people 43%), one-timers 16% (28%), and only 33% of attempts within 3 s (real) of a
+  completed pass (57%). Its giveaways (13.8 against 13.4) and own-zone pick-offs (2.8 against 4.5) are no worse than
+  people's. **Version 73** (FIRST73 / `first_pass`: once a visit to the attacking zone, a wrist shot from outside
+  PEOPLE41's prime area becomes a pass to an open teammate; not when alone) moved the shape the right way (attempts
+  within 3 s of a pass 43%, one-timers 18.5%, attempts 27) but not the value: paired on 15 of 72's 32 seeds and
+  matchups (`bot_compare.py --report 72 73`), xG -1.15 +- 0.57 a game (-2.0 SE), goals -0.47 +- 0.83, shots on goal
+  -2.7 +- 1.9, xG against +0.23 +- 0.22; xG an attempt fell to 0.15, giveaways rose to 15.9, breakaways fell (1.0
+  against 1.75) and attacking-zone passes were completed 58%. The extra passes are the bot's weak ones (attacking-zone
+  completion 57% against people's 63%), so passing more doesn't buy people's chance quality. Stopped at 15 games;
+  72 stays the default. The gap to work on is the pass itself (which teammate, the lead, the moment), not how often.
 - **Visitors' penalty shots, NHL 94 goal sounds** (`gen_goal_sounds_check.py ps`, 40 trials, the build against its
   control with the siren put back, odd trials a visitors' penalty shot): 24 penalty-shot goals, all as intended. 18
   home goals (9 for home team 0, horn and cheer against the control's siren and cheer; 9 for team 3, the siren in
