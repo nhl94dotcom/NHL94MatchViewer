@@ -338,6 +338,12 @@ if __import__("os").environ.get("NHL94_PEOPLE56"):
 # the line from the shooter to the middle of the net, else each frame with chance "anyway" (people take some anyway;
 # not rote); env NHL94_PEOPLE57 as JSON
 PEOPLE57 = {"open": 5, "anyway": 0.03}
+# version 73 (2026-12-06, bot_vs_people: people's attempts are worth 0.24 xG (winners 0.28) and 57% come within 3 s
+# (real) of a pass reaching a teammate; version 72's 0.17 and 33%, two thirds of them wrist shots): on each visit to the
+# attacking zone, before any pass there, a wrist shot from outside the prime area (PEOPLE41 "prime") becomes a pass
+# to an open teammate (open_mate's one-timer receiver first, else people_mate); never with no opponent skater within
+# "alone" of him and none on the line to the net (a breakaway: shoot)
+FIRST73 = {"alone": 40}
 if __import__("os").environ.get("NHL94_PEOPLE57"):
     PEOPLE57.update(__import__("json").loads(__import__("os").environ["NHL94_PEOPLE57"]))
 
@@ -486,29 +492,30 @@ def use_sweep1(sw=None):
 
 class Bot:
     def __init__(self, team=0, version=32):
-        self.rng = __import__("random").Random(7919 * team + (51 if version in (52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72) else version))   # version 40's draws
+        self.rng = __import__("random").Random(7919 * team + (51 if version in (52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73) else version))   # version 40's draws
         self.v52 = version == 52
-        self.v53 = version in (53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72)
-        self.v54 = version in (54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72)
-        self.v55 = version in (55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72)
-        self.v56 = version in (56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72)
-        self.v57 = version in (57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72)
-        self.v58 = version in (58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72)
-        self.v59 = version in (59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72)
-        self.v60 = version in (60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72)
-        self.v61 = version in (61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72)
-        self.v62 = version in (62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72)
-        self.v63 = version in (63, 64, 65, 66, 67, 68, 69, 70, 71, 72)
+        self.v53 = version in (53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73)
+        self.v54 = version in (54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73)
+        self.v55 = version in (55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73)
+        self.v56 = version in (56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73)
+        self.v57 = version in (57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73)
+        self.v58 = version in (58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73)
+        self.v59 = version in (59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73)
+        self.v60 = version in (60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73)
+        self.v61 = version in (61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73)
+        self.v62 = version in (62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73)
+        self.v63 = version in (63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73)
         self.v64 = version == 64
         self.v65 = version == 65
         self.v66 = version == 66
-        self.v67 = version in (67, 68, 69, 70, 71, 72)
-        self.v68 = version in (68, 69, 70, 71, 72)
+        self.v67 = version in (67, 68, 69, 70, 71, 72, 73)
+        self.v68 = version in (68, 69, 70, 71, 72, 73)
         self.v69 = version == 69
         self.v71 = version == 71            # 71: 68 taking the puck to the low wing (LOW71) before the one-timer pass
         self.v70 = version == 70            # 70: 68 with the one-timer pass only when it goes WIDE70 across
-        if version in (51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72):                     # 51: 50 with sweep1's settings (env overrides still win); 52: DEF52
-            use_sweep1(SWEEP68 if version == 72 else SWEEP1)     # 72: 68 with sweep68's best
+        self.v73 = version == 73            # 73: 72 passing before a wrist shot from outside the prime area (FIRST73)
+        if version in (51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73):                     # 51: 50 with sweep1's settings (env overrides still win); 52: DEF52
+            use_sweep1(SWEEP68 if version in (72, 73) else SWEEP1)     # 72: 68 with sweep68's best; 73: 72 passing first
             version = 50
         self.version = version                      # 1: the deke, slapshot and close-in shot only (bot1);
         self.struck = -999
@@ -664,6 +671,8 @@ class Bot:
         self.log.append(dict(f=self.frame, ev=what, **kw))
         if what in ("lost", "shot"):
             self.phase, self.t = ("shot" if what == "shot" else "free"), 0
+        if what == "pass start" and kw.get("ay", 0) > 89:
+            self.zpass = getattr(self, "zpass", 0) + 1   # passes on this visit to the attacking zone (73)
 
     def offence(self, P, me, s, g):
         m = P[me]
@@ -681,6 +690,8 @@ class Bot:
         deke = self.deke if mx > 0 else DEKE12R
         vxa = mx * s * m["vx"]                      # across speed toward the middle (left side's view)
         aview = lambda d: (d if mx > 0 else (8 - d) % 8) if s > 0 else ((d if mx > 0 else (8 - d) % 8) + 4) % 8
+        if ay < 89:
+            self.zpass = 0                          # out of the attacking zone: a new visit (73)
         if self.phase in ("free", "shot"):
             self.phase, self.t = "carry", 0
             self.last, self.stuck = (m["x"], m["y"]), 0
@@ -746,6 +757,8 @@ class Bot:
                 # a pad stack sliding to the middle (GENESIS_GUIDE 6: 37% when he dropped), released at his own side
                 self.phase, self.t = "close", 0
                 self.note("close start", ax=ax, ay=ay)
+            elif self.v73 and self.first_pass(P, me, s, g, ax, ay, near):
+                pass                                # version 73: passed first (phase "pass": B toward him below)
             elif ((WRIST16["ay"] < ay < NET_Y - 10 and abs(ax) < WRIST16["mid"]) if self.version >= 16 else 200 < ay < NET_Y)                     and self.may_shoot(P, me, g, s) and not self.late_across(m):
                 self.phase, self.t = self.wrist_or_slap(P, me, ay), 0     # in close off the deke's line: a wrist shot away from the goalie
                 if self.v66 and self.phase == "wrist" and abs(m["vx"]) >= CROSS66["vx"]:
@@ -894,6 +907,26 @@ class Bot:
             self.note("shot", kind="slap")
             return pad(aview(4))
         return []
+
+    def first_pass(self, P, me, s, g, ax, ay, near):
+        """Version 73: in the wrist shot's area, outside the prime one, with no pass yet on this visit and no breakaway:
+        start a pass to an open teammate (True), else False."""
+        if not (WRIST16["ay"] < ay < NET_Y - 10 and abs(ax) < WRIST16["mid"]) or getattr(self, "zpass", 0):
+            return False
+        if ay > PEOPLE41["prime"][0] and abs(ax) < PEOPLE41["prime"][1]:
+            return False
+        if near[0] >= FIRST73["alone"] and not self.blocked(P, me, s, g):
+            return False
+        mate = self.open_mate(P, me, s, g)
+        relief = mate is None
+        if mate is None:
+            mate = self.people_mate(P, me, s, g)
+        if mate is None:
+            return False
+        self.mate, self.relief = mate, relief
+        self.phase, self.t, self.passer = "pass", 0, me
+        self.note("pass start", ax=ax, ay=ay, first=True, onetimer=not relief)
+        return True
 
     def planned_play(self, P, me, s, g, m, ax, ay, hand, near, ahead):
         """Version 60: the plan drawn on entering the attacking zone (PLAYS60), its buttons, or None for the usual plays."""
