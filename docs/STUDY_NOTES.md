@@ -10368,6 +10368,17 @@ Between periods the ROM itself writes a few lines about the game, from what it a
   xG -1.25 +- 0.73 a game (-1.7 SE), goals -0.62 +- 0.56, shots on goal +4.7 +- 2.4, xG against +0.08 +- 0.42. A
   picked-off one-timer pass costs less than the one-timer is worth, so the lane check shouldn't stop it; and a pass held
   back should become a carry, not a wrist shot. 72 stays the default.
+  **Version 75** (SHOT75 / `shot75`, the user's direction: more one-timers, fewer wrist shots unless a deke or a
+  cross-cut, now and then a strong shooter's slapshot sliding across the slot; 16 games on 72's seeds and matchups,
+  2026-12-07). 72's plain wrist shots (in close off the deke's line, the slot play's shot) become the one-timer pass
+  if a teammate is open, else a strong shooter's slapshot moving across (forehand, drawn once a visit with chance
+  0.5), else the wrist shot only from the prime area with the goalie off the line, else carry on; the hold's end
+  offers the one-timer pass every time. Paired: xG -0.23 +- 0.67 a game, goals +0.25 +- 0.90, goals against -0.25 +-
+  0.23, xG against -0.12 +- 0.30 (the same strength), shots on goal 13.0 against 21.8 (-4.5 SE). Against people (per
+  15:00): 20.5 attempts (people 15.8, 72 30.3) at 0.25 xG each (people 0.24, 72 0.17); one-timers 38% of attempts
+  (people 28%, 72 16%), wrist shots 44% (43%, 72 67%), slapshots 12% (20%); 63% of attempts within 3 s (real) of a
+  completed pass (57%, 72 33%); attacking-zone passes 26 at 63% completed (people 16 at 63%). What got worse:
+  giveaways 18.4 (people 13.4, 72 13.8), and 194 game s of attacking-zone possession (people 152).
 - **Visitors' penalty shots, NHL 94 goal sounds** (`gen_goal_sounds_check.py ps`, 40 trials, the build against its
   control with the siren put back, odd trials a visitors' penalty shot): 24 penalty-shot goals, all as intended. 18
   home goals (9 for home team 0, horn and cheer against the control's siren and cheer; 9 for team 3, the siren in
