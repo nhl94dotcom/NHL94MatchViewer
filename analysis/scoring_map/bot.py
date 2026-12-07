@@ -358,6 +358,10 @@ LANE74 = {"lag": 6, "speed": 3.6, "lane": 22, "near": 30, "first": 70}
 # forehand, with chance "slap"; else the wrist shot only from PEOPLE41's prime area with the goalie off the line;
 # else carry on. The hold's end in the attacking zone offers the one-timer pass with chance "ot" (72: PEOPLE41's 0.8).
 SHOT75 = {"moving": 0.5, "slap": 0.5, "ot": 1.0}
+# Version 77 (2026-12-07): 76 held the puck 240 game s a 15:00 in the attacking zone (people 152) for want of a safe
+# pass; once the carrier has had the puck "frames" frames on this visit, shot75's wrist shot is allowed anywhere in
+# WRIST16's area, the goalie set or not (a guess: 240 frames, 4 s real, 10 game s).
+HOLD77 = {"frames": 240}
 if __import__("os").environ.get("NHL94_PEOPLE57"):
     PEOPLE57.update(__import__("json").loads(__import__("os").environ["NHL94_PEOPLE57"]))
 
@@ -506,33 +510,34 @@ def use_sweep1(sw=None):
 
 class Bot:
     def __init__(self, team=0, version=32):
-        self.rng = __import__("random").Random(7919 * team + (51 if version in (52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76) else version))   # version 40's draws
+        self.rng = __import__("random").Random(7919 * team + (51 if version in (52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77) else version))   # version 40's draws
         self.v52 = version == 52
-        self.v53 = version in (53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76)
-        self.v54 = version in (54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76)
-        self.v55 = version in (55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76)
-        self.v56 = version in (56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76)
-        self.v57 = version in (57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76)
-        self.v58 = version in (58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76)
-        self.v59 = version in (59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76)
-        self.v60 = version in (60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76)
-        self.v61 = version in (61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76)
-        self.v62 = version in (62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76)
-        self.v63 = version in (63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76)
+        self.v53 = version in (53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77)
+        self.v54 = version in (54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77)
+        self.v55 = version in (55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77)
+        self.v56 = version in (56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77)
+        self.v57 = version in (57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77)
+        self.v58 = version in (58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77)
+        self.v59 = version in (59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77)
+        self.v60 = version in (60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77)
+        self.v61 = version in (61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77)
+        self.v62 = version in (62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77)
+        self.v63 = version in (63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77)
         self.v64 = version == 64
         self.v65 = version == 65
         self.v66 = version == 66
-        self.v67 = version in (67, 68, 69, 70, 71, 72, 73, 74, 75, 76)
-        self.v68 = version in (68, 69, 70, 71, 72, 73, 74, 75, 76)
+        self.v67 = version in (67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77)
+        self.v68 = version in (68, 69, 70, 71, 72, 73, 74, 75, 76, 77)
         self.v69 = version == 69
         self.v71 = version == 71            # 71: 68 taking the puck to the low wing (LOW71) before the one-timer pass
         self.v70 = version == 70            # 70: 68 with the one-timer pass only when it goes WIDE70 across
         self.v73 = version == 73            # 73: 72 passing before a wrist shot from outside the prime area (FIRST73)
-        self.v74 = version in (74, 76)           # 74: 72 with its pass lanes checked where the defenders will be (LANE74)
-        self.v75 = version in (75, 76)           # 75: 72 with one-timer passes for its plain wrist shots (SHOT75)
+        self.v74 = version in (74, 76, 77)           # 74: 72 with its pass lanes checked where the defenders will be (LANE74)
+        self.v75 = version in (75, 76, 77)           # 75: 72 with one-timer passes for its plain wrist shots (SHOT75)
                                             # 76: 75 with 74's pass lanes (a pass held back is carried on, not shot)
-        if version in (51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76):                     # 51: 50 with sweep1's settings (env overrides still win); 52: DEF52
-            use_sweep1(SWEEP68 if version in (72, 73, 74, 75, 76) else SWEEP1)     # 72: 68 with sweep68's best; 73: 72 passing first; 74: LANE74
+        self.v77 = version == 77            # 77: 76 shooting once it has held the puck HOLD77 frames in the zone
+        if version in (51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77):                     # 51: 50 with sweep1's settings (env overrides still win); 52: DEF52
+            use_sweep1(SWEEP68 if version in (72, 73, 74, 75, 76, 77) else SWEEP1)     # 72: 68 with sweep68's best; 73: 72 passing first; 74: LANE74
             version = 50
         self.version = version                      # 1: the deke, slapshot and close-in shot only (bot1);
         self.struck = -999
@@ -710,6 +715,9 @@ class Bot:
         if ay < 89:
             self.zpass = 0                          # out of the attacking zone: a new visit (73)
             self.slap75 = None                      # a new visit: 75 draws its slapshot again
+            self.zt77 = 0
+        else:
+            self.zt77 = getattr(self, "zt77", 0) + 1    # frames with the puck in the attacking zone this visit (77)
         if self.phase in ("free", "shot"):
             self.phase, self.t = "carry", 0
             self.last, self.stuck = (m["x"], m["y"]), 0
@@ -1260,6 +1268,8 @@ class Bot:
             self.note("slap start", ay=ay, across=True, instead="wrist")
             return "slap"
         kind = "wrist" if ay > PEOPLE41["prime"][0] and abs(ax) < PEOPLE41["prime"][1] and self.goalie_open(P, me) else None
+        if kind is None and self.v77 and getattr(self, "zt77", 0) >= HOLD77["frames"]:
+            kind = "wrist"                          # version 77: held long enough: the shot
         self.k75 = (kind, self.frame)                # the plain wrist shot's go-ahead this frame (offence's chain)
         return kind
 

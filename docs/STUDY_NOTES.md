@@ -10387,6 +10387,12 @@ Between periods the ROM itself writes a few lines about the game, from what it a
   (-1.3 SE), goals -0.12 +- 0.66, penalties -0.62 +- 0.43, goals against +0.25 +- 0.21; against 72, xG -0.84 +- 0.51,
   goals +0.12. What it does instead of the risky pass is hold the puck: 240 game s of attacking-zone possession a
   15:00 (people 152, 75 194). No clear gain in strength; 75 stays the default.
+  **Version 77** (76 with HOLD77: after 240 frames (4 s real) with the puck on a visit to the attacking zone, shot75's
+  wrist shot anywhere in WRIST16's area; 16 games): paired against 75 xG -0.54 +- 0.44, goals +0.44 +- 0.83, xG
+  against -0.26 +- 0.31; against 76 xG +0.07 +- 0.25, goals +0.56 +- 0.52. The holding hardly fell (230 game s a
+  15:00, people 152: the time goes by outside the shooting area) and the shot mix went back toward 72's (wrist shots
+  55%, one-timers 25%, 0.18 xG an attempt). 74, 76 and 77 all play within noise of 72 and 75 on 16 games; 75 stays the
+  default, the most people-like at the same strength.
 - **Visitors' penalty shots, NHL 94 goal sounds** (`gen_goal_sounds_check.py ps`, 40 trials, the build against its
   control with the siren put back, odd trials a visitors' penalty shot): 24 penalty-shot goals, all as intended. 18
   home goals (9 for home team 0, horn and cheer against the control's siren and cheer; 9 for team 3, the siren in
