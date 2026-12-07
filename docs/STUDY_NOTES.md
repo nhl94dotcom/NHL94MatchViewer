@@ -10393,6 +10393,22 @@ Between periods the ROM itself writes a few lines about the game, from what it a
   15:00, people 152: the time goes by outside the shooting area) and the shot mix went back toward 72's (wrist shots
   55%, one-timers 25%, 0.18 xG an attempt). 74, 76 and 77 all play within noise of 72 and 75 on 16 games; 75 stays the
   default, the most people-like at the same strength.
+  **How the bot scores, by the user's kinds** (`runs/bot_holding.py`, 2026-12-07; the user: Genesis goals come from
+  dekes, cross-crease wrist shots up close, slapshots from farther out, one-timers, EA Specials, floaters and rebounds;
+  slapshots from the sides almost never go in). A 15:00, attempts / goals, people (114 team-games) against 75: dekes
+  1.8 / 0.43 against 1.8 / 0.31, cross-crease 0.7 / 0.22 against 1.8 / 0.31, slapshots 3.1 / 0.49 against 2.1 / 0.06,
+  one-timers 4.2 / 1.52 against 7.6 / 2.56, rebounds 0.7 / 0.28 against 1.6 / 0.31. People's 372 slapshots: median
+  89 out and 20 from the middle, 17% scored (3% from 130+ out); 75's 40: 50 out and 51 from the middle, 1 scored.
+  People hold the puck in the attacking zone along the boards (34 game s a 15:00) and low on the side (18); 75 in the
+  middle of the slot (38 against 13).
+  **Version 78** (CYCLE78: 75's cycle up and down the boards on the carrier's own side, 95 across, 40-125 out; 15
+  games): the holding moved to the boards (74 game s a 15:00 there) but xG -1.82 +- 0.53 a game (-3.4 SE), goals
+  against +0.69 +- 0.34, one-timer goals 1.6 a 15:00 against 2.6: from the boards the one-timer pass across is
+  rarer and worse. Dropped.
+  **Version 79** (SLOT79: 75 with every slapshot, the carry's, the cross-slot one and shot75's, only within 35 of the
+  middle and 40-130 out; 16 games): xG -0.05 +- 0.56, goals -0.06 +- 0.74, xG against +0.08 +- 0.25 (the same
+  strength); slapshots 1.7 a 15:00 scoring 0.19 (75: 2.1 scoring 0.06). Adopted as the default the same day (the
+  user's rule, no loss).
 - **Visitors' penalty shots, NHL 94 goal sounds** (`gen_goal_sounds_check.py ps`, 40 trials, the build against its
   control with the siren put back, odd trials a visitors' penalty shot): 24 penalty-shot goals, all as intended. 18
   home goals (9 for home team 0, horn and cheer against the control's siren and cheer; 9 for team 3, the siren in
