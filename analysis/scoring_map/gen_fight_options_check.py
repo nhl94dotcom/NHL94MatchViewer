@@ -102,6 +102,45 @@ def boxlist(e, t):
     return out
 
 
+PCRING = bool(os.environ.get("NHL94_PCRING"))   # a trace ROM (fl4_trace/make_trace_rom.py): box-word writes logged at $FFE100
+RING_SITES = {1: "$007808", 2: "$00C834", 3: "$0130DA", 4: "$015986 SetupPenaltyShot", 5: "$015A02 forcepldata",
+              6: "$015A7C ResetBench", 7: "$015AEE setplayer", 8: "$0157D8 setpersonel pass 1",
+              9: "$015820 setpersonel pass 2"}
+
+
+def ring_new(e, st):
+    """Each frame: the trace ROM's new setpersonel entries (sites 8, 9: a2, d5 = player - 1, sort object, frame
+    counter, his box word then, d4), kept per (team, roster) as the last lineup write for that player."""
+    ptr = e.w(0xE000) & 0x3F0
+    last = st.get("ring_ptr", 0)
+    i = last
+    while i != ptr:
+        a = 0xE100 + i
+        site = e.w(a)
+        if site in (8, 9):
+            a2, d5, obj, fr, word, d4 = (e.w(a + 2 * j) for j in range(1, 7))
+            t = 0 if a2 == TEAMS[0] else 1 if a2 == TEAMS[1] else None
+            if t is not None:
+                st.setdefault("lineup", {})[(t, d5)] = dict(site=RING_SITES[site], frame=fr, word_then=f"{word:04X}",
+                                                             sort_object=(obj - 0xB04A) // 0x80, d4=d4, clock=e.w(CLOCK))
+        i = (i + 16) & 0x3F0
+    st["ring_ptr"] = ptr
+
+
+def ring(e, frames):
+    """The trace ROM's log entries written in the given frame-counter values ($FFB03E)."""
+    out = []
+    for i in range(64):
+        a = 0xE100 + 16 * i
+        site, an, xn, a3, fr, d4, a2, a0 = (e.w(a + 2 * j) for j in range(8))
+        if site in RING_SITES and site < 8 and fr in frames:
+            obj = (a3 - 0xB04A) // 0x80 if 0xB04A <= a3 < 0xB04A + 12 * 0x80 and (a3 - 0xB04A) % 0x80 == 0 else None
+            out.append(dict(site=RING_SITES[site], team_struct=f"{an:04X}", roster=xn // 2, sort_object=obj,
+                            object_team=team_of(e, obj) if obj is not None else None, d4=d4, a2=f"{a2:04X}",
+                            a0=f"{a0:04X}", frame=fr))
+    return out
+
+
 def dst_kind(v):
     return f"{v:04X}" if v & 0x8000 else f"{v & 0xF000:04X}+"
 
@@ -203,6 +242,8 @@ def limit(rom, out, n, N, preload=False, lines_on=False):
     lowload.gentle()
     out.mkdir(parents=True, exist_ok=True)
     e = boot(rom, out, lines_on)
+    if PCRING:
+        e.setw(0xE000, 0)
     for i in range(NCOUNT):
         e.setb(COUNTS + i, 0xFF)
     if not G.into_play(e):
@@ -306,6 +347,8 @@ def limit(rom, out, n, N, preload=False, lines_on=False):
             note(what="counts", game=game, frame=frame, screen=e.b(SCREEN), gsp=e.w(GSP), clock=e.w(CLOCK), changed={hex(COUNTS + i): [st["prev"][i], c[i]] for i in range(NCOUNT) if c[i] != st["prev"][i]})
             st["prev"] = c
         stopped = bool(e.b(GMODE) & 1)
+        if PCRING:
+            ring_new(e, st)
         for (t, idx) in st["out"]:                      # each frame: the moment an out player's word goes negative
             v = e.w(TEAMS[t] + 0x66 + 2 * idx)
             pv = st.setdefault("dst_prev", {}).get((t, idx))
@@ -315,7 +358,10 @@ def limit(rom, out, n, N, preload=False, lines_on=False):
                      refpen=f"{e.w(REFPEN):04X}", refcnt=e.sw(REFCNT), score=[e.w(HMGOALS), e.w(AWGOALS)],
                      tmline=[e.w(TEAMS[u] + 0x16) for u in (0, 1)], tmap=[e.w(TEAMS[u] + 0x24) for u in (0, 1)],
                      on_ice=idx in {i for k, pos, i in on_ice(e, t)}, since_whistle=frame - st.get("whistle_at", frame),
-                     box=[[(i, f"{w:04X}") for i, w in boxlist(e, u)] for u in (0, 1)])
+                     box=[[(i, f"{w:04X}") for i, w in boxlist(e, u)] for u in (0, 1)],
+                     holders=[(k, team_of(e, k)) for k in range(12) if e.b(rec(k) + 0x66) == idx and e.b(rec(k) + 0x35) != 0xFF],
+                     ring=ring(e, {e.w(0xB03E), (e.w(0xB03E) - 1) & 0xFFFF}) if PCRING else None,
+                     lineup_write=st.get("lineup", {}).get((t, idx)) if PCRING else None)
             st["dst_prev"][(t, idx)] = v
         if stopped and not st.get("was_stopped"):
             st["whistle_at"] = frame

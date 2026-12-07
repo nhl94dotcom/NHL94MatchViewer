@@ -12358,3 +12358,13 @@ so he plays on. The box list `tmboxlist` (+$9A) is used by no code (left-over by
 tmpdst words. gen_fight_options_check.py limit now logs "RETURN WRITE" (the frame a marked word goes negative, with
 RefPen, gmode, tmline, tmap), "limit off" / "ON AFTER WHISTLE", the box against tmap, and penalties to players at the
 limit with both teams' tmap for 150 game s after (`--lines` for line changes On).
+
+**v4 (fight_limit_v4: v3 plus the short-handed lineup fix at $15800), 2026-12-06.** GLHL returns go on as on v3 (17,
+49, 8, 16 a run). Traced in scratch copies (analysis/scoring_map/gen_box_write_trace.py: every tmpdst write of
+$FFFE / $FFFF and setpersonel's newpnum writes logged to a ring at $FFE100): each $FFFF over a marked word is
+forcepldata ($015A02) then setplayer ($015AEE) on the player's own team and his own team's sort object (no overrun),
+and setpersonel ($0157D8 / $015820) had put him in the lineup with his word still marked ($112C or a $5xxx major). At
+every one of those writes 18-24 of his team had a box word above 0: SetPlList's .unavail found no substitute and
+left the unavailable player in PlList. The harness's fights (fighting held at 14, about 75 a game) empty the bench of
+coincidental majors; that fallback is the game's own, and puts any boxed player on, not only limit players. The
+lineup fix did end the "fewer on the ice than tmap" seconds (v3: 11 in glhl_fight_limit_3; v4: none).
