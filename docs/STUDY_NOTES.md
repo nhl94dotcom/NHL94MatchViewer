@@ -10379,7 +10379,14 @@ Between periods the ROM itself writes a few lines about the game, from what it a
   (people 28%, 72 16%), wrist shots 44% (43%, 72 67%), slapshots 12% (20%); 63% of attempts within 3 s (real) of a
   completed pass (57%, 72 33%); attacking-zone passes 26 at 63% completed (people 16 at 63%). What got worse:
   giveaways 18.4 (people 13.4, 72 13.8), and 194 game s of attacking-zone possession (people 152). Adopted the same
-  day as `bot_run.py`'s and `bot_live.py`'s default.
+  day as `bot_run.py`'s and `bot_live.py`'s default. 75's extra giveaways were in the attacking zone (a 15:00:
+  passes picked off 8.4, people 4.8, 72 6.8; the puck lost on its own 4.3, people 1.6, 72 2.5).
+  **Version 76** (75 with 74's LANE74 on every teammate pick: a pass held back is now carried on, not shot; 16 games,
+  2026-12-07): giveaways back to people's (13.3 a 15:00, people 13.4), attacking-zone passes 71% completed (people
+  63%), the shot mix kept (one-timers 37%, wrist shots 43%, 0.23 xG an attempt). Paired against 75: xG -0.60 +- 0.45
+  (-1.3 SE), goals -0.12 +- 0.66, penalties -0.62 +- 0.43, goals against +0.25 +- 0.21; against 72, xG -0.84 +- 0.51,
+  goals +0.12. What it does instead of the risky pass is hold the puck: 240 game s of attacking-zone possession a
+  15:00 (people 152, 75 194). No clear gain in strength; 75 stays the default.
 - **Visitors' penalty shots, NHL 94 goal sounds** (`gen_goal_sounds_check.py ps`, 40 trials, the build against its
   control with the siren put back, odd trials a visitors' penalty shot): 24 penalty-shot goals, all as intended. 18
   home goals (9 for home team 0, horn and cheer against the control's siren and cheer; 9 for team 3, the siren in
