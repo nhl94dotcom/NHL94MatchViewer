@@ -11,7 +11,8 @@ The bot lets every key go while the clock reads 0 (the end of a period and the i
 Setup (once, in RetroArch): Settings > Input > Port 2 Controls, bind the keypad (NumLock on or off, either works):
 Up keypad 8, Down keypad 5, Left keypad 4, Right keypad 6, and the Genesis buttons A keypad 7, B keypad 9, C keypad 0
 (clear of keypad 1-3, which the user plays A, B, C with on port 1, the d-pad on a gamepad; Port 2's rows show the core's names; if yours show the RetroPad's, Genesis Plus GX's default is Y = A, B = B, A = C).
-In the game's menus set controller 2 to the bot's team (the team setup screen), the other to yours.
+Controller 1 plays Home and controller 2 Away (the Genesis game has no screen for it): pick the bot's team as the
+visitors and play Home yourself.
 
 python bot_live.py watch       read only: print what the bot would press, every half second (no keys sent)
 python bot_live.py test        press each of the bot's keys for a moment and check that controller 2's buttons in the
