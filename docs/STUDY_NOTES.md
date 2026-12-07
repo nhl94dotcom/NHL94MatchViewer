@@ -12480,3 +12480,18 @@ happened (about 1,200 stoppages, both pads checking, fight ratings 14 through st
 drop isn't something the game started, so "several instigators at one stoppage" was not seen in play. NHL 94's random
 numbers follow the code's timing (a base and its build part at the first faceoff drop of a seed), so the comparison is
 by counts, not frame by frame.
+
+**Late checks on an injured player** (NOSE4Web 4ab640f, 2026-12-07: the late check code's two moveq #$11 made #$15,
+so pflags2 bit 2, pf2unav, is skipped too; `gen_injured_fight_check.py`). Injury-prone scratch copies (every carrier's
+fall a period injury) of nhl94_instigator_pims / nhl94_injured_fix and glhl_instigator_pims / glhl_injured_fix; pad 1
+(home) and pad 2 (visitors) idle in play, so both teams get hurt. "Victim" (3 games a ROM): at each stoppage pad 1
+skates at a visitor lying injured (animation $1AF4, pflags2 $04) and checks him. Old builds: 25 stoppages with an
+injured visitor, 52 late hits on him, 3 fights with him (2 on NHL 94, both with an instigator call; 1 on GLHL): the
+league's report reproduced. Fixed builds: 25 stoppages, 100 late hits on him, no fight with him (one GLHL fight
+between two others). "Checker" (an injured home skater given to pad 1, 2 games a ROM, 10 stoppages a pair): the
+injured skater never landed a check on either build. Ordinary late fights (no injuries forced, the instigator runs'
+harness and seeds, line changes off): every count the same to the hit on both fixed ROMs as on their bases (NHL 94
+pair / both / idle: 42 / 35 / 3 fights; GLHL 33 / 25 / 62), so the new bit never came into play there. GLHL's own
+checkfight (fight ratings 14 through stoppages, nobody pressing, 3 games a ROM): 84 fights at the 89 stoppages with
+no one injured, none at all at the 14 with an injured player, on either build; why checkfight started nothing at
+those (skipped at an injury's stoppage, or the injured player locked to the faceoff) wasn't traced.
