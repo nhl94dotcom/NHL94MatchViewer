@@ -63,6 +63,17 @@ def penalties(e):
     return out
 
 
+def majors(e):
+    """Fighting majors so far this game by (team, roster index), from the penalty summary."""
+    return Counter((t, who) for rule, t, who in penalties(e) if rule in (0x26, 0x28))
+
+
+def f750(e):
+    """$F750-$F75F: fight momentum's team word and timer ($F750, $F752), one fight a game's marks from $F754."""
+    return {"momentum team": f"{e.w(0xF750):04X}", "momentum timer": e.sw(0xF752) if hasattr(e, "sw") else e.w(0xF752),
+            "marks F754-F75F": [e.b(0xF754 + i) for i in range(12)]}
+
+
 def team_of(e, k):
     return 1 if e.b(rec(k) + 0x62) & 0x40 else 0
 
@@ -183,16 +194,21 @@ def limit(rom, out, n, N, preload=False):
             print(k, flush=True)
 
     st = dict(fight_at=None, fighters=set(), out=set(), tally=Counter(), pen_seen=0, prev=counts(e), game=1,
-              strength=Counter(), seen_viol=set(), per_game=Counter())
+              strength=Counter(), seen_viol=set(), per_game=Counter(), last_major={}, left=set())
 
     def every(game, frame, mine):
         if game != st["game"]:
-            st.update(game=game, out=set(), seen_viol=set())
+            st.update(game=game, out=set(), seen_viol=set())   # (left is keyed by game)
             note(what="counts at game start", game=game, counts=counts(e))
             st["prev"] = counts(e)
+        if not preload and game not in st.setdefault("pre", set()) and mine and e.b(SCREEN) == 0 and not e.b(GMODE) & 1:
+            c0 = counts(e)
+            note(what="counts at first play", game=game, cleared=not any(c0), counts=c0, f750=f750(e))
+            st["pre"].add(game)
+            st["prev"] = c0
         if preload and game not in st.setdefault("pre", set()) and mine and e.b(SCREEN) == 0 and not e.b(GMODE) & 1:
             c0 = counts(e)                                # the first frame of play: StartGame has cleared them?
-            note(what="counts at first play", game=game, cleared=not any(c0), counts=c0)
+            note(what="counts at first play", game=game, cleared=not any(c0), counts=c0, f750=f750(e))
             for i in range(NCOUNT):
                 e.setb(COUNTS + i, N - 1)                 # every player one fight from the limit
             st["pre"].add(game)
@@ -203,6 +219,7 @@ def limit(rom, out, n, N, preload=False):
         now = {k for k in range(12) if e.b(rec(k) + 0x63) & 1}
         if now and st["fight_at"] is None:
             st["fight_at"], st["fighters"], st["ids"] = frame, set(now), {}
+            st["maj_before"] = majors(e)
         if st["fight_at"] is not None:
             st["fighters"] |= now
             for k in now:                                # who they are as the fight starts (records change hands after)
@@ -222,8 +239,23 @@ def limit(rom, out, n, N, preload=False):
                     if c >= N:
                         st["out"].add((t, idx))
                 note(what="fight", game=game, gsp=e.w(GSP), clock=e.w(CLOCK), fighters=ids, counts=cs,
-                     tmpdst=[f"{v:04X}" for v in dst], fights_this_game=[st["per_game"][(game, t, idx)] for t, idx in ids])
+                     tmpdst=[f"{v:04X}" for v in dst], fights_this_game=[st["per_game"][(game, t, idx)] for t, idx in ids],
+                     f750=f750(e))
+                st.setdefault("pending", []).append((frame + 1200, game, ids, st["maj_before"]))
                 st["fight_at"] = None
+        for item in [x for x in st.get("pending", []) if x[0] <= frame]:   # did each fighter get a major for it?
+            st["pending"].remove(item)
+            _, g0, ids, before = item
+            if g0 == game:
+                now_m = majors(e)
+                got = [now_m[i] - before[i] for i in ids]
+                for i, gm in zip(ids, got):
+                    st["last_major"][(game,) + tuple(i)] = gm
+                st["tally"]["fighters with a major"] += sum(1 for x in got if x)
+                st["tally"]["fighters without a major"] += sum(1 for x in got if not x)
+                note(what="fight majors", game=game, fighters=ids, majors=got,
+                     tmpdst=[f"{e.w(TEAMS[t] + 0x66 + 2 * idx):04X}" for t, idx in ids],
+                     counts=[e.b(COUNTS + idx + 0x20 * t) for t, idx in ids])
         if frame % 30 == 0:
             pens = penalties(e)
             if len(pens) < st["pen_seen"]:
@@ -231,9 +263,15 @@ def limit(rom, out, n, N, preload=False):
             for rule, team, who in pens[st["pen_seen"]:]:
                 st["tally"]["fighting majors" if rule in (0x26, 0x28) else "instigator" if rule == 0x2A else "other penalties"] += 1
             st["pen_seen"] = len(pens)
+        mk = [e.b(0xF754 + i) for i in range(8)]
+        if mk != st.get("marks"):                        # one fight a game's marks, as they change
+            if st.get("marks") is not None:
+                note(what="marks", game=game, frame=frame, gsp=e.w(GSP), clock=e.w(CLOCK), screen=e.b(SCREEN),
+                     gmode=e.b(GMODE), marks=mk, counts_zero=not any(counts(e)))
+            st["marks"] = mk
         c = counts(e)
         if c != st["prev"]:
-            note(what="counts", game=game, gsp=e.w(GSP), clock=e.w(CLOCK), changed={hex(COUNTS + i): [st["prev"][i], c[i]] for i in range(NCOUNT) if c[i] != st["prev"][i]})
+            note(what="counts", game=game, frame=frame, screen=e.b(SCREEN), gsp=e.w(GSP), clock=e.w(CLOCK), changed={hex(COUNTS + i): [st["prev"][i], c[i]] for i in range(NCOUNT) if c[i] != st["prev"][i]})
             st["prev"] = c
         if frame % 60 == 0 and mine and e.b(SCREEN) == 0 and not e.b(GMODE) & 1:
             for t in (0, 1):
@@ -241,11 +279,17 @@ def limit(rom, out, n, N, preload=False):
                 sk = sum(1 for k, pos, idx in ice if 1 <= pos <= 5)
                 tm = e.w(TEAMS[t] + 0x24)
                 st["strength"][f"{'home' if t == 0 else 'away'} skaters {sk} tmap {tm}"] += 1
+                here = {idx for k, pos, idx in ice}
+                for t2, idx in st["out"]:                # gone from the ice since reaching the limit (a fight in
+                    if t2 == t and idx not in here:      # running play: he skates on until the whistle sends him off)
+                        st["left"].add((game, t, idx))
                 for k, pos, idx in ice:
-                    if (t, idx) in st["out"] and (game, t, idx) not in st["seen_viol"]:
+                    if (t, idx) in st["out"] and (game, t, idx) in st["left"] and (game, t, idx) not in st["seen_viol"]:
                         st["seen_viol"].add((game, t, idx))
                         note(what="VIOLATION", game=game, gsp=e.w(GSP), clock=e.w(CLOCK), team=t, roster=idx, pos=pos,
-                             tmpdst=f"{e.w(TEAMS[t] + 0x66 + 2 * idx):04X}", count=e.b(COUNTS + idx + 0x20 * t))
+                             tmpdst=f"{e.w(TEAMS[t] + 0x66 + 2 * idx):04X}", count=e.b(COUNTS + idx + 0x20 * t),
+                             majors_this_game=majors(e)[(t, idx)], fights_this_game=st["per_game"][(game, t, idx)],
+                             last_fight_major=st["last_major"].get((game, t, idx)))
                 for t2, idx in st["out"]:
                     if t2 == t:
                         st["tally"]["seconds checked, out players"] += 1

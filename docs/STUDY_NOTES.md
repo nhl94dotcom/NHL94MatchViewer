@@ -12327,9 +12327,21 @@ NOSE4Web's other builds do.
   through 5:00 majors running out) and strength was never below what the box gives. $FFE000-$FFFEB6 unwritten through
   a whole game on nhl94_before and on the GLHL base (but $FFF9A1). **On GLHL the limit doesn't hold:** fighters past
   their 3rd fight are back within 0-4 game s (one fought 27 times a game; 12 such returns in 2 games on both GLHL
-  limit builds), tmpdst back to $FFFF / $0000; only 105 fighting majors for 137 fights there, so a fight with no
-  penalty may never send the fighter off. No build here has fight momentum or one fight a game ($77D8 holds the
+  limit builds), tmpdst back to $FFFF / $0000. ("105 majors for 137 fights" was a misreading: the penalty summary
+  holds 60 entries, so on GLHL, with about 70 fights a game, later fights' majors never reach it; every fight logged
+  before it filled gave both fighters a major.) No build here has fight momentum or one fight a game ($77D8 holds the
   original jsr $F6E8A, nothing reads $F754): the clear's hook at $77D2 leaves $77D8 free.
 - **Most-rested lines** (even-strength shares of Sc1 / Sc2 / Chk, 6 games): nhl94_before home 57 / 19 / 9%, away
   69 / 15 / 0%; rested 41 / 31 / 17% and 40 / 32 / 18%. GLHL base 68 / 21 / 4% and 65 / 23 / 5%; all three
   44 / 22 / 23% and 39 / 26 / 27%. Lines on the ice carry more energy (about 3,700 against 3,500).
+
+**v2 builds** (fight_options_v2, made with openRom / applyHacks / buildRom; the hurt-fighter sync at $1228C,
+$12874, $12900, $12A42, $12A68 now in every build, GLHL too). A return now counts only after the player has left the ice
+(GLHL's late-check fights can start in running play; the fighter skates on until the whistle). GLHL limit 3 (both
+builds, 2 games each): still 11 returns a build, while only 1-9 of that team were at the limit, tmpdst $0000 (now and
+then $FFFF / $FFFE) on return; after the limit fight it reads $50F0 / $70F0 (box time 240 with the limit's bit), counting
+down. nhl94_all_fight_options (limit 1, one fight a game, momentum, late checks): 10 fighters, none back, majors for all;
+the limit's counts clear (StartGame, $77D2) and the one-fight marks ($F754-$F75B, $77D8) clear before each opening
+faceoff, and neither touches the other's bytes; momentum (gen_fight_momentum_check --hot, 2 games): 7 knockouts, the
+winner's team word right each time, the timer 0 at each game's start and running down with the clock. GLHL with limit
+1 empties both rosters within a game (about 46 fights a game): returns then come with 17-23 of the team at the limit.
