@@ -53,12 +53,12 @@ MARKS = 0xF754
 
 class Run:
     def __init__(self, rom, seed, mode, lines, ends, force, optfight=OPTFIGHT, fight_off=False, force_always=False,
-                 mark=None, pen_off=False):
+                 mark=None, pen_off=False, optpen=None):
         self.e = e = Emu(rom)
         self.mode, self.ends, self.force = mode, ends, force
         self.force_always, self.mark, self.optaddr = force_always, mark, optfight
         G.to_setup(e, Path(sys.argv[2]).parent)
-        e.setw(OPTPEN, 0 if pen_off else 2)
+        e.setw(OPTPEN, optpen if optpen is not None else 0 if pen_off else 2)   # optpen 1: offsides too
         self.optpen = e.w(OPTPEN)
         e.setw(OPTLINE, 0 if lines else 1)
         e.setw(PERLEN, 0)

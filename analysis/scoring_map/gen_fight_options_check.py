@@ -1,0 +1,375 @@
+"""NOSE4Web's three Genesis options of 2026-12-06 (league requests), each against its base build:
+
+lines   "Computer's most rested line": CompLine's even-strength part (.nopwr $F7CA) takes the line of 0-2 with the
+        highest getlinee ($12EB4; a tie keeps the lower line). The computer on both sides, line changes On (OptLine
+        $D058 = 0), penalties On Except Off-sides, 5-minute periods, GAMES games one after another. Each frame of play
+        with the clock running: both teams' tmline (team struct +$16), strength (tmap +$24 each side) and the energy of
+        the team's five skaters on the ice (tmpde, +$32 + 2 x roster index). Out: seconds by line at even strength,
+        home and away, and the energy on the ice.
+limit   "Fight limit": after N fights a player is out for the game (count bytes $FFF760 + roster index, + $20 for the
+        visitors; tmpdst $112C at the Nth). gen_fight_once_check's computer games: every skater's fighting rating held
+        at 14 between fights (nearly every hard hit a fight), the fighters' strengths set low once a fight is on. The
+        count bytes are set to $FF at Game Setup (StartGame must clear them). Logged: each fight with both fighters'
+        counts and tmpdst words, the count bytes at each game start, each second of play any player past the limit on
+        the ice (a violation), both teams' on-ice skaters against tmap, the penalty summary's fighting majors.
+banner  "Fight banner fix": penalties On (with offsides, OptPen 1), pad 1 skating at a visitor after each whistle and
+        checking (gen_late_fight_check's pair mode: the build's late checks start fights), so fights start during the
+        referee's signals. Each fight: the whistle's cause (a goal: the score changed; else RefPen / RefCnt / RefStep
+        $C3F4 / $C3F0 / $C3F2 as they went), the referee state every frame for WINDOW frames, screenshots at +2, +20,
+        +45, +70, +88 frames and then every 30 to +600 (the banner, then the fighting majors' calls). After the game's
+        final whistle, a screenshot every 60 frames for 8000 frames (the three stars), START pressed on still screens.
+
+python gen_fight_options_check.py lines ROM OUT GAMES [SEED]
+python gen_fight_options_check.py limit ROM OUT GAMES N [--preload]   (--preload: every count set to N-1 at each game's first frame of play, after StartGame's clear is checked)
+python gen_fight_options_check.py banner ROM OUT SEED [FRAMES]"""
+import json
+import os
+import sys
+from collections import Counter, defaultdict
+from pathlib import Path
+
+import gen_ot_check as G
+import lowload
+from emu import Emu
+from gen_fight_momentum_check import CLOCK, GSP, SCREEN, computer, rec, OPTPEN, OPTLINE, PERLEN, SEED
+
+TEAMS = (0xC6CE, 0xCA32)
+GMODE, COUNTS, NCOUNT = 0xC2EA, 0xF760, 0x40
+REFCNT, REFSTEP, REFPEN = 0xC3F0, 0xC3F2, 0xC3F4
+SFLAGS_LO = 0xC2ED        # sflags' low byte: bit 7 sfhor (the side-on view: the penalty box)
+SFLAGS2_LO = 0xC2EF       # sflags2's low byte: bit 7 sf2offsig (the little offside ref is up), bit 1 sf2refref (PushRef wrote the ref map)
+PEN_OFFSIDE = 0x10
+FORCE_OFFSIDE = bool(os.environ.get("NHL94_FORCE_OFFSIDE"))   # a teammate moved offside as the carrier comes up the ice
+WINDOW = 1500             # frames followed after a fight starts: the calls and the penalty box view
+HMGOALS, AWGOALS = 0xC6DA, 0xCA3E
+PENSUM = 0xC5DC
+
+
+def s16(v):
+    return v - 0x10000 if v & 0x8000 else v
+
+
+def counts(e):
+    return [e.b(COUNTS + i) for i in range(NCOUNT)]
+
+
+def penalties(e):
+    n = e.w(PENSUM)
+    out = []
+    if 0 < n <= 240:
+        for i in range(n // 4):
+            code = e.b(PENSUM + 4 + 4 * i)
+            out.append((code & 0x7F, code >> 7, e.b(PENSUM + 5 + 4 * i)))
+    return out
+
+
+def team_of(e, k):
+    return 1 if e.b(rec(k) + 0x62) & 0x40 else 0
+
+
+def on_ice(e, t):
+    """A team's records on the ice: (record, position, roster index)."""
+    return [(k, e.b(rec(k) + 0x35), e.b(rec(k) + 0x66)) for k in range(6 * t, 6 * t + 6) if e.b(rec(k) + 0x35) != 0xFF]
+
+
+def boot(rom, out, lines_on):
+    e = Emu(rom)
+    G.to_setup(e, out)
+    e.setw(OPTPEN, 2)
+    e.setw(OPTLINE, 0 if lines_on else 1)
+    e.setw(PERLEN, 0)
+    return e
+
+
+def games_loop(e, n, every_frame, note, max_frames=None):
+    """gen_fight_once_check's game loop: the computer on both sides, START on still screens; calls every_frame(game,
+    frame, mine) after each frame; counts games by the period going back to 1 after a period 3."""
+    ours = tuple(e.b(a) for a in G.TEAMS)
+    game, frame, still, last_clk, prev_gsp, late = 1, 0, 0, None, e.w(GSP), False
+    note(what="game start", game=game)
+    while game <= n and frame < (max_frames or 60 * 60 * 40 * n):
+        mine = tuple(e.b(a) for a in G.TEAMS) == ours
+        if frame % 60 == 0:
+            computer(e)
+            c = e.w(CLOCK)
+            still = still + 1 if c == last_clk else 0
+            last_clk = c
+            if frame % 3600 == 0:
+                lowload.breathe()
+        e.run(1, hold=["START"] if (still >= 8 and e.b(SCREEN) not in (0, 0x80) and frame % 60 < 4) else [])
+        frame += 1
+        every_frame(game, frame, mine)
+        gsp = e.w(GSP)
+        if mine and gsp != prev_gsp:
+            if gsp >= 2:
+                late = True
+            if gsp == 0 and late:
+                game += 1
+                late = False
+                if game > n:
+                    break
+                note(what="game start", game=game)
+        if mine:
+            prev_gsp = gsp
+    return frame
+
+
+def lines(rom, out, n, seed):
+    lowload.gentle()
+    out.mkdir(parents=True, exist_ok=True)
+    e = boot(rom, out, True)
+    if not G.into_play(e):
+        raise SystemExit("never reached play")
+    e.setl(SEED, (0x2545F491 * (seed + 1)) & 0xFFFFFFFF or 1)
+    log = open(out / "lines.jsonl", "w")
+
+    def note(**k):
+        log.write(json.dumps(k) + "\n")
+        log.flush()
+
+    secs = defaultdict(Counter)          # (game, team) -> {"even L" | "pp L" | "pk L" | "other L": frames}
+    energy = defaultdict(lambda: [0.0, 0])  # (team, line) at even strength: summed mean energy of the five, frames
+    changes = Counter()
+    prev = [None, None]
+
+    def every(game, frame, mine):
+        if not mine or e.b(SCREEN) != 0 or e.b(GMODE) & 1:
+            return
+        tm = [e.w(TEAMS[t] + 0x24) for t in (0, 1)]
+        for t in (0, 1):
+            line = e.w(TEAMS[t] + 0x16)
+            kind = "even" if tm[0] == tm[1] else "pp" if tm[t] > tm[1 - t] else "pk"
+            secs[(game, t)][f"{kind} {line}"] += 1
+            if line != prev[t]:
+                changes[(t, kind)] += 1
+                prev[t] = line
+            if kind == "even":
+                sk = [idx for k, pos, idx in on_ice(e, t) if 1 <= pos <= 5]
+                if sk:
+                    en = sum(e.w(TEAMS[t] + 0x32 + 2 * i) for i in sk) / len(sk)
+                    energy[(t, line)][0] += en
+                    energy[(t, line)][1] += 1
+
+    frames = games_loop(e, n, every, note)
+    res = dict(rom=Path(rom).name, games=n, seed=seed, frames=frames,
+               seconds={f"g{g} {'home' if t == 0 else 'away'}": {k: round(v / 60, 1) for k, v in sorted(c.items())} for (g, t), c in sorted(secs.items())},
+               energy={f"{'home' if t == 0 else 'away'} line {l}": round(s / max(1, c)) for (t, l), (s, c) in sorted(energy.items())},
+               changes={f"{'home' if t == 0 else 'away'} {k}": v for (t, k), v in sorted(changes.items())})
+    tot = defaultdict(Counter)
+    for (g, t), c in secs.items():
+        for k, v in c.items():
+            if k.startswith("even"):
+                tot["home" if t == 0 else "away"][k] += v
+    res["even_share"] = {side: {k: round(100 * v / sum(c.values()), 1) for k, v in sorted(c.items())} for side, c in tot.items()}
+    (out / "lines.json").write_text(json.dumps(res, indent=1))
+    print(json.dumps(dict(rom=res["rom"], even_share=res["even_share"], energy=res["energy"]), indent=1))
+
+
+def limit(rom, out, n, N, preload=False):
+    lowload.gentle()
+    out.mkdir(parents=True, exist_ok=True)
+    e = boot(rom, out, False)
+    for i in range(NCOUNT):
+        e.setb(COUNTS + i, 0xFF)
+    if not G.into_play(e):
+        raise SystemExit("never reached play")
+    e.setl(SEED, 0x2545F491)
+    log = open(out / "limit.jsonl", "w")
+
+    def note(**k):
+        log.write(json.dumps(k) + "\n")
+        log.flush()
+        if k["what"] in ("game start", "fight", "VIOLATION", "end"):
+            print(k, flush=True)
+
+    st = dict(fight_at=None, fighters=set(), out=set(), tally=Counter(), pen_seen=0, prev=counts(e), game=1,
+              strength=Counter(), seen_viol=set(), per_game=Counter())
+
+    def every(game, frame, mine):
+        if game != st["game"]:
+            st.update(game=game, out=set(), seen_viol=set())
+            note(what="counts at game start", game=game, counts=counts(e))
+            st["prev"] = counts(e)
+        if preload and game not in st.setdefault("pre", set()) and mine and e.b(SCREEN) == 0 and not e.b(GMODE) & 1:
+            c0 = counts(e)                                # the first frame of play: StartGame has cleared them?
+            note(what="counts at first play", game=game, cleared=not any(c0), counts=c0)
+            for i in range(NCOUNT):
+                e.setb(COUNTS + i, N - 1)                 # every player one fight from the limit
+            st["pre"].add(game)
+            st["prev"] = counts(e)
+        if st["fight_at"] is None:
+            for k in range(12):
+                e.setb(rec(k) + 0x74, 14)
+        now = {k for k in range(12) if e.b(rec(k) + 0x63) & 1}
+        if now and st["fight_at"] is None:
+            st["fight_at"], st["fighters"], st["ids"] = frame, set(now), {}
+        if st["fight_at"] is not None:
+            st["fighters"] |= now
+            for k in now:                                # who they are as the fight starts (records change hands after)
+                st["ids"].setdefault(k, (team_of(e, k), e.b(rec(k) + 0x66)))
+            d = frame - st["fight_at"]
+            if d == 12 and len(st["fighters"]) == 2:
+                lo, hi = sorted(st["fighters"])
+                e.setw(rec(lo) + 0x44, 3)
+                e.setw(rec(hi) + 0x44, 5)
+            if not now and d > 60:
+                ids = sorted(st["ids"].values())
+                cs = [e.b(COUNTS + idx + 0x20 * t) for t, idx in ids]
+                dst = [e.w(TEAMS[t] + 0x66 + 2 * idx) for t, idx in ids]
+                st["tally"]["fights"] += 1
+                for (t, idx), c in zip(ids, cs):
+                    st["per_game"][(game, t, idx)] += 1
+                    if c >= N:
+                        st["out"].add((t, idx))
+                note(what="fight", game=game, gsp=e.w(GSP), clock=e.w(CLOCK), fighters=ids, counts=cs,
+                     tmpdst=[f"{v:04X}" for v in dst], fights_this_game=[st["per_game"][(game, t, idx)] for t, idx in ids])
+                st["fight_at"] = None
+        if frame % 30 == 0:
+            pens = penalties(e)
+            if len(pens) < st["pen_seen"]:
+                st["pen_seen"] = 0
+            for rule, team, who in pens[st["pen_seen"]:]:
+                st["tally"]["fighting majors" if rule in (0x26, 0x28) else "instigator" if rule == 0x2A else "other penalties"] += 1
+            st["pen_seen"] = len(pens)
+        c = counts(e)
+        if c != st["prev"]:
+            note(what="counts", game=game, gsp=e.w(GSP), clock=e.w(CLOCK), changed={hex(COUNTS + i): [st["prev"][i], c[i]] for i in range(NCOUNT) if c[i] != st["prev"][i]})
+            st["prev"] = c
+        if frame % 60 == 0 and mine and e.b(SCREEN) == 0 and not e.b(GMODE) & 1:
+            for t in (0, 1):
+                ice = on_ice(e, t)
+                sk = sum(1 for k, pos, idx in ice if 1 <= pos <= 5)
+                tm = e.w(TEAMS[t] + 0x24)
+                st["strength"][f"{'home' if t == 0 else 'away'} skaters {sk} tmap {tm}"] += 1
+                for k, pos, idx in ice:
+                    if (t, idx) in st["out"] and (game, t, idx) not in st["seen_viol"]:
+                        st["seen_viol"].add((game, t, idx))
+                        note(what="VIOLATION", game=game, gsp=e.w(GSP), clock=e.w(CLOCK), team=t, roster=idx, pos=pos,
+                             tmpdst=f"{e.w(TEAMS[t] + 0x66 + 2 * idx):04X}", count=e.b(COUNTS + idx + 0x20 * t))
+                for t2, idx in st["out"]:
+                    if t2 == t:
+                        st["tally"]["seconds checked, out players"] += 1
+
+    frames = games_loop(e, n, every, note)
+    top = Counter()
+    for (g, t, idx), v in st["per_game"].items():
+        top[v] += 1
+    note(what="end", frames=frames, **st["tally"], fights_per_player_game=dict(sorted(top.items())),
+         strength=dict(sorted(st["strength"].items())))
+
+
+def banner(rom, out, seed, frames):
+    import gen_late_fight_check as L
+    lowload.gentle()
+    out.mkdir(parents=True, exist_ok=True)
+    sys.argv[2] = str(out / "x")                     # Run's to_setup writes beside it
+    r = L.Run(rom, seed, "pair", False, False, False, optpen=1)   # penalties On, offsides too (set before the game starts)
+    e = r.e
+    note_gmode = e.b(GMODE)                          # btst #gmoffs tests this byte: $20 = offsides on
+    log = open(out / "banner.jsonl", "w")
+
+    def note(**k):
+        log.write(json.dumps(k) + "\n")
+        log.flush()
+        if k["what"] != "ref":
+            print(k, flush=True)
+
+    SHOTS = [2, 20, 45, 70, 88] + list(range(100, 300, 10)) + list(range(300, 601, 30))
+    st = dict(f=0, fighting=False, fight=0, start=None, stop_f=None, score=None, refs=[], whistle=None)
+    orig = e.run
+
+    def run(n=1, **kw):
+        orig(n, **kw)
+        st["f"] += n
+        f = st["f"]
+        stopped = e.b(GMODE) & 1
+        play = e.b(SCREEN) == 0
+        if stopped and st["stop_f"] is None and play:
+            st.update(stop_f=f, whistle=dict(gsp=e.w(GSP), clock=e.w(CLOCK), score_before=st["score"], gmode=e.b(GMODE),
+                                             ref=[], codes=[]))
+        if stopped and st["whistle"] is not None and e.w(REFPEN) not in st["whistle"]["codes"]:
+            st["whistle"]["codes"].append(e.w(REFPEN))     # every call the referee makes at this stoppage
+        if st["stop_f"] is not None and f - st["stop_f"] == 100:     # the referee's window: what was called
+            st["nstop"] = st.get("nstop", 0) + 1
+            e.screenshot(out / f"stop{st['nstop']:02d}_P{e.w(GSP) + 1}_{e.w(CLOCK)}.png")
+        if st["stop_f"] is not None and f - st["stop_f"] <= 180 and f - st["stop_f"] in (1, 10, 30, 60, 90, 120, 180):
+            st["whistle"]["ref"].append([f - st["stop_f"], e.w(REFPEN), s16(e.w(REFCNT)), s16(e.w(REFSTEP))])
+        if not stopped:
+            st["stop_f"] = None
+            st["score"] = [e.w(HMGOALS), e.w(AWGOALS)]
+        if e.b(GMODE) & 0x40 and st.get("final") is None:   # the game's final whistle: the screens after it
+            st["final"] = f
+            note(what="final whistle", f=f, ref=[e.w(REFPEN), s16(e.w(REFCNT)), s16(e.w(REFSTEP))])
+        if st.get("final") is not None and (f - st["final"]) % 30 == 0 and f - st["final"] <= 3000:
+            e.screenshot(out / f"final_{(f - st['final']) // 30:03d}.png")
+        if FORCE_OFFSIDE and play and not stopped and e.b(rec(14) + 0x60) == 0 and f - st.get("forced", -9999) > 900:
+            k = e.b(rec(14) + 0x61)                      # the carrier: send a teammate over the blue line ahead of him
+            if k < 12:
+                vy, py = s16(e.w(rec(k) + 0x2A)), s16(e.w(rec(k) + 0x14))
+                if abs(py) < 0x40 and abs(vy) > 300:
+                    up = vy > 0
+                    mate = next((j for j in (range(6) if k < 6 else range(6, 12)) if j != k and 2 < e.b(rec(j) + 0x35) < 6
+                                 and e.b(rec(j) + 0x35) != 0xFF), None)
+                    if mate is not None:
+                        st["forced"], st["hold"] = f, (mate, 0x90 if up else -0x90 & 0xFFFF, k)
+                        st["nforced"] = st.get("nforced", 0) + 1
+        if st.get("hold"):                               # keep him there until the puck crosses the line (ChkOffsides
+            mate, y, k = st["hold"]                      # flags a team only if one is past it at that moment)
+            py = s16(e.w(rec(14) + 0x14))
+            if stopped or not play or f - st["forced"] > 400 or abs(py) > 0x60 or e.b(rec(14) + 0x61) != k:
+                st["hold"] = None
+            else:
+                for off in (0x14, 0x20):                 # now and the previous frame's copy
+                    e.setw(rec(mate) + off, y)
+                e.setw(rec(mate) + 0x2A, 0)
+        fighting = any(e.b(rec(k) + 0x63) & 1 for k in range(12))
+        if fighting and not st["fighting"] and play:
+            if st["start"] is not None:                  # the last fight's record, cut short by this one
+                note(what="ref", n=st["fight"], refs=st["refs"], sflags2=st["sf2"], cut_at=f - st["start"])
+            st["fight"] += 1
+            sc = [e.w(HMGOALS), e.w(AWGOALS)]
+            w = st["whistle"] or {}
+            cause = ("goal" if w.get("score_before") and sc != w.get("score_before") else "clock running" if not stopped
+                     else "offside" if PEN_OFFSIDE in w.get("codes", []) else "other whistle")
+            st["offside_fight"] = cause == "offside"
+            st["sf2"] = []
+            st["start"] = f
+            st["refs"] = []
+            note(what="fight", n=st["fight"], f=f, cause=cause, since_whistle=(f - st["stop_f"]) if st["stop_f"] else None,
+                 whistle=w, ref_now=[e.w(REFPEN), s16(e.w(REFCNT)), s16(e.w(REFSTEP))], gsp=e.w(GSP), clock=e.w(CLOCK), score=sc)
+        st["fighting"] = fighting
+        if st["start"] is not None:
+            d = f - st["start"]
+            if d <= WINDOW:
+                st["refs"].append([d, e.w(REFPEN), s16(e.w(REFCNT)), s16(e.w(REFSTEP)), int(fighting)])
+                b = e.b(SFLAGS2_LO)
+                v = [b >> 7 & 1, b >> 1 & 1, e.b(SFLAGS_LO) >> 7 & 1]
+                if not st["sf2"] or st["sf2"][-1][1:4] != v:  # the little ref's flag and a ref-map write, as they change
+                    st["sf2"].append([d] + v + [s16(e.w(REFCNT))])
+            if st.get("offside_fight") and d <= 700 and d % 5 == 0:
+                e.screenshot(out / f"offside{st['fight']:02d}_{d:03d}.png")
+            if d in SHOTS and st["fight"] <= 14:
+                e.screenshot(out / f"fight{st['fight']:02d}_{d:03d}.png")
+            if d == WINDOW:
+                note(what="ref", n=st["fight"], refs=st["refs"], sflags2=st["sf2"])
+                st["start"] = None
+
+    e.run = run
+    res = r.go(frames)
+    note(what="game over", forced_offsides=st.get("nforced", 0), gmode_at_start=hex(note_gmode), offsides_on=bool(note_gmode & 0x20), frames=res["frames"], stops=len(res["stops"]), pens=[p for p in res["final_pens"]][:40])
+    # the three stars and the screens after the game
+    for i in range(8000):
+        orig(1, hold=["START"] if i % 600 in range(300, 304) else [])
+        if i % 60 == 0:
+            e.screenshot(out / f"end_{i // 60:03d}.png")
+    note(what="done")
+
+
+if __name__ == "__main__":
+    cmd, rom, out = sys.argv[1], sys.argv[2], Path(sys.argv[3])
+    if cmd == "lines":
+        lines(rom, out, int(sys.argv[4]), int(sys.argv[5]) if len(sys.argv) > 5 else 0)
+    elif cmd == "limit":
+        limit(rom, out, int(sys.argv[4]), int(sys.argv[5]), "--preload" in sys.argv)
+    elif cmd == "banner":
+        banner(rom, out, int(sys.argv[4]), int(sys.argv[5]) if len(sys.argv) > 5 else 200000)

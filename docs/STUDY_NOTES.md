@@ -12308,3 +12308,28 @@ merged_2026-12-05.
 - The W18 fight check sat paused twice (the script's START on a still clock opens the pause menu), then went on: no
   hang.
 
+
+## Fight banner fix, fight limit and most-rested lines played (2026-12-06, for NOSE4Web)
+
+`analysis/scoring_map/gen_fight_options_check.py` (`banner`, `limit`, `lines`), computer against computer, line
+changes on; scratch copies only. The four nhl94_* builds kept EA's tamper check (jsr $FFAC0 at $300: a sum of the ROM
+against $8AB9F121, a hang at PC $FFB0E): they black-screen at boot, so the copies played had 4E71 x3 at $300 as
+NOSE4Web's other builds do.
+
+- **Banner fix** (fights at whistles, goals, period ends and, forced, offsides: a teammate held over the blue line
+  until the puck crossed, `NHL94_FORCE_OFFSIDE=1`; offsides need OptPen 1 set before the game starts, gmode byte $20):
+  without the fix the referee's window clearing (the Off-side call, a goal's second signal) cuts the banner's left
+  end; with it the banner stays whole (3 offside fights, 2 on the fix; 50+ others). The fighting calls and the penalty
+  box screen follow as before (paired runs: the same calls, finishing on the same frame). The little offside ref
+  (checkob, sf2offsig $FFC2EF bit 7) never came up during a fight. Three stars whole after the game.
+- **Fight limit:** each fight adds exactly 1 to each fighter's count at $F760 + roster (+$20 visitors); counts cleared
+  at each game's first frame of play; on NHL 94 nobody at the limit came back (3 games preloaded to N-1, 11 fights,
+  through 5:00 majors running out) and strength was never below what the box gives. $FFE000-$FFFEB6 unwritten through
+  a whole game on nhl94_before and on the GLHL base (but $FFF9A1). **On GLHL the limit doesn't hold:** fighters past
+  their 3rd fight are back within 0-4 game s (one fought 27 times a game; 12 such returns in 2 games on both GLHL
+  limit builds), tmpdst back to $FFFF / $0000; only 105 fighting majors for 137 fights there, so a fight with no
+  penalty may never send the fighter off. No build here has fight momentum or one fight a game ($77D8 holds the
+  original jsr $F6E8A, nothing reads $F754): the clear's hook at $77D2 leaves $77D8 free.
+- **Most-rested lines** (even-strength shares of Sc1 / Sc2 / Chk, 6 games): nhl94_before home 57 / 19 / 9%, away
+  69 / 15 / 0%; rested 41 / 31 / 17% and 40 / 32 / 18%. GLHL base 68 / 21 / 4% and 65 / 23 / 5%; all three
+  44 / 22 / 23% and 39 / 26 / 27%. Lines on the ice carry more energy (about 3,700 against 3,500).
