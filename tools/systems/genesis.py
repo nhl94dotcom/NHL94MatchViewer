@@ -302,6 +302,27 @@ def rink_logo(rom, team):
     return {"w": 48, "h": 32, "p": "".join(f"{v:x}" for row in rows for v in row)}
 
 
+def misconduct_rule(rom_bytes):
+    """NOSE4Web's fight limit line (dd1b331, 2026-12-07): the limit logs code $14 (PenNoText, which the game itself
+    never logs) as "Game Misconduct", 10 minutes. DisplayPenaltyEntry's movea.l #Penaltylist at $9370 becomes a jsr
+    to cmpi.w #$14,d0 / beq ... / lea record(pc); the record is in the rule format (byte, minutes, length, name).
+    {0x14: rule} on such a ROM, else {}."""
+    if rom_bytes[0x9370:0x9372] != b"\x4e\xb9":
+        return {}
+    hook = struct.unpack_from(">I", rom_bytes, 0x9372)[0]
+    if rom_bytes[hook:hook + 4] != bytes.fromhex("0c400014"):
+        return {}
+    lea = next((a for a in range(hook, hook + 0x20, 2) if rom_bytes[a:a + 2] == b"\x47\xfa"), None)
+    if lea is None:
+        return {}
+    at = lea + 2 + struct.unpack_from(">h", rom_bytes, lea + 2)[0]
+    length = struct.unpack_from(">H", rom_bytes, at + 2)[0]
+    if not 2 < length < 30:
+        return {}
+    minutes = rom_bytes[at + 1]
+    return {0x14: {"name": rom_bytes[at + 4:at + 2 + length].decode("latin-1").rstrip("\x00"), "min": minutes if minutes <= 10 else 0}}
+
+
 def read_teams(rom_path):
     """Team names, rosters, palettes and logos from the ROM. Roster order matches the index in each player record."""
     rom = rom_path.read_bytes()
@@ -757,6 +778,7 @@ class MatchReader:
                         minutes = rom_bytes[at + 1]
                         rules[2 * number] = {"name": rom_bytes[at + 4:at + 2 + length].decode("latin-1").rstrip("\x00"),
                                              "min": minutes if minutes <= 10 else 0}
+                rules.update(misconduct_rule(rom_bytes))
                 match["rules"] = rules
                 stats["home"] = [v[:sizes[0]] for v in stats["home"]]
                 stats["away"] = [v[:sizes[1]] for v in stats["away"]]

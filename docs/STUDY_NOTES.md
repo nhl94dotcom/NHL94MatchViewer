@@ -12540,3 +12540,24 @@ stoppages against 84 at 89; late-check fights, pad 1 (3 games) 26 at 35 against 
 against 25 at 27; ordinary fights, ratings 14 in play (1 game) 38 at 42 against 62 at 67. Every stoppage resumed on
 both (the longest about 6,300 frames, fights' penalty scenes); one run ended early because the harness took another
 game's intermission highlights (gsp 3) for overtime, and the game played on into period 2.
+
+**The fight limit's Game Misconduct line** (NOSE4Web dd1b331, 2026-12-07: at the limit, besides the $112C mark and the 10
+PIMs, tmPenalties + 1 and a PenSum entry, code $14 (PenNoText) with bit 7 for the visitors, at that fight's time;
+DisplayPenaltyEntry's movea.l #Penaltylist at $9370 a jsr that points $14 at NOSE4Web's record 010A + "Game
+Misconduct"). nhl94_misconduct_limit_2 2BFD9ECA, glhl_misconduct_limit_3 C5814D80 (with injuredFightFix),
+glhl_dec06_limit_upgraded 417C60D9 (the Dec 6 87a54a7 build re-saved), each against its base
+(nhl94_instigator_pims_limit_2, glhl_instigator_pims_limit_3, glhl_fight_limit_3 1DF6C811); gen_instigator_pims_check's
+ledger (now with tmPenalties, each entry's time and code, and the last entry of a full log), 18 runs of 150,000 frames
+(late checks after whistles, both pads and pad 1; GLHL also ratings 14 in play). Every $14 line (10 with room in the
+log): his PIMs + 10, the team's PIMs + 10 and Penalties + 1, one line per player, the same time word as the fight's
+majors; 9 of the 10 just before the majors of the fight that reached the limit (his own first), 1 before the other
+fighter's then his. The Dec 6 build upgraded played the same game as the original frame for frame through its line to
+the end (50,396 frames). A full log (59 shown): the $14 goes to the hidden 60th slot as .Sa's entries do (penalty94.asm
+"keep overwriting the last entry"), nothing shown changes; 7 + 4 limits so. The Penalty Summary
+(`gen_misconduct_screen.py`, pictures): "3 0:47 LA 20 L. Robitaille 10 Game Misconduct" above his Fighting; GLHL
+"3 4:56", his team, number and name, "10 Game Misconduct" (GLHL majors 4). The injury names option (its summary hook at $93BA
+reads the name from a3 + 2) composes with it; no ROM with both was played. Seen once, not from the line: a forced run
+with 25 fights left the home team so short that the never-fewer-than-three-skaters release sent a player at the limit
+back out at the restart (tmpdst 512C to FFFF); he fought three more times, + 10 PIMs and + 1 Penalties each, the log full
+so no more lines (with room each would add a line). Our converter names $14 from that record (`genesis.misconduct_rule`),
+and the viewer calls it with the fight's majors.

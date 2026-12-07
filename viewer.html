@@ -2636,8 +2636,9 @@ function drawLogo() {
 // as a delayed penalty), and a penalty shot from the foul that earned it.
 function findCallouts(m) {
   const out = [];
-  // A fighting major is called as the fight starts: the fight's own banner (below) stands for it.
-  const fightMajor = (p, at) => /^fighting/i.test(((m.rules || {})[p.code] || {}).name || '') &&
+  // A fighting major is called as the fight starts: the fight's own banner (below) stands for it; so is the fight
+  // limit's Game Misconduct (NOSE4Web's code $14), logged with that fight's majors.
+  const fightMajor = (p, at) => (/^fighting/i.test(((m.rules || {})[p.code] || {}).name || '') || p.code === 0x14) &&
     (m.fights || []).some(e => at >= e.f - 30 && at <= (e.end || e.f));
   for (const p of m.penalties || []) {
     const at = p.called !== undefined ? p.called : p.f;

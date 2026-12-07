@@ -4,7 +4,9 @@ serves it and gets its minutes. With the option, the teammate still serves it bu
 player and the referee's call go to the fighter who started the fight: the call ($20052A) puts the fighter's roster
 place + 1 in a byte at $FFF7A0 + the teammate's SCnum; .Sa $122F2 swaps the fighter in for a $2A entry, .Sa $12306
 sets d0 back to the teammate's for the box. At the fight limit (counts $FFF760 + roster index, + $20 for the
-visitors), 10 PIMs go to the team's tmPenmin (+8) and the player's byte at +$102 + roster index, with no summary entry.
+visitors), 10 PIMs go to the team's tmPenmin (+8) and the player's byte at +$102 + roster index, with no summary entry
+(dd1b331, 2026-12-07: also the team's tmPenalties (+6) + 1 and a PenSum entry, code $14 "Game Misconduct", 10 minutes;
+the ledger keeps tmPenalties, each entry's time word and raw code, and the last entry when a full log overwrites it).
 
 Plays gen_late_fight_check.Run (late checks after the whistle start fights; `both` two at one stoppage; `idle` with
 --force14 fights in play) and keeps a ledger: every frame on which a player's PIM byte (team block + $102 + roster
@@ -48,6 +50,8 @@ class Ledger(Run):
             penmin=[e.w(TEAM[t] + 8) for t in (0, 1)],
             box=[[e.w(TEAM[t] + 0x66 + 2 * i) for i in range(26)] for t in (0, 1)],
             npen=e.w(0xC5DC) // 4,
+            npens=[e.w(TEAM[t] + 6) for t in (0, 1)],
+            lastpen=[e.b(0xC5DE + max(0, e.w(0xC5DC) - 4) + j) for j in range(4)],
             f7a0=[e.b(F7A0 + i) for i in range(12)],
             counts=[e.b(COUNTS + i) for i in range(0x40)])
 
@@ -88,8 +92,14 @@ class Ledger(Run):
             if b:
                 ev.setdefault("box", {})[t] = b
             ev.setdefault("tmap", {})[t] = e.w(TEAM[t] + 0x24)
+        for t in (0, 1):
+            if now["npens"][t] != L["npens"][t]:
+                ev.setdefault("npens", {})[t] = [L["npens"][t], now["npens"][t]]
+        if now["npen"] == L["npen"] and now["lastpen"] != L["lastpen"]:
+            ev["lastpen"] = [L["lastpen"], now["lastpen"]]            # the log full: its last entry overwritten
         if now["npen"] != L["npen"]:
-            ev["pens"] = [dict(code=c & 0x7F, name=PEN_NAMES.get(c & 0x7F, hex(c & 0x7F)), team=c >> 7, idx=e.b(0xC5DC + 2 + 4 * i + 3))
+            ev["pens"] = [dict(code=c & 0x7F, name=PEN_NAMES.get(c & 0x7F, hex(c & 0x7F)), team=c >> 7, idx=e.b(0xC5DC + 2 + 4 * i + 3),
+                               time=e.w(0xC5DC + 2 + 4 * i), raw=c)
                           for i in range(L["npen"], min(now["npen"], 60)) for c in [e.b(0xC5DC + 2 + 4 * i + 2)]]
         if now["f7a0"] != L["f7a0"]:
             ev["f7a0"] = [L["f7a0"], now["f7a0"]]
