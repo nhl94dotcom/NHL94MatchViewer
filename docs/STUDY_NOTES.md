@@ -10360,6 +10360,14 @@ Between periods the ROM itself writes a few lines about the game, from what it a
   against 65) who was closing on him more slowly (-5 against -12 over the last 15 samples): it passes past a defender
   already standing in the lane's first part. Shape: the bot's passes are short (34% under 60 against 15%) and toward the
   net or the slot (33% / 36% against 16% / 20%); people pass back toward the point most (53% against 23%).
+  **Version 74** (LANE74 / `lane_ok74`: 72 with every pick of a teammate, the one-timer pass's included, kept only if
+  the lane is clear of where each opponent skater will be when the puck reaches him; 16 games on 72's seeds and
+  matchups, 2026-12-07): the passes themselves got better (attacking-zone completion 74%, people 65%, 72 59%;
+  giveaways 10.1 a 15:00 against people's 13.4) but there were fewer of them (12 a 15:00 against 18), and what replaced
+  them was wrist shots (75% of attempts, one-timers 11% against 72's 16%, 33 attempts a 15:00, 0.12 xG each). Paired:
+  xG -1.25 +- 0.73 a game (-1.7 SE), goals -0.62 +- 0.56, shots on goal +4.7 +- 2.4, xG against +0.08 +- 0.42. A
+  picked-off one-timer pass costs less than the one-timer is worth, so the lane check shouldn't stop it; and a pass held
+  back should become a carry, not a wrist shot. 72 stays the default.
 - **Visitors' penalty shots, NHL 94 goal sounds** (`gen_goal_sounds_check.py ps`, 40 trials, the build against its
   control with the siren put back, odd trials a visitors' penalty shot): 24 penalty-shot goals, all as intended. 18
   home goals (9 for home team 0, horn and cheer against the control's siren and cheer; 9 for team 3, the siren in

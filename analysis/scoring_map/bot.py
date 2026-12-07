@@ -344,6 +344,13 @@ PEOPLE57 = {"open": 5, "anyway": 0.03}
 # to an open teammate (open_mate's one-timer receiver first, else people_mate); never with no opponent skater within
 # "alone" of him and none on the line to the net (a breakaway: shoot)
 FIRST73 = {"alone": 40}
+# Version 74 (2026-12-07; runs/pass_quality.py: version 72's attacking-zone passes against people's): the bot chose the
+# same lanes as people but completed 44-47% where an opponent was within 25 of the line (people 53-55%), picked off by
+# a defender near the passer who was already there. A pass to a teammate is kept only if no opponent skater, moved on
+# his own speed for "lag" frames plus the puck's travel to his point on the line (at "speed" units a frame), comes
+# within "lane" of the line from the passer to where the receiver will be (his speed times the travel), or within
+# "near" of it over the first "first" units.
+LANE74 = {"lag": 6, "speed": 3.6, "lane": 22, "near": 30, "first": 70}
 if __import__("os").environ.get("NHL94_PEOPLE57"):
     PEOPLE57.update(__import__("json").loads(__import__("os").environ["NHL94_PEOPLE57"]))
 
@@ -492,30 +499,31 @@ def use_sweep1(sw=None):
 
 class Bot:
     def __init__(self, team=0, version=32):
-        self.rng = __import__("random").Random(7919 * team + (51 if version in (52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73) else version))   # version 40's draws
+        self.rng = __import__("random").Random(7919 * team + (51 if version in (52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74) else version))   # version 40's draws
         self.v52 = version == 52
-        self.v53 = version in (53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73)
-        self.v54 = version in (54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73)
-        self.v55 = version in (55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73)
-        self.v56 = version in (56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73)
-        self.v57 = version in (57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73)
-        self.v58 = version in (58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73)
-        self.v59 = version in (59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73)
-        self.v60 = version in (60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73)
-        self.v61 = version in (61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73)
-        self.v62 = version in (62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73)
-        self.v63 = version in (63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73)
+        self.v53 = version in (53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74)
+        self.v54 = version in (54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74)
+        self.v55 = version in (55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74)
+        self.v56 = version in (56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74)
+        self.v57 = version in (57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74)
+        self.v58 = version in (58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74)
+        self.v59 = version in (59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74)
+        self.v60 = version in (60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74)
+        self.v61 = version in (61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74)
+        self.v62 = version in (62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74)
+        self.v63 = version in (63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74)
         self.v64 = version == 64
         self.v65 = version == 65
         self.v66 = version == 66
-        self.v67 = version in (67, 68, 69, 70, 71, 72, 73)
-        self.v68 = version in (68, 69, 70, 71, 72, 73)
+        self.v67 = version in (67, 68, 69, 70, 71, 72, 73, 74)
+        self.v68 = version in (68, 69, 70, 71, 72, 73, 74)
         self.v69 = version == 69
         self.v71 = version == 71            # 71: 68 taking the puck to the low wing (LOW71) before the one-timer pass
         self.v70 = version == 70            # 70: 68 with the one-timer pass only when it goes WIDE70 across
         self.v73 = version == 73            # 73: 72 passing before a wrist shot from outside the prime area (FIRST73)
-        if version in (51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73):                     # 51: 50 with sweep1's settings (env overrides still win); 52: DEF52
-            use_sweep1(SWEEP68 if version in (72, 73) else SWEEP1)     # 72: 68 with sweep68's best; 73: 72 passing first
+        self.v74 = version == 74            # 74: 72 with its pass lanes checked where the defenders will be (LANE74)
+        if version in (51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74):                     # 51: 50 with sweep1's settings (env overrides still win); 52: DEF52
+            use_sweep1(SWEEP68 if version in (72, 73, 74) else SWEEP1)     # 72: 68 with sweep68's best; 73: 72 passing first; 74: LANE74
             version = 50
         self.version = version                      # 1: the deke, slapshot and close-in shot only (bot1);
         self.struck = -999
@@ -1300,6 +1308,28 @@ class Bot:
                 return True
         return False
 
+    def lane_ok74(self, P, me, k, g):
+        """Version 74: the pass from me to k clear of every opponent skater where he will be (LANE74)."""
+        C, m, t = LANE74, P[me], P[k]
+        L0 = math.hypot(t["x"] - m["x"], t["y"] - m["y"])
+        T = C["lag"] + L0 / C["speed"]
+        tx, ty = t["x"] + T * t["vx"], t["y"] + T * t["vy"]      # where the game aims: him, skating on
+        dx, dy = tx - m["x"], ty - m["y"]
+        L = math.hypot(dx, dy) or 1
+        for o in self.theirs:
+            if o == g or P[o]["pos"] in (0, 0xFF):
+                continue
+            a = P[o]
+            ox, oy = a["x"] - m["x"], a["y"] - m["y"]
+            for _ in range(2):                      # his point on the line, then where he is when the puck gets there
+                along = max(0.0, min(L, (ox * dx + oy * dy) / L))
+                f = C["lag"] + along / C["speed"]
+                ox, oy = a["x"] + f * a["vx"] - m["x"], a["y"] + f * a["vy"] - m["y"]
+            along = (ox * dx + oy * dy) / L
+            if 0 < along < L and abs(ox * dy - oy * dx) / L < (C["near"] if along < C["first"] else C["lane"]):
+                return False
+        return True
+
     def checker_due(self, P, me, g):
         """Version 39: an opponent skater bursting at the carrier, due to reach him in CHECK39's window."""
         m = P[me]
@@ -1460,6 +1490,8 @@ class Bot:
                    and abs((P[o]["x"] - m["x"]) * (t["y"] - m["y"]) - (P[o]["y"] - m["y"]) * (t["x"] - m["x"])) / L < (Q.get("lane", 15))
                    for o in self.theirs):
                 continue
+            if self.v74 and not self.lane_ok74(P, me, k, g):
+                continue
             if best is None or s * t["y"] > s * P[best]["y"]:
                 best = k
         return best
@@ -1480,6 +1512,8 @@ class Bot:
             if any(0 < ((P[o]["x"] - m["x"]) * (t["x"] - m["x"]) + (P[o]["y"] - m["y"]) * (t["y"] - m["y"])) / L < L
                    and abs((P[o]["x"] - m["x"]) * (t["y"] - m["y"]) - (P[o]["y"] - m["y"]) * (t["x"] - m["x"])) / L < 15
                    for o in self.theirs):
+                continue
+            if self.v74 and not self.lane_ok74(P, me, k, g):
                 continue
             if best is None or s * t["y"] > s * P[best]["y"]:
                 best = k
@@ -1508,6 +1542,8 @@ class Bot:
             if any(0 < ((P[o]["x"] - m["x"]) * (t["x"] - m["x"]) + (P[o]["y"] - m["y"]) * (t["y"] - m["y"])) / L < L
                    and abs((P[o]["x"] - m["x"]) * (t["y"] - m["y"]) - (P[o]["y"] - m["y"]) * (t["x"] - m["x"])) / L < 15
                    for o in self.theirs):
+                continue
+            if self.v74 and not self.lane_ok74(P, me, k, g):
                 continue
             return k
         return None
@@ -1567,7 +1603,7 @@ class Bot:
                 along = (ox * (t["x"] - m["x"]) + oy * (t["y"] - m["y"])) / L
                 if 0 < along < L and abs(ox * (t["y"] - m["y"]) - oy * (t["x"] - m["x"])) / L < (PEOPLE48["lane"] if self.version in (48, 49, 50) else PEOPLE47["lane"] if self.version == 47 else 15):
                     lane = True
-            if not lane:
+            if not lane and (not self.v74 or self.lane_ok74(P, me, k, g)):
                 return k
         return None
 
