@@ -12368,3 +12368,7 @@ every one of those writes 18-24 of his team had a box word above 0: SetPlList's 
 left the unavailable player in PlList. The harness's fights (fighting held at 14, about 75 a game) empty the bench of
 coincidental majors; that fallback is the game's own, and puts any boxed player on, not only limit players. The
 lineup fix did end the "fewer on the ice than tmap" seconds (v3: 11 in glhl_fight_limit_3; v4: none).
+
+**Closed (2026-12-06):** NOSE4Web and the league's commissioner keep SetPlList's last resort (a team with nobody else
+left can send out a player at the limit, as the game does with boxed players). The banner fix, the fight limit and the
+computer's most rested line are marked tested in NOSE4Web (87a54a7); nothing more is owed on them.
