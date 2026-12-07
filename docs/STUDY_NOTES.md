@@ -12494,4 +12494,18 @@ harness and seeds, line changes off): every count the same to the hit on both fi
 pair / both / idle: 42 / 35 / 3 fights; GLHL 33 / 25 / 62), so the new bit never came into play there. GLHL's own
 checkfight (fight ratings 14 through stoppages, nobody pressing, 3 games a ROM): 84 fights at the 89 stoppages with
 no one injured, none at all at the 14 with an injured player, on either build; why checkfight started nothing at
-those (skipped at an injury's stoppage, or the injured player locked to the faceoff) wasn't traced.
+those (skipped at an injury's stoppage, or the injured player locked to the faceoff) was traced next:
+GLHL's checkfight at an injury's stoppage, traced (`gen_checkfight_trace.py`, glhl_injured_fix CAEDB0E5, 2026-12-07;
+an injury-prone scratch copy with checkfight's `jsr $2001DE` at $200136 sent through a logging stub at $1F0000:
+every call's pair and every value its tests read, logged in a ring at $FFE000, which the build never writes; 4 games,
+fight ratings 14 through stoppages, nobody pressing; 147 stoppages, 17 of them an injury's, 5,186 calls, no ring
+overflow). Checkfight does run at injury stoppages: 2,143 calls there, 2,120 with the injured player in the pair.
+None stopped on the clock slot (NOPs) or the puck's assignment ($1B never seen in a call); with the injured player
+locked, 2,080 stopped on pfalock (2,064 his own) and 36 on an impact under 10. The lock: in 16 of the 17 the injured
+player stays locked in $1AF4 until a substitute takes his record (the same frame; 700-810 frames after the whistle,
+200-300 before the drop; the substitute's pflags2 clear). In one (a fight 25 frames after the whistle, the instigator
+call to home slot 4) the lock ended at frame 1077 with the injured player still himself and pf2unav, standing
+($050C) until the substitute at 1959; slot 4 hit him late twice (impact $100, the second knocked him down, locked
+again 1381-1514). The three calls with him unlocked all stopped on slot 4's side (his lock, his pf2pen, an impact
+of 5): nothing in checkfight looks at the injured player then, so an unpenalized, unlocked hitter would have reached
+ChkFightValue's roll. (The trace's first runs read the ring from e.ram, whose words are little-endian: thrown out.)
