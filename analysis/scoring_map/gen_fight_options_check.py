@@ -12,6 +12,11 @@ limit   "Fight limit": after N fights a player is out for the game (count bytes 
         count bytes are set to $FF at Game Setup (StartGame must clear them). Logged: each fight with both fighters'
         counts and tmpdst words, the count bytes at each game start, each second of play any player past the limit on
         the ice (a violation), both teams' on-ice skaters against tmap, the penalty summary's fighting majors.
+        Also (v3, 2026-12-06): every out player's tmpdst as its kind changes ("out tmpdst"); how long a fighter who
+        reached the limit stays on the ice and whether a whistle came first ("limit off", "ON AFTER WHISTLE"); each
+        second, players on the ice against tmap and tmap against the box list (tmboxlist +$9A: entries whose tmpdst
+        lacks the coincidental $4000 and the limit's $1000 make a team short, at most two) ("strength"); any penalty to a player at the
+        limit and both teams' tmap for the next 150 game s ("penalty at limit", "after limit penalty").
 banner  "Fight banner fix": penalties On (with offsides, OptPen 1), pad 1 skating at a visitor after each whistle and
         checking (gen_late_fight_check's pair mode: the build's late checks start fights), so fights start during the
         referee's signals. Each fight: the whistle's cause (a goal: the score changed; else RefPen / RefCnt / RefStep
@@ -20,7 +25,7 @@ banner  "Fight banner fix": penalties On (with offsides, OptPen 1), pad 1 skatin
         final whistle, a screenshot every 60 frames for 8000 frames (the three stars), START pressed on still screens.
 
 python gen_fight_options_check.py lines ROM OUT GAMES [SEED]
-python gen_fight_options_check.py limit ROM OUT GAMES N [--preload]   (--preload: every count set to N-1 at each game's first frame of play, after StartGame's clear is checked)
+python gen_fight_options_check.py limit ROM OUT GAMES N [--preload] [--lines]   (--preload: every count set to N-1 at each game's first frame of play, after StartGame's clear is checked; --lines: line changes On)
 python gen_fight_options_check.py banner ROM OUT SEED [FRAMES]"""
 import json
 import os
@@ -81,6 +86,24 @@ def team_of(e, k):
 def on_ice(e, t):
     """A team's records on the ice: (record, position, roster index)."""
     return [(k, e.b(rec(k) + 0x35), e.b(rec(k) + 0x66)) for k in range(6 * t, 6 * t + 6) if e.b(rec(k) + 0x35) != 0xFF]
+
+
+BOXLIST = 0x9A
+
+
+def boxlist(e, t):
+    """The roster players in a team's penalty box, with their tmpdst words: every roster place whose word is positive
+    (tmboxlist, ram94's +$9A, is used by no code: its bytes are left over)."""
+    out = []
+    for i in range(26):
+        v = e.w(TEAMS[t] + 0x66 + 2 * i)
+        if 0 < v < 0x8000:
+            out.append((i, v))
+    return out
+
+
+def dst_kind(v):
+    return f"{v:04X}" if v & 0x8000 else f"{v & 0xF000:04X}+"
 
 
 def boot(rom, out, lines_on):
@@ -176,10 +199,10 @@ def lines(rom, out, n, seed):
     print(json.dumps(dict(rom=res["rom"], even_share=res["even_share"], energy=res["energy"]), indent=1))
 
 
-def limit(rom, out, n, N, preload=False):
+def limit(rom, out, n, N, preload=False, lines_on=False):
     lowload.gentle()
     out.mkdir(parents=True, exist_ok=True)
-    e = boot(rom, out, False)
+    e = boot(rom, out, lines_on)
     for i in range(NCOUNT):
         e.setb(COUNTS + i, 0xFF)
     if not G.into_play(e):
@@ -190,11 +213,12 @@ def limit(rom, out, n, N, preload=False):
     def note(**k):
         log.write(json.dumps(k) + "\n")
         log.flush()
-        if k["what"] in ("game start", "fight", "VIOLATION", "end"):
+        if k["what"] in ("game start", "fight", "VIOLATION", "end", "RETURN WRITE", "ON AFTER WHISTLE", "SHORTER THAN BOX", "penalty at limit", "after limit penalty", "limit off"):
             print(k, flush=True)
 
     st = dict(fight_at=None, fighters=set(), out=set(), tally=Counter(), pen_seen=0, prev=counts(e), game=1,
-              strength=Counter(), seen_viol=set(), per_game=Counter(), last_major={}, left=set())
+              strength=Counter(), seen_viol=set(), per_game=Counter(), last_major={}, left=set(), reach={}, kinds={},
+              boxcheck=Counter(), seen_short=set(), watch=[])
 
     def every(game, frame, mine):
         if game != st["game"]:
@@ -237,6 +261,8 @@ def limit(rom, out, n, N, preload=False):
                 for (t, idx), c in zip(ids, cs):
                     st["per_game"][(game, t, idx)] += 1
                     if c >= N:
+                        if (t, idx) not in st["out"]:
+                            st["reach"][(game, t, idx)] = dict(frame=frame, whistle=False, restarted=False)
                         st["out"].add((t, idx))
                 note(what="fight", game=game, gsp=e.w(GSP), clock=e.w(CLOCK), fighters=ids, counts=cs,
                      tmpdst=[f"{v:04X}" for v in dst], fights_this_game=[st["per_game"][(game, t, idx)] for t, idx in ids],
@@ -261,6 +287,12 @@ def limit(rom, out, n, N, preload=False):
             if len(pens) < st["pen_seen"]:
                 st["pen_seen"] = 0
             for rule, team, who in pens[st["pen_seen"]:]:
+                if e.b(COUNTS + who + 0x20 * team) >= N and mine:
+                    note(what="penalty at limit", game=game, gsp=e.w(GSP), clock=e.w(CLOCK), rule=hex(rule), team=team,
+                         roster=who, count=e.b(COUNTS + who + 0x20 * team), tmap=[e.w(TEAMS[u] + 0x24) for u in (0, 1)],
+                         box=[[(i, f"{v:04X}") for i, v in boxlist(e, u)] for u in (0, 1)])
+                    st["watch"].append(dict(game=game, frame=frame, rule=hex(rule), team=team, roster=who, secs=Counter()))
+                    st["tally"][f"penalties at the limit {hex(rule)}"] += 1
                 st["tally"]["fighting majors" if rule in (0x26, 0x28) else "instigator" if rule == 0x2A else "other penalties"] += 1
             st["pen_seen"] = len(pens)
         mk = [e.b(0xF754 + i) for i in range(8)]
@@ -273,7 +305,73 @@ def limit(rom, out, n, N, preload=False):
         if c != st["prev"]:
             note(what="counts", game=game, frame=frame, screen=e.b(SCREEN), gsp=e.w(GSP), clock=e.w(CLOCK), changed={hex(COUNTS + i): [st["prev"][i], c[i]] for i in range(NCOUNT) if c[i] != st["prev"][i]})
             st["prev"] = c
+        stopped = bool(e.b(GMODE) & 1)
+        for (t, idx) in st["out"]:                      # each frame: the moment an out player's word goes negative
+            v = e.w(TEAMS[t] + 0x66 + 2 * idx)
+            pv = st.setdefault("dst_prev", {}).get((t, idx))
+            if pv is not None and v != pv and v & 0x8000 and not pv & 0x8000:
+                note(what="RETURN WRITE", game=game, frame=frame, team=t, roster=idx, was=f"{pv:04X}", now=f"{v:04X}",
+                     clock=e.w(CLOCK), gsp=e.w(GSP), gmode=f"{e.b(GMODE):02X}", screen=e.b(SCREEN),
+                     refpen=f"{e.w(REFPEN):04X}", refcnt=e.sw(REFCNT), score=[e.w(HMGOALS), e.w(AWGOALS)],
+                     tmline=[e.w(TEAMS[u] + 0x16) for u in (0, 1)], tmap=[e.w(TEAMS[u] + 0x24) for u in (0, 1)],
+                     on_ice=idx in {i for k, pos, i in on_ice(e, t)}, since_whistle=frame - st.get("whistle_at", frame),
+                     box=[[(i, f"{w:04X}") for i, w in boxlist(e, u)] for u in (0, 1)])
+            st["dst_prev"][(t, idx)] = v
+        if stopped and not st.get("was_stopped"):
+            st["whistle_at"] = frame
+        st["was_stopped"] = stopped
+        for key, r in st["reach"].items():           # a fighter who reached the limit: until he is off the ice
+            if "off" in r or key[0] != game:
+                continue
+            if stopped:
+                r["whistle"] = True
+            elif r["whistle"]:
+                r["restarted"] = True
+        if frame % 60 == 0 and mine:
+            for (t, idx) in st["out"]:                  # out players' tmpdst, as its kind changes
+                v = e.w(TEAMS[t] + 0x66 + 2 * idx)
+                kd = dst_kind(v)
+                if st["kinds"].get((game, t, idx)) != kd:
+                    note(what="out tmpdst", game=game, gsp=e.w(GSP), clock=e.w(CLOCK), team=t, roster=idx,
+                         was=st["kinds"].get((game, t, idx)), now=f"{v:04X}", screen=e.b(SCREEN), stopped=stopped)
+                    st["kinds"][(game, t, idx)] = kd
+            for (g, t, idx), r in st["reach"].items():
+                if "off" in r or g != game:
+                    continue
+                here = {i for k, pos, i in on_ice(e, t)}
+                if idx not in here:
+                    r["off"] = frame
+                    note(what="limit off", game=game, team=t, roster=idx, game_s=round((frame - r["frame"]) / 24, 1),
+                         whistle_first=r["whistle"], clock=e.w(CLOCK), stopped=stopped, tmpdst=f"{e.w(TEAMS[t] + 0x66 + 2 * idx):04X}")
+                    st["tally"]["limit off " + ("at or after a whistle" if r["whistle"] else "in running play")] += 1
+                elif r["restarted"] and not r.get("flag"):
+                    r["flag"] = True
+                    note(what="ON AFTER WHISTLE", game=game, team=t, roster=idx, clock=e.w(CLOCK),
+                         game_s=round((frame - r["frame"]) / 24, 1), tmpdst=f"{e.w(TEAMS[t] + 0x66 + 2 * idx):04X}")
+                    st["tally"]["on after a whistle"] += 1
+            for w in list(st["watch"]):                 # both teams' strength after a penalty to a player at the limit
+                if w["game"] != game or frame - w["frame"] > 150 * 24:
+                    st["watch"].remove(w)
+                    note(what="after limit penalty", **{k: v for k, v in w.items() if k != "secs"},
+                         seconds_by_tmap={k: v for k, v in sorted(w["secs"].items())})
+                elif e.b(SCREEN) == 0 and not stopped:
+                    w["secs"][f"home {e.w(TEAMS[0] + 0x24)} away {e.w(TEAMS[1] + 0x24)}"] += 1
         if frame % 60 == 0 and mine and e.b(SCREEN) == 0 and not e.b(GMODE) & 1:
+            for t in (0, 1):                              # the box against tmap, and the ice against tmap
+                bl = boxlist(e, t)
+                short = sum(1 for i, v in bl if not v & 0x8000 and not v & 0x5000 and v & 0xFFF)   # $4000 coincidental, $1000 the limit's mark: neither makes a team short
+                expect = 6 - min(2, short)
+                tm, n_ice = e.w(TEAMS[t] + 0x24), len(on_ice(e, t))
+                st["boxcheck"]["tmap = box" if tm == expect else "tmap < box" if tm < expect else "tmap > box"] += 1
+                st["boxcheck"]["ice = tmap" if n_ice == tm else "ice < tmap" if n_ice < tm else "ice > tmap"] += 1
+                if (tm < expect or n_ice < tm) and (game, t, tm, expect, n_ice) not in st["seen_short"]:
+                    st["seen_short"].add((game, t, tm, expect, n_ice))
+                    note(what="SHORTER THAN BOX", game=game, team=t, clock=e.w(CLOCK), gsp=e.w(GSP), tmap=tm, from_box=expect,
+                         on_ice=n_ice, box=[(i, f"{v:04X}") for i, v in bl])
+                if tm > expect and (game, t, tm, expect, "over") not in st["seen_short"]:
+                    st["seen_short"].add((game, t, tm, expect, "over"))
+                    note(what="tmap over box", game=game, team=t, clock=e.w(CLOCK), gsp=e.w(GSP), tmap=tm, from_box=expect,
+                         on_ice=n_ice, box=[(i, f"{v:04X}") for i, v in bl])
             for t in (0, 1):
                 ice = on_ice(e, t)
                 sk = sum(1 for k, pos, idx in ice if 1 <= pos <= 5)
@@ -299,7 +397,7 @@ def limit(rom, out, n, N, preload=False):
     for (g, t, idx), v in st["per_game"].items():
         top[v] += 1
     note(what="end", frames=frames, **st["tally"], fights_per_player_game=dict(sorted(top.items())),
-         strength=dict(sorted(st["strength"].items())))
+         strength=dict(sorted(st["strength"].items())), boxcheck=dict(st["boxcheck"]))
 
 
 def banner(rom, out, seed, frames):
@@ -414,6 +512,6 @@ if __name__ == "__main__":
     if cmd == "lines":
         lines(rom, out, int(sys.argv[4]), int(sys.argv[5]) if len(sys.argv) > 5 else 0)
     elif cmd == "limit":
-        limit(rom, out, int(sys.argv[4]), int(sys.argv[5]), "--preload" in sys.argv)
+        limit(rom, out, int(sys.argv[4]), int(sys.argv[5]), "--preload" in sys.argv, "--lines" in sys.argv)
     elif cmd == "banner":
         banner(rom, out, int(sys.argv[4]), int(sys.argv[5]) if len(sys.argv) > 5 else 200000)

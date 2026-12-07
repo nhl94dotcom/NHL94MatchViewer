@@ -12345,3 +12345,16 @@ the limit's counts clear (StartGame, $77D2) and the one-fight marks ($F754-$F75B
 faceoff, and neither touches the other's bytes; momentum (gen_fight_momentum_check --hot, 2 games): 7 knockouts, the
 winner's team word right each time, the timer 0 at each game's start and running down with the clock. GLHL with limit
 1 empties both rosters within a game (about 46 fights a game): returns then come with 17-23 of the team at the limit.
+
+**v3 (fight_limit_v3, NOSE4Web commit 5b9a310: SetPlList re-marks a limit player whose box word is 0 or less; .Sa
+gives a limit player's stored penalty bit 12), 2 computer games a run.** NHL 94 holds: nhl94_fight_limit_2 (counts
+preloaded to 1) and nhl94_all_fight_options, 10 fights, no returns; every major stored with the mark ($312C / $712C,
+then $51xx counting down); tmap matched the box and the players on the ice matched tmap every second. GLHL still fails
+on all three builds (glhl_fight_limit_3, glhl_all_three, glhl_all_fight_options): 9-38 returns a run, line changes Off
+and On. Each return: at a stoppage (RefPen $26 / $28 / $2A, a fight's whistle, 400-1300 frames after it) a box word
+still carrying the mark ($112C, $50xx with time left, or $1000 run out) is overwritten with $FFFF with the player on the
+ice, then $0000 as play restarts; at each later stoppage the hook writes $112C again and the same thing writes $FFFF,
+so he plays on. The box list `tmboxlist` (+$9A) is used by no code (left-over bytes): the box is read from the 26
+tmpdst words. gen_fight_options_check.py limit now logs "RETURN WRITE" (the frame a marked word goes negative, with
+RefPen, gmode, tmline, tmap), "limit off" / "ON AFTER WHISTLE", the box against tmap, and penalties to players at the
+limit with both teams' tmap for 150 game s after (`--lines` for line changes On).
