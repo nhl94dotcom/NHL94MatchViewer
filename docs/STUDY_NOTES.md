@@ -10378,7 +10378,8 @@ Between periods the ROM itself writes a few lines about the game, from what it a
   15:00): 20.5 attempts (people 15.8, 72 30.3) at 0.25 xG each (people 0.24, 72 0.17); one-timers 38% of attempts
   (people 28%, 72 16%), wrist shots 44% (43%, 72 67%), slapshots 12% (20%); 63% of attempts within 3 s (real) of a
   completed pass (57%, 72 33%); attacking-zone passes 26 at 63% completed (people 16 at 63%). What got worse:
-  giveaways 18.4 (people 13.4, 72 13.8), and 194 game s of attacking-zone possession (people 152).
+  giveaways 18.4 (people 13.4, 72 13.8), and 194 game s of attacking-zone possession (people 152). Adopted the same
+  day as `bot_run.py`'s and `bot_live.py`'s default.
 - **Visitors' penalty shots, NHL 94 goal sounds** (`gen_goal_sounds_check.py ps`, 40 trials, the build against its
   control with the siren put back, odd trials a visitors' penalty shot): 24 penalty-shot goals, all as intended. 18
   home goals (9 for home team 0, horn and cheer against the control's siren and cheer; 9 for team 3, the siren in
