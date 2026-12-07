@@ -10428,6 +10428,18 @@ Between periods the ROM itself writes a few lines about the game, from what it a
   the puck was lost before the release. The turn and the full wind-up are slower than the opening (the user: such
   openings last a second at most). Not adopted. People's passes out of a slapshot wind-up (the other way round) are
   as rare: 5 after a wind-up of 0.3 s (real) or more, of about 5,800 passes.
+  **84** (HIGH84, the people's best set-up above: the carrier 60-100 out within 45 of the middle, a teammate within
+  75 out and 35 of the middle, open and with a clear lane: the one-timer pass to him; checked before the planned
+  plays). Against 80 over 32 paired games: xG +0.61 +- 0.32 (+1.9 SE), goals +0.53 +- 0.34 (+1.6 SE), shots on goal
+  -0.44 +- 0.56, xG against +0.19 +- 0.17; the first 16 games +0.44, the second 16 about +0.8. 55 high-slot passes, 35
+  struck at once. Adopted as the default (2026-12-07).
+  **Openings and one-timers** (the user: openings last a second at most; people's games against the bot's, the
+  computer's goalie): a teammate's opening for a one-timer pass lasts a median 0.20 s (real) for people, 0.15 s
+  for the bot, and the bot passes into 19% of them (people 7%), sooner: reaction is not the bot's gap. People pass
+  longer (98 against 67) to a receiver with more room (52 against 37). Medium-danger one-timers with the goalie
+  sliding at the strike: people 43% scored, the bot 26%; long low-danger ones: people 23 of 167, the bot 1 of 101.
+  The puck's speed, the aim, the ratings and the pass's width don't explain it (version 70's wide passes and 71's
+  carry to the low wing had already failed); people get width from where they carry.
 - **Visitors' penalty shots, NHL 94 goal sounds** (`gen_goal_sounds_check.py ps`, 40 trials, the build against its
   control with the siren put back, odd trials a visitors' penalty shot): 24 penalty-shot goals, all as intended. 18
   home goals (9 for home team 0, horn and cheer against the control's siren and cheer; 9 for team 3, the siren in
