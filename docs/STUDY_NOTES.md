@@ -12421,3 +12421,21 @@ lineup fix did end the "fewer on the ice than tmap" seconds (v3: 11 in glhl_figh
 **Closed (2026-12-06):** NOSE4Web and the league's commissioner keep SetPlList's last resort (a team with nobody else
 left can send out a player at the limit, as the game does with boxed players). The banner fix, the fight limit and the
 computer's most rested line are marked tested in NOSE4Web (87a54a7); nothing more is owed on them.
+
+**Instigator minutes to the fighter, and the fight limit's 10 PIMs** (NOSE4Web 34bc071, 2026-12-07;
+`gen_instigator_pims_check.py`: gen_late_fight_check's late checks with a ledger of every frame on which a PIM byte,
+tmPenmin, the summary, the box, $FFF7A0 or the fight counts change, skipping other games' intermission highlights).
+Six ROMs (nhl94_instigator_before / _pims / _pims_limit_2, glhl_base_resaved / glhl_instigator_pims / _pims_limit_3),
+pair x3, both x2 and idle --force14 x1 each, then both --force14-always x3 on the four builds. Every instigator call on
+the bases went to a teammate (summary, 2 PIMs, the box: 71 of 71); on the builds the summary entry and the 2 PIMs went
+to the fighter of that team alone and a teammate went to the box (281 of 281; 234 of them with the $FFF7A0 table still
+holding earlier fighters' bytes; the fighter's roster place + 1 in the table each time). The server's box stays (2:00,
+out early on a goal, or longer queued behind others) and how often his team was short while he sat match the bases'
+(NHL 94 96-97% of samples short on both, GLHL 76-79%). At the limit (2 on the NHL 94 build, 3 on GLHL) all 22 players
+who reached it got exactly one +10 on their byte and their team's total, with no summary entry, on top of the fight's
+own; nobody else got one. The only other PIMs without a summary entry: once the summary holds 59 entries (bases and
+builds alike, games of 40-60 fights), and the blocks cleared after the final whistle. Two fights at one stoppage never
+happened (about 1,200 stoppages, both pads checking, fight ratings 14 through stoppages): a second fight before the
+drop isn't something the game started, so "several instigators at one stoppage" was not seen in play. NHL 94's random
+numbers follow the code's timing (a base and its build part at the first faceoff drop of a seed), so the comparison is
+by counts, not frame by frame.
