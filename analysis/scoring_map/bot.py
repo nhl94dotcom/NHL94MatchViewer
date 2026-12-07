@@ -372,6 +372,24 @@ CYCLE78 = {"x": 95, "low": 40, "high": 125, "near": 20}
 # never go in): every slapshot (people_carry's, the cross-slot one, shot75's) only within "mid" of the middle and
 # "out" from the goal line.
 SLOT79 = {"mid": 35, "out": (40, 130)}
+# Version 80 (2026-12-07, the user: always aim at the far side, unless a person in goal is in the habit of sliding to the
+# far side early to cut that shot off; then aim near or far at random): every slapshot held at the post on the other
+# side of the ice from the shooter (the way he moves when within "mid" of the middle). Against a goalie a person
+# controls, each slapshot's wind-up is watched: the goalie moving "early"+ toward the far post between the wind-up and
+# the release counts as an early slide; with "slides" or more of the last "last" slapshots slid, the aim is near or far
+# at random.
+FAR80 = {"mid": 8, "early": 6, "last": 4, "slides": 2}
+# Version 81 (2026-12-07, the user: threaten a one-timer to get an open slapshot): in SLOT79's area a strong shooter
+# (PLAY62 "strong") with a teammate open for the one-timer pass, with chance "chance" (else the pass as 75), turns
+# toward him for "face" frames, then winds up the slapshot at the post on the other side from him (where a goalie
+# expecting the pass leaves room).
+THREAT81 = {"chance": 0.3, "face": 10}
+THREAT83 = {"chance": 0.6, "face": 10}      # version 83: 81 for any shooter (81: once in 4 games)
+# Version 82 (2026-12-07, the user's "straight-on" one-timer: the puck near the blue line near the middle, a pass to a
+# teammate in front of the net in the slot, his one-timer; people's 7: 2 goals, too few to rate): the carrier "out"
+# from the goal line within "mid" of the middle, a teammate within "front" out and "front_mid" of the middle, no
+# opponent skater within "open" of him and the lane clear (LANE74): the one-timer pass to him.
+STRAIGHT82 = {"out": (110, 175), "mid": 45, "front": 80, "front_mid": 35, "open": 18}
 if __import__("os").environ.get("NHL94_PEOPLE57"):
     PEOPLE57.update(__import__("json").loads(__import__("os").environ["NHL94_PEOPLE57"]))
 
@@ -520,36 +538,40 @@ def use_sweep1(sw=None):
 
 class Bot:
     def __init__(self, team=0, version=32):
-        self.rng = __import__("random").Random(7919 * team + (51 if version in (52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79) else version))   # version 40's draws
+        self.rng = __import__("random").Random(7919 * team + (51 if version in (52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83) else version))   # version 40's draws
         self.v52 = version == 52
-        self.v53 = version in (53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79)
-        self.v54 = version in (54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79)
-        self.v55 = version in (55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79)
-        self.v56 = version in (56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79)
-        self.v57 = version in (57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79)
-        self.v58 = version in (58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79)
-        self.v59 = version in (59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79)
-        self.v60 = version in (60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79)
-        self.v61 = version in (61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79)
-        self.v62 = version in (62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79)
-        self.v63 = version in (63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79)
+        self.v53 = version in (53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83)
+        self.v54 = version in (54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83)
+        self.v55 = version in (55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83)
+        self.v56 = version in (56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83)
+        self.v57 = version in (57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83)
+        self.v58 = version in (58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83)
+        self.v59 = version in (59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83)
+        self.v60 = version in (60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83)
+        self.v61 = version in (61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83)
+        self.v62 = version in (62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83)
+        self.v63 = version in (63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83)
         self.v64 = version == 64
         self.v65 = version == 65
         self.v66 = version == 66
-        self.v67 = version in (67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79)
-        self.v68 = version in (68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79)
+        self.v67 = version in (67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83)
+        self.v68 = version in (68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83)
         self.v69 = version == 69
         self.v71 = version == 71            # 71: 68 taking the puck to the low wing (LOW71) before the one-timer pass
         self.v70 = version == 70            # 70: 68 with the one-timer pass only when it goes WIDE70 across
         self.v73 = version == 73            # 73: 72 passing before a wrist shot from outside the prime area (FIRST73)
         self.v74 = version in (74, 76, 77)           # 74: 72 with its pass lanes checked where the defenders will be (LANE74)
-        self.v75 = version in (75, 76, 77, 78, 79)           # 75: 72 with one-timer passes for its plain wrist shots (SHOT75)
+        self.v75 = version in (75, 76, 77, 78, 79, 80, 81, 82, 83)           # 75: 72 with one-timer passes for its plain wrist shots (SHOT75)
                                             # 76: 75 with 74's pass lanes (a pass held back is carried on, not shot)
         self.v78 = version == 78            # 78: 75 cycling along its own side's boards (CYCLE78), not across the slot
-        self.v79 = version == 79            # 79: 75 with slapshots from the slot only (SLOT79)
+        self.v83 = version == 83            # 83: 81 for any shooter, more often (THREAT83: 81 came up once in 4 games)
+        self.v81 = version in (81, 83)           # 81: 80 threatening the one-timer pass, then the slapshot away from it (THREAT81)
+        self.v82 = version == 82            # 82: 80 with the straight-on one-timer from the blue line (STRAIGHT82)
+        self.v80 = version in (80, 81, 82, 83)           # 80: 79 aiming every slapshot at the far side (FAR80)
+        self.v79 = version in (79, 80, 81, 82, 83)           # 79: 75 with slapshots from the slot only (SLOT79)
         self.v77 = version == 77            # 77: 76 shooting once it has held the puck HOLD77 frames in the zone
-        if version in (51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79):                     # 51: 50 with sweep1's settings (env overrides still win); 52: DEF52
-            use_sweep1(SWEEP68 if version in (72, 73, 74, 75, 76, 77, 78, 79) else SWEEP1)     # 72: 68 with sweep68's best; 73: 72 passing first; 74: LANE74
+        if version in (51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83):                     # 51: 50 with sweep1's settings (env overrides still win); 52: DEF52
+            use_sweep1(SWEEP68 if version in (72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83) else SWEEP1)     # 72: 68 with sweep68's best; 73: 72 passing first; 74: LANE74
             version = 50
         self.version = version                      # 1: the deke, slapshot and close-in shot only (bot1);
         self.struck = -999
@@ -770,6 +792,13 @@ class Bot:
                 self.phase, self.t = "clear", 0     # version 34: shorthanded in our half: clear it up the ice
                 self.note("clear start", ax=ax, ay=ay)
                 return ["C"] + pad(aview(0))
+            if self.v82 and STRAIGHT82["out"][0] <= NET_Y - ay <= STRAIGHT82["out"][1] and abs(ax) < STRAIGHT82["mid"]:
+                mate = self.front_mate82(P, me, s, g)
+                if mate is not None:                # version 82: the straight-on one-timer pass
+                    self.mate, self.relief = mate, False
+                    self.phase, self.t, self.passer = "pass", 0, me
+                    self.note("pass start", ax=round(ax), ay=round(ay), onetimer=True, straight=True)
+                    return ["B"] + pad(dir_to(P[mate]["x"] - m["x"], P[mate]["y"] - m["y"]))
             if self.version in (40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50):
                 act = self.people_carry(P, me, s, g, ax, ay, near, ahead)
                 if act is not None:
@@ -934,7 +963,23 @@ class Bot:
                 return ["C"] + pad(aview(0))
             self.note("shot", kind="clear")
             return pad(aview(0))
+        if self.phase == "threat81":                 # version 81: facing the open teammate, then the slapshot
+            mt = P[getattr(self, "mate81", me)]
+            if self.t < THREAT81["face"]:
+                return pad(dir_to(mt["x"] - m["x"], mt["y"] - m["y"]))
+            self.phase, self.t = "slap", 0
+            self.note("slap start", ay=ay, threat=True)
+            return ["C"] + pad(self.slap_aim)
         if self.phase == "slap":
+            if self.v80 and P[g]["flags"] & 8:
+                far_x = -1 if self.slap_aim == 6 else 1           # screen side of the aim, in the attacker's view
+                if self.t <= 1:
+                    self.w80 = P[g]["x"]
+                elif self.t == (PEOPLE59["windup"] if self.v59 else 20) and getattr(self, "w80", None) is not None:
+                    moved = (P[g]["x"] - self.w80) * far_x * s
+                    self.slides80 = getattr(self, "slides80", []) + [moved >= FAR80["early"]]
+                    self.note("goalie watch", moved=round(moved, 1), slides=sum(self.slides80[-FAR80["last"]:]))
+                    self.w80 = None
             if self.v58 and getattr(self, "slap_aim", None) is not None:
                 if self.t < (PEOPLE59["windup"] if self.v59 else 20):
                     if self.v69 and self.t < PEOPLE59["windup"] - SLAP69["aim_last"]:
@@ -1051,7 +1096,7 @@ class Bot:
         if self.v62 and getattr(self, "cross_slap", False) and ax * sx < PLAY62["slap_at"] and out < C["shoot_out"] + 25                 and (not self.v68 or self.forehand(P, me)) and self.slot79(ax, ay):
             # version 62: the strong shooter's slapshot across the slot, wound up before the middle, at the far post
             self.phase, self.t = "slap", 0
-            self.slap_aim = 2 if P[me]["vx"] * sa > 0 else 6
+            self.slap_aim = self.far80(P, me, sa) if self.v80 else 2 if P[me]["vx"] * sa > 0 else 6
             self.note("cross slap", ax=round(ax), out=round(out), vx=round(vx, 2), open=self.goalie_open(P, me))
             self.plan, self.cross_slap = None, False
             return ["C"] + pad(self.slap_aim)
@@ -1250,7 +1295,7 @@ class Bot:
         s = getattr(self, "att_s", 1)
         moving = abs(m["vx"]) >= PEOPLE58["moving"]
         side = m["vx"] if moving else -P[getattr(self, "att_g", self.theirs[-1])]["x"] or 1
-        self.slap_aim = 2 if side * s > 0 else 6
+        self.slap_aim = self.far80(P, me, s) if self.v80 else 2 if side * s > 0 else 6
         chance = chance if moving else chance * PEOPLE58["standing"]
         if self.v59 and not self.goalie_open(P, me):
             chance *= PEOPLE59["closed"]           # the goalie square: now and then anyway
@@ -1275,6 +1320,15 @@ class Bot:
         else a strong shooter's slapshot moving across (phase "slap"), else "wrist" from the prime area with the goalie
         off the line; the kind started, or None (carry on)."""
         m = P[me]
+        T81 = THREAT83 if self.v83 else THREAT81
+        if self.v81 and not passed and (self.v83 or round(m["shp"] / 5) >= PLAY62["strong"]) and self.slot79(ax, ay)                 and SLOT79["out"][0] <= NET_Y - ay and self.rng.random() < T81["chance"]:
+            mate = self.open_mate(P, me, s, g)
+            if mate is not None:                    # version 81: face him, then the slapshot away from him
+                self.phase, self.t, self.mate81 = "threat81", 0, mate
+                sa = getattr(self, "att_s", s)
+                self.slap_aim = 2 if -P[mate]["x"] * sa > 0 else 6
+                self.note("threat start", ax=round(ax), ay=round(ay), mate=mate, aim=self.slap_aim)
+                return "slap"
         if not passed:
             mate = self.open_mate(P, me, s, g)
             if mate is not None:
@@ -1285,7 +1339,7 @@ class Bot:
         across = abs(m["vx"]) >= SHOT75["moving"]
         if across and round(m["shp"] / 5) >= PLAY62["strong"] and PEOPLE56["slap_in"] < NET_Y - ay < PEOPLE55["far_out"]                 and self.forehand(P, me) and self.slot79(ax, ay) and self.slap_visit75():
             self.phase, self.t = "slap", 0
-            self.slap_aim = 2 if m["vx"] * getattr(self, "att_s", s) > 0 else 6     # the far post, the way he moves
+            self.slap_aim = self.far80(P, me, getattr(self, "att_s", s)) if self.v80 else                 2 if m["vx"] * getattr(self, "att_s", s) > 0 else 6     # the far post, the way he moves
             self.note("slap start", ay=ay, across=True, instead="wrist")
             return "slap"
         kind = "wrist" if ay > PEOPLE41["prime"][0] and abs(ax) < PEOPLE41["prime"][1] and self.goalie_open(P, me) else None
@@ -1293,6 +1347,33 @@ class Bot:
             kind = "wrist"                          # version 77: held long enough: the shot
         self.k75 = (kind, self.frame)                # the plain wrist shot's go-ahead this frame (offence's chain)
         return kind
+
+    def far80(self, P, me, s):
+        """Version 80: the slapshot's aim, the far side (FAR80), or near / far at random against a person in goal who
+        has been sliding there early."""
+        m = P[me]
+        side = -m["x"] if abs(m["x"]) >= FAR80["mid"] else (m["vx"] or 1)   # screen x of the far post
+        far = 2 if side * s > 0 else 6
+        hist = getattr(self, "slides80", [])[-FAR80["last"]:]
+        if sum(hist) >= FAR80["slides"] and self.rng.random() < 0.5:
+            return 8 - far if far != 0 else 4                                 # the near side (2 <-> 6)
+        return far
+
+    def front_mate82(self, P, me, s, g):
+        """Version 82: a teammate in front of the net (STRAIGHT82), open, with a clear lane; else None."""
+        K = STRAIGHT82
+        for k in self.mine:
+            if k == me or P[k]["pos"] in (0, 0xFF):
+                continue
+            t = P[k]
+            tax, tay = s * t["x"], s * t["y"]
+            if not (NET_Y - tay < K["front"] and abs(tax) < K["front_mid"] and tay < NET_Y - 4):
+                continue
+            if any(math.hypot(P[o]["x"] - t["x"], P[o]["y"] - t["y"]) < K["open"] for o in self.theirs if o != g):
+                continue
+            if self.lane_ok74(P, me, k, g):
+                return k
+        return None
 
     def slot79(self, ax, ay):
         """Version 79: a slapshot allowed here (SLOT79; always before 79)."""

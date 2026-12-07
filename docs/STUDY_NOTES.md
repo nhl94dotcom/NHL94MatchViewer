@@ -10409,6 +10409,25 @@ Between periods the ROM itself writes a few lines about the game, from what it a
   middle and 40-130 out; 16 games): xG -0.05 +- 0.56, goals -0.06 +- 0.74, xG against +0.08 +- 0.25 (the same
   strength); slapshots 1.7 a 15:00 scoring 0.19 (75: 2.1 scoring 0.06). Adopted as the default the same day (the
   user's rule, no loss).
+  **Versions 80-83** (2026-12-07, the user: always aim at the far side, unless a person in goal slides there early;
+  threaten a one-timer to get an open slapshot; their "straight-on" one-timer). 16 paired games each.
+  **80** (FAR80: every slapshot held at the post on the other side of the ice from the shooter; against a goalie a
+  person controls, his move toward that post during each wind-up is watched, and with 2 of the last 4 slid early the
+  aim is near or far at random; the computer's goalie never triggers it, so only bot_live can try that part):
+  against 79 xG -0.14 +- 0.38, goals -0.25 +- 0.40 (the same strength; 1.4 slapshots a 15:00, too few to rate the
+  aim). Adopted as the default (the user's rule, no loss).
+  **82** (STRAIGHT82: the carrier 110-175 out within 45 of the middle, a teammate within 80 out and 35 of the
+  middle, open and with a clear lane: the one-timer pass to him): 26 started, against 80 xG -0.26 +- 0.43. Of the
+  21 passes from there toward the front, 6 were one-timed (1 goal, 2.2 xG), 6 taken, 6 picked off, 3 pass shots;
+  the computer's teammates come out to meet the pass (struck about 90 out) instead of waiting at the net. Not
+  adopted. In people's games (491 one-timers, 36% scored) the strict straight-on pass is rare: 7, 2 goals; a pass
+  from the high slot (60-100 out, within 45 of the middle) to the front scored 15 of 22 (68%), the best set-up there.
+  **81 / 83** (THREAT81 / THREAT83: in SLOT79's area with a teammate open for the one-timer, face him for 10 frames,
+  then slap at the post on the other side from him; 81 strong shooters only, 30% of the chances, came up once in 4
+  games and was stopped; 83 any shooter, 60%): 83 against 80 xG -0.06 +- 0.47. Its 10 plays gave 4 slapshots; in 6
+  the puck was lost before the release. The turn and the full wind-up are slower than the opening (the user: such
+  openings last a second at most). Not adopted. People's passes out of a slapshot wind-up (the other way round) are
+  as rare: 5 after a wind-up of 0.3 s (real) or more, of about 5,800 passes.
 - **Visitors' penalty shots, NHL 94 goal sounds** (`gen_goal_sounds_check.py ps`, 40 trials, the build against its
   control with the siren put back, odd trials a visitors' penalty shot): 24 penalty-shot goals, all as intended. 18
   home goals (9 for home team 0, horn and cheer against the control's siren and cheer; 9 for team 3, the siren in
