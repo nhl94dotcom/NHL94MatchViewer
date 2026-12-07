@@ -2715,3 +2715,23 @@ page Advanced "Chances" table (Stopped, Exit%, Loose%, Slot passes):
 
 In those 60 games a team averaged about 25 exit tries a game. Checked frame by frame on a few of each kind in
 2026-12-05_225955. A game recorded from part-way through (fill_partial) has these counts for its recorded part only.
+
+## Win probability (2026-12-06)
+
+Each team's chance to win from any moment (viewer `winProb`): a team stats row (with "· a tie at the end" when it is
+0.5% or more; hidden once the game is over), a thin solid line on the Game flow strip (the home team's chance plus half
+a tie, up; sampled every 2.5 game s and around each goal) and the strip's tooltip.
+
+- **The model** is LEAGUE_RESULTS "Win probability"'s plain one, which fits every league game since 2013 within 1-4
+  points: both teams score at random (Poisson) at the leagues' rate for the regulation time left. Even strength:
+  0.00414 goals a team a game second (Genesis: 3.73 regulation goals a team a game) and 0.00485 (SNES: 4.36). A power
+  play from the leagues' 30% (Genesis) / 41% (SNES) power-play goals and 0.21 / 0.27 short-handed goals a power play,
+  over the league ROMs' 1-minute minors: power play 0.00604 / 0.00868, short-handed 0.00342 / 0.00457. They apply
+  while the box holds more of one team (`penCount`), for the time left on its shortest penalty being served (the stat
+  snapshots' `pen.left`); then even strength. A tie goes to sudden-death overtime (600 game s Genesis, 300 SNES) and
+  may stay a tie; in overtime the next goal wins on the clock left; a lead after regulation is decided.
+- **Checked:** a 1-goal lead with 60 game s left 90% (the leagues: 90%), a 2-goal lead after two periods 89% (91%),
+  1-0 after 60 game s 65% (68%). Like the leagues' plain model it is a little low early, as the leader tends to be the
+  better player; it doesn't know who the players are.
+- **Score adjustment** (the sixth advanced stat considered) was left out: LEAGUE_RESULTS "No score effects" shows
+  leaders don't sit back in this game, so there is nothing to adjust shares for.
