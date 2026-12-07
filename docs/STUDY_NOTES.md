@@ -12509,3 +12509,22 @@ call to home slot 4) the lock ended at frame 1077 with the injured player still 
 again 1381-1514). The three calls with him unlocked all stopped on slot 4's side (his lock, his pf2pen, an impact
 of 5): nothing in checkfight looks at the injured player then, so an unpenalized, unlocked hitter would have reached
 ChkFightValue's roll. (The trace's first runs read the ring from e.ram, whose words are little-endian: thrown out.)
+
+**injuredFightFix, "No stoppage fights with injured players"** (NOSE4Web e0aca74 / 4a501e1, 2026-12-07;
+glhl_injured_stoppage_fix 2501BE3E = glhl_injured_fix with the option on: 37 bytes, the checksum, 30 bytes at $1E2BC0
+and `jsr $1E2BC0` at $200232 in the clock test's `btst`, the tool's NOPs after it; the routine returns at once with the
+clock running, else drops its return when either player has pflags2 bit 2). `gen_checkfight_trace.py` (the test placed
+after the +$34 tests). The plain trace (4 games, 17 injury stoppages, 4,416 calls) never reached it: every call with
+the injured player came while he was locked (pfalock stopped 1,362 of them, an impact under 10 the other 26). Forced
+(`--contact`: from 60 frames into an injury stoppage, while he is on the ice, the nearest unpenalized opposing skater
+put 6 units beside him, both locks cleared, both impacts $100; 2 games a build): on the fix 97 calls paired him,
+unlocked, with an unpenalized opponent at impact $100; the new test ended all 97, and every one of them also passed the
+tests after it (puck on $18, no fight on, gsp under 3), so on the old build each would have gone to ChkFightValue's
+roll. On the old build the forced calls never got that far (the player called for the injury, pf2pen, kept touching
+him, or a fight was already on), so no old-build fight with him was seen directly. No fight with an injured player on
+either build. The rest against glhl_injured_fix (a build's random numbers part from its base's at the first drop, so
+rates): stoppage fights with no one injured (ratings 14 through stoppages, injury-prone copy, 3 games) 54 at 58
+stoppages against 84 at 89; late-check fights, pad 1 (3 games) 26 at 35 against 33 at 42, both pads (2) 33 at 39
+against 25 at 27; ordinary fights, ratings 14 in play (1 game) 38 at 42 against 62 at 67. Every stoppage resumed on
+both (the longest about 6,300 frames, fights' penalty scenes); one run ended early because the harness took another
+game's intermission highlights (gsp 3) for overtime, and the game played on into period 2.

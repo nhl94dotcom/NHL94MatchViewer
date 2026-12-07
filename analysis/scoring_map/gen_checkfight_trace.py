@@ -16,7 +16,18 @@ never pressed, pad 1 home and pad 2 visitors idle in play so both teams get hurt
 (an injury animation, $1AF4 / $145C, at any frame of it) frame by frame (their pflags lock bit, animation, pflags2,
 position, roster index, x and y to 16) until the drop, and every checkfight call with its exit.
 
-python gen_checkfight_trace.py ROM OUT.json FRAMES SEED"""
+On a build with NOSE4Web's injuredFightFix (a jsr at $200232: with the clock stopped, either player pf2unav ends
+checkfight) that test is taken in its place, after the +$34 tests.
+
+--unlock: at a stoppage an injured player's lock (pflags bit 5) is cleared every frame while he keeps pf2unav: his
+lock "ending early", so checkfight's own pfalock test can't stop a call with him and injuredFightFix's test is reached.
+MODE victim: pad 1 skates at an injured visitor and checks him (gen_injured_fight_check), with the fight ratings 14.
+
+--contact: from 60 frames into a stoppage, every frame while an injured player (pf2unav, his own record) is on the ice,
+the nearest opposing skater (not fighting, penalized or unavailable) is put 6 units beside him, both locks cleared and
+both impacts $100 (a late hit's): the case injuredFightFix is for, with every other test of checkfight passed.
+
+python gen_checkfight_trace.py ROM OUT.json FRAMES SEED [idle|victim] [--unlock] [--contact]"""
 import json
 import struct
 import sys
@@ -32,6 +43,7 @@ SITE, TARGET, STUB = 0x200136, 0x2001DE, 0x1F0000
 LOG, CNT, PTR, N, SZ = 0xFFE020, 0xFFE000, 0xFFE004, 128, 32
 INJ = {0x1AF4, 0x145C}
 GMODE = 0xC2EA
+INJ_TEST = False      # set in main: the ROM has NOSE4Web's injuredFightFix (a jsr at $200232, 2026-12-07)
 
 
 def stub():
@@ -102,6 +114,8 @@ def exit_of(x):
     for side in ("a3", "a2"):
         if x[side]["w34"] == 0:
             return f"+$34 zero ({side})"
+    if INJ_TEST and x["gmode"] & 1 and (x["a3"]["pflags2"] & 4 or x["a2"]["pflags2"] & 4):
+        return "FIGHT past injuredFightFix" if x["after"] & 1 and not x["a3"]["pflags2"] & 1 else "injured (injuredFightFix)"
     if x["gmode"] & 0x10:
         return "gmode bit 4"
     if x["puck_pf2"] & 1:
@@ -127,6 +141,28 @@ class Trace(InjRun):
     def watch(self):
         super().watch()
         e = self.e
+        if getattr(self, "contact", False) and e.b(GMODE) & 1 and self.cur_stop is not None                 and self.frame - self.cur_stop["f"] >= 60:
+            for k in list(self.cur_stop["track"]):    # --contact: a late hit on the injured player, his lock ended
+                r = self.rec(k)
+                if not e.b(r + 0x63) & 4 or self.pos(k) == 0:
+                    continue                          # gone (a substitute has his record) or a goalie
+                opp = [j for j in (range(6, 12) if k < 6 else range(6)) if 1 <= self.pos(j) <= 5
+                       and not e.b(self.rec(j) + 0x63) & 0x15]
+                if not opp:
+                    continue
+                j = min(opp, key=lambda j: (s16(e.w(self.rec(j))) - s16(e.w(r))) ** 2 + (s16(e.w(self.rec(j) + 0x14)) - s16(e.w(r + 0x14))) ** 2)
+                o = self.rec(j)
+                e.setw(o, (e.w(r) + 6) & 0xFFFF)          # beside him
+                e.setw(o + 0x14, e.w(r + 0x14))
+                for q in (r, o):
+                    e.setb(q + 0x62, e.b(q + 0x62) & ~0x20)
+                    e.setw(q + 0x32, 0x100)
+                self.forced = getattr(self, "forced", 0) + 1
+        if getattr(self, "unlock", False) and e.b(GMODE) & 1:
+            for k in range(12):                       # --unlock: an injured player (pf2unav, in an injury animation or
+                r = self.rec(k)                       # once in one this stoppage) is never locked: his lock "ends early"
+                if e.b(r + 0x63) & 4 and (e.w(r + 0x58) in INJ or (self.cur_stop and k in self.cur_stop["track"])):
+                    e.setb(r + 0x62, e.b(r + 0x62) & ~0x20)
         c = e.w(CNT)
         new = (c - self.cnt) & 0xFFFF
         if new > N:
@@ -168,10 +204,15 @@ class Trace(InjRun):
 
 def main():
     rom, out, FR, seed = sys.argv[1], Path(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4])
+    mode = next((x for x in sys.argv[5:] if not x.startswith("--")), "idle")
     lowload.gentle()
+    global INJ_TEST
+    INJ_TEST = Path(rom).read_bytes()[0x200232:0x200234] == bytes.fromhex("4EB9")
     out.parent.mkdir(parents=True, exist_ok=True)
     trom, crc = trace_rom(rom, out.parent / out.stem)     # its own folder: runs side by side write their own copies
-    r = Trace(trom, seed, "idle", False, False, False, optfight=0xDF00, force_always=True)
+    r = Trace(trom, seed, mode, False, False, False, optfight=0xDF00, force_always=True)
+    r.unlock = "--unlock" in sys.argv
+    r.contact = "--contact" in sys.argv
     res = r.go(FR)
     injured_stops = set(r.inj_track)
     by = Counter()
@@ -181,7 +222,7 @@ def main():
         inj = x["stop"] in injured_stops
         with_inj = inj and any(x[s]["slot"] in r.inj_track[x["stop"]]["track"] for s in ("a3", "a2"))
         by[("injury stoppage" if inj else "other stoppage", "with the injured player" if with_inj else "others", x["exit"])] += 1
-    summary = dict(rom=Path(rom).name, trace_rom=Path(trom).name, trace_crc=crc, seed=seed, frames=r.frame, overflow=r.overflow,
+    summary = dict(rom=Path(rom).name, injured_fight_fix=INJ_TEST, mode=mode, unlock=r.unlock, contact=r.contact, forced_frames=getattr(r, 'forced', 0), trace_rom=Path(trom).name, trace_crc=crc, seed=seed, frames=r.frame, overflow=r.overflow,
                    stoppages=r.stopn, injury_stoppages=len(injured_stops), calls=len(r.calls),
                    exits=[[*k, v] for k, v in sorted(by.items())])
     out.write_text(json.dumps(dict(summary=summary, injured=r.inj_track,
