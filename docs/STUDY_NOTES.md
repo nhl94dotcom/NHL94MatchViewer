@@ -10351,6 +10351,15 @@ Between periods the ROM itself writes a few lines about the game, from what it a
   against 1.75) and attacking-zone passes were completed 58%. The extra passes are the bot's weak ones (attacking-zone
   completion 57% against people's 63%), so passing more doesn't buy people's chance quality. Stopped at 15 games;
   72 stays the default. The gap to work on is the pass itself (which teammate, the lead, the moment), not how often.
+  **The bot's attacking-zone passes** (2026-12-07, `runs/pass_quality.py`: 515 of version 72's against 1,780 of
+  people's; at release the receiver (the one who got it, else the teammate nearest the puck's line), length, lane (the
+  nearest opponent to the line), his cover, the passer's pressure, the direction). Completed 59% against 65%; at
+  people's rates for the same lane, cover and direction they would be 65%, so the choice of pass isn't the gap. In
+  tight lanes (an opponent within 25 of the line) the bot completes 44-47% at every length, people 53-55%; in open
+  lanes it matches them (68-79% against 73-80%). Its picked-off passes go to a defender nearer the passer (median 53
+  against 65) who was closing on him more slowly (-5 against -12 over the last 15 samples): it passes past a defender
+  already standing in the lane's first part. Shape: the bot's passes are short (34% under 60 against 15%) and toward the
+  net or the slot (33% / 36% against 16% / 20%); people pass back toward the point most (53% against 23%).
 - **Visitors' penalty shots, NHL 94 goal sounds** (`gen_goal_sounds_check.py ps`, 40 trials, the build against its
   control with the siren put back, odd trials a visitors' penalty shot): 24 penalty-shot goals, all as intended. 18
   home goals (9 for home team 0, horn and cheer against the control's siren and cheer; 9 for team 3, the siren in
