@@ -10450,7 +10450,9 @@ Between periods the ROM itself writes a few lines about the game, from what it a
   **87** (SWITCH87): as 86 with C every 60 frames, and a B tap when a teammate goal-side of the carrier is 10 nearer the
   puck's spot 16 frames on (the game's switch on the release): switches 37 a minute, 21 from behind, 81% goal-side; behind
   35%; within 40 of the slot with the carrier in our zone 21% (85: 14%, people 33%); 4 games: penalties 6 (85: 7), xG
-  against 10.9 (13.0). The default from 2026-12-07; 16 paired games against 84 to follow.
+  against 10.9 (13.0). The default from 2026-12-07. 16 paired games against 84: xG against -0.66
+  a game (-1.9 standard errors), xG for -1.01 (-1.5), goals -0.81, penalties -0.44: even overall; the attack's drop
+  probably the switch leaving it controlling a deep skater when it wins the puck back. Kept (the user, 2026-12-07).
 - **Visitors' penalty shots, NHL 94 goal sounds** (`gen_goal_sounds_check.py ps`, 40 trials, the build against its
   control with the siren put back, odd trials a visitors' penalty shot): 24 penalty-shot goals, all as intended. 18
   home goals (9 for home team 0, horn and cheer against the control's siren and cheer; 9 for team 3, the siren in
