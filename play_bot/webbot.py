@@ -15,6 +15,7 @@ class Live:
 
     def __init__(self):
         self.block = bytes(BLOCK[1])
+        self.score = {}                         # the score words (0xC6DA Home, 0xCA3E Away), from the page
 
     def _off(self, a):
         o = a - BLOCK[0]
@@ -26,6 +27,8 @@ class Live:
         return self.block[self._off(a) ^ 1]
 
     def w(self, a):
+        if a in self.score:
+            return self.score[a]
         return struct.unpack_from("<H", self.block, self._off(a))[0]
 
     def sw(self, a):
@@ -37,10 +40,12 @@ bot = None
 playing = (None, None)          # (team, version) the bot was made for
 
 
-def step(block, team, version):
-    """One frame: block (the page's Uint8Array), the bot's team (0 Home, 1 Away), the version; the buttons to hold."""
+def step(block, team, version, home_goals=None, away_goals=None):
+    """One frame: block (the page's Uint8Array), the bot's team (0 Home, 1 Away), the version, the score; the buttons
+    to hold."""
     global bot, playing
     live.block = bytes(block.to_py()) if hasattr(block, "to_py") else bytes(block)
+    live.score = {} if home_goals is None else {0xC6DA: int(home_goals), 0xCA3E: int(away_goals)}
     if bot is None or playing != (team, version):
         bot, playing = Bot(team, version), (team, version)
     return " ".join(bot.step(live))

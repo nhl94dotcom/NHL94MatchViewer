@@ -35,6 +35,7 @@ from bot import Bot  # noqa: E402
 
 FRAME_COUNTER, CONT2TEAM, PAD2 = 0xB03E, 0xC32A, 0xBEF1
 BLOCK = (0xB000, 0x900)                                 # the object records, the puck carrier ($B7AA), the counter
+SCORE_WORDS = (0xC6DA, 0xCA3E)                          # Home, Away goals
 # the keypad's scan codes (without the extended flag: the keypad, not the arrow keys)
 KEYS = {"UP": 0x48, "DOWN": 0x4C, "LEFT": 0x4B, "RIGHT": 0x4D, "A": 0x47, "B": 0x49, "C": 0x52}
 BITS = {"UP": 0x01, "DOWN": 0x02, "LEFT": 0x04, "RIGHT": 0x08, "B": 0x10, "C": 0x20, "A": 0x40}   # $BEF1 (as $BEEF)
@@ -99,10 +100,14 @@ class Live:
     sw (Genesis addresses; bytes at A XOR 1, words little-endian in the host copy)."""
 
     def __init__(self, emu):
-        self.emu, self.block = emu, None
+        self.emu, self.block, self.score = emu, None, {}
 
     def refresh(self):
         self.block = self.emu.read(*BLOCK)
+        for s in SCORE_WORDS:                               # the score (version 94 presses harder behind)
+            raw = self.emu.read(s, 2)
+            if raw is not None:
+                self.score[s] = struct.unpack_from("<H", raw, 0)[0]
         if self.block is None:
             raise ConnectionError("RetroArch went away")
 
@@ -116,6 +121,8 @@ class Live:
         return self.block[self._off(a) ^ 1]
 
     def w(self, a):
+        if a in self.score:
+            return self.score[a]
         return struct.unpack_from("<H", self.block, self._off(a))[0]
 
     def sw(self, a):

@@ -328,6 +328,38 @@ SLAP90 = {"moving": 0.3, "k": 1.0, "band": (0, 14)}
 # of the slot 36% of the time, in that pass lane 15%; version 89 14%, 11%; in the user's game against it 0%, 6%
 # (runs/slot_lane.py). 86-87's backcheck took a slot defender back out to the carrier in the corner ("behind the play")
 SLOT91 = {"zone": 130, "slot_out": 35, "margin": 10, "press": 60, "lane_at": 30, "hold": 40, "there": 5}
+# version 92 (2026-12-07, the user: it seldom scores or even tries a deke skating in on goal with no defender near).
+# In on goal alone (60-200 out, within 80 of the middle, moving in over 0.4 a frame; no skater of theirs within 'near'
+# nor goal-side within 'ahead'): people (974 such chances) shot 39%, passed 34%, lost it 15%, scored 8% a chance, the deke
+# their most common shot (101, 26 in); version 89 (117) shot 26%, passed 36%, lost 26%, 3% (runs/alone_in.py), its deke
+# only from the gate's exact entry. 92 drops the passes and set-ups then and skates the deke's lane to the gate (a
+# right-hander already on the right mirrored, DEKE12R; people dekes from either side alike: 29% / 28%), entering on
+# version 26's loose test; past the gate's line, the wrist shot. A defender closing in before the deke ends it.
+ALONE92 = {"out": (60, 200), "mid": 80, "in": 0.4, "near": 45, "ahead": 90}
+# version 93 (2026-12-07): 90's aim at the release spot on every slapshot across. 90 gated shot75's and people_carry's
+# starts only: its slapshots fell from 19 to 6 (16 games), and the cross-crease plan's, wound up 'before the middle'
+# (PLAY62 slap_at) and never checked, still came out 40+ past the far post. Shot speed grows with the wind-up's
+# length (GENESIS_SHOOTING 4.3), so the start is timed, not the release: all three starts need the release (now +
+# wind-up x speed across) within 'band' along the motion (the far post at 18); the cross plan may start within
+# 'cross_mid' of the middle (slot79's 35 is too narrow to wind up at the near post); a skater slowed in the wind-up
+# holds C up to 'extra' frames more until the puck is 'line' along
+SLAP93 = {"band": (4, 16), "cross_mid": 60, "extra": 24, "line": 2}
+# version 94 (2026-12-07, the user's brief for a bot worth playing: forecheck a little, but charge back with C when
+# only 0-1 skaters are back; defend one-timer passes, cross-crease shots and slapshots, now and then pressing in the
+# corners, more when losing; dekes; one-timers as they are): 89 with 91's slot and 92's breakaways, and
+# FORE94: the other side carrying in its own end (past our attacking blue line, 'blue'), 'short' or fewer of my
+# teammates in our half and the carrier farther than 'engage': skate back to the middle of our half ('spot_x' of his
+# x, 'spot_y' on our side of centre), C every 'every' frames while moving that way (a burst without the puck draws no
+# penalty), gliding once within 'there'. People with the carrier in his own end: 0-1 back 66% of the time, heading
+# back 36% either way, within 40 of him 21-29%; version 89 against the computer 46-49% within 40, back 28%
+# (runs/forecheck.py).
+# CORNER94: each time the other side brings the puck into our zone, 'base' of the time ('losing' when behind) the
+# controlled skater presses the carrier (the goal-side rules) instead of 91's slot and pass lane.
+# CREASE94: chasing a loose puck within 'r' of their net with their goalie within 'goalie' of it: stop at 'r' out
+# (92's breakaways drew interference twice as often: 4 against 2 in 16 games)
+FORE94 = {"blue": 89, "short": 1, "engage": 40, "spot_x": 0.3, "spot_y": 50, "every": 30, "there": 12}
+CORNER94 = {"base": 0.15, "losing": 0.4}
+CREASE94 = {"r": 32, "goalie": 22}
 if __import__("os").environ.get("NHL94_DEF53"):
     DEF53.update(__import__("json").loads(__import__("os").environ["NHL94_DEF53"]))
 
@@ -580,48 +612,51 @@ def use_sweep1(sw=None):
 
 class Bot:
     def __init__(self, team=0, version=32):
-        self.rng = __import__("random").Random(7919 * team + (51 if version in (52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91) else version))   # version 40's draws
+        self.rng = __import__("random").Random(7919 * team + (51 if version in (52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94) else version))   # version 40's draws
         self.v52 = version == 52
-        self.v53 = version in (53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91)
-        self.v54 = version in (54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91)
-        self.v55 = version in (55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91)
-        self.v56 = version in (56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91)
-        self.v57 = version in (57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91)
-        self.v58 = version in (58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91)
-        self.v59 = version in (59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91)
-        self.v60 = version in (60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91)
-        self.v61 = version in (61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91)
-        self.v62 = version in (62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91)
-        self.v63 = version in (63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91)
+        self.v53 = version in (53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94)
+        self.v54 = version in (54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94)
+        self.v55 = version in (55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94)
+        self.v56 = version in (56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94)
+        self.v57 = version in (57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94)
+        self.v58 = version in (58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94)
+        self.v59 = version in (59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94)
+        self.v60 = version in (60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94)
+        self.v61 = version in (61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94)
+        self.v62 = version in (62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94)
+        self.v63 = version in (63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94)
         self.v64 = version == 64
         self.v65 = version == 65
         self.v66 = version == 66
-        self.v67 = version in (67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91)
-        self.v68 = version in (68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91)
+        self.v67 = version in (67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94)
+        self.v68 = version in (68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94)
         self.v69 = version == 69
         self.v71 = version == 71            # 71: 68 taking the puck to the low wing (LOW71) before the one-timer pass
         self.v70 = version == 70            # 70: 68 with the one-timer pass only when it goes WIDE70 across
         self.v73 = version == 73            # 73: 72 passing before a wrist shot from outside the prime area (FIRST73)
         self.v74 = version in (74, 76, 77)           # 74: 72 with its pass lanes checked where the defenders will be (LANE74)
-        self.v75 = version in (75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91)           # 75: 72 with one-timer passes for its plain wrist shots (SHOT75)
+        self.v75 = version in (75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94)           # 75: 72 with one-timer passes for its plain wrist shots (SHOT75)
                                             # 76: 75 with 74's pass lanes (a pass held back is carried on, not shot)
         self.v78 = version == 78            # 78: 75 cycling along its own side's boards (CYCLE78), not across the slot
         self.v83 = version == 83            # 83: 81 for any shooter, more often (THREAT83: 81 came up once in 4 games)
         self.v81 = version in (81, 83)           # 81: 80 threatening the one-timer pass, then the slapshot away from it (THREAT81)
         self.v82 = version == 82            # 82: 80 with the straight-on one-timer from the blue line (STRAIGHT82)
-        self.v84 = version in (84, 85, 86, 87, 88, 89, 90, 91)           # 84: 80 with the high slot's pass to a teammate in front (HIGH84)
-        self.v85 = version in (85, 86, 87, 88, 89, 90, 91)            # 85: 84 mashing B at a faceoff before the drop, the d-pad toward our net (FACEOFF85)
-        self.v86 = version in (86, 87, 88, 89, 90, 91)           # 86: 85 bursting back with C when behind the play (BACK86)
-        self.v87 = version in (87, 88, 89, 90, 91)           # 87: 86 switching with B to a goal-side teammate when behind the play (SWITCH87), bursts at people's rate
-        self.v88 = version in (88, 89, 90, 91)           # 88: 87 aiming the wrist shot away from the goalie measured from the puck's line to the net (AIM88)
-        self.v89 = version in (89, 90, 91)           # 89: 88's aim only with the goalie AIM88["off"]+ off the shot line, else 32's
-        self.v90 = version in (90, 91)           # 90: 89 starting a slapshot across only when the release falls in the net's far half (SLAP90)
-        self.v91 = version == 91            # 91: 90 holding the slot in the pass lane when a teammate is on the carrier in our zone (SLOT91)
-        self.v80 = version in (80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91)           # 80: 79 aiming every slapshot at the far side (FAR80)
-        self.v79 = version in (79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91)           # 79: 75 with slapshots from the slot only (SLOT79)
+        self.v84 = version in (84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94)           # 84: 80 with the high slot's pass to a teammate in front (HIGH84)
+        self.v85 = version in (85, 86, 87, 88, 89, 90, 91, 92, 93, 94)            # 85: 84 mashing B at a faceoff before the drop, the d-pad toward our net (FACEOFF85)
+        self.v86 = version in (86, 87, 88, 89, 90, 91, 92, 93, 94)           # 86: 85 bursting back with C when behind the play (BACK86)
+        self.v87 = version in (87, 88, 89, 90, 91, 92, 93, 94)           # 87: 86 switching with B to a goal-side teammate when behind the play (SWITCH87), bursts at people's rate
+        self.v88 = version in (88, 89, 90, 91, 92, 93, 94)           # 88: 87 aiming the wrist shot away from the goalie measured from the puck's line to the net (AIM88)
+        self.v89 = version in (89, 90, 91, 92, 93, 94)           # 89: 88's aim only with the goalie AIM88["off"]+ off the shot line, else 32's
+        self.v90 = version == 90           # 90: 89 starting a slapshot across only when the release falls in the net's far half (SLAP90)
+        self.v91 = version in (91, 94)           # 91: 89 (not 90) holding the slot in the pass lane when a teammate is on the carrier in our zone (SLOT91)
+        self.v92 = version in (92, 94)           # 92: 89 (not 90-91) taking a breakaway to the deke, no passing (ALONE92)
+        self.v93 = version == 93            # 93: 89 (not 90-92) starting slapshots across to release just inside the far post (SLAP93)
+        self.v94 = version == 94            # 94: 89 + 91 + 92, forechecking / charging back (FORE94), corner pressure for variety (CORNER94), off the crease (CREASE94)
+        self.v80 = version in (80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94)           # 80: 79 aiming every slapshot at the far side (FAR80)
+        self.v79 = version in (79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94)           # 79: 75 with slapshots from the slot only (SLOT79)
         self.v77 = version == 77            # 77: 76 shooting once it has held the puck HOLD77 frames in the zone
-        if version in (51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91):                     # 51: 50 with sweep1's settings (env overrides still win); 52: DEF52
-            use_sweep1(SWEEP68 if version in (72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91) else SWEEP1)     # 72: 68 with sweep68's best; 73: 72 passing first; 74: LANE74
+        if version in (51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94):                     # 51: 50 with sweep1's settings (env overrides still win); 52: DEF52
+            use_sweep1(SWEEP68 if version in (72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94) else SWEEP1)     # 72: 68 with sweep68's best; 73: 72 passing first; 74: LANE74
             version = 50
         self.version = version                      # 1: the deke, slapshot and close-in shot only (bot1);
         self.struck = -999
@@ -662,6 +697,12 @@ class Bot:
         """The buttons to hold this frame."""
         self.frame += 1
         P, owner = self.read(e)
+        if self.v94:                                # the score (the live runners read it beside the block)
+            try:
+                h, w = e.w(0xC6DA), e.w(0xCA3E)
+                self.diff = (h - w) if self.mine[0] == 0 else (w - h)
+            except KeyError:
+                self.diff = 0
         me = next((k for k in self.mine if P[k]["flags"] & 8), None)
         if me is None:
             return []
@@ -789,9 +830,16 @@ class Bot:
         # deke, DEKE12R: the deke runs' 57-66%, the game favouring swings to the shooter's own left); 11 always
         # crossed to the left and was checked on the way. A left-hander's swing to his right doesn't get the puck
         # across, so left-handers still cross
+        if self.v92:
+            alone = self.alone92(P, me, s, ax, ay)
+            if not getattr(self, "bk92", False) and alone and self.phase in ("carry", "free", "shot"):
+                self.bk92, self.side = True, (-1 if ax > 10 and hand == "R" else 1)
+                self.note("breakaway", ax=round(ax), ay=round(ay), side=self.side)
+            elif getattr(self, "bk92", False) and (ay < 89 or (not alone and self.phase in ("carry", "free", "shot"))):
+                self.bk92, self.side = False, 1
         if self.version in (12, 24, 28) and (ay < LANE[0] or self.phase in ("free", "shot")):
             self.side = -1 if ax > 10 and hand == "R" else 1
-        mx = getattr(self, "side", 1) if self.version in (12, 24, 28) else 1
+        mx = getattr(self, "side", 1) if self.version in (12, 24, 28) or (self.v92 and getattr(self, "bk92", False)) else 1
         ax = mx * ax
         deke = self.deke if mx > 0 else DEKE12R
         vxa = mx * s * m["vx"]                      # across speed toward the middle (left side's view)
@@ -826,6 +874,8 @@ class Bot:
             if self.stuck >= 2:                     # pinned (against the goalie or the boards): go sideways
                 self.stuck = 0 if self.t % 30 == 29 else self.stuck
                 return pad(aview(2 if ax < 0 else 6))
+            if self.v92 and getattr(self, "bk92", False):
+                return self.breakaway92(m, s, ax, ay, vxa, aview, hand)
             if self.version in (7, 8):
                 ea = self.ea_carry(m, s, ax, ay, hand, near, ahead)
                 if ea is not None:
@@ -1043,6 +1093,11 @@ class Bot:
                     self.note("goalie watch", moved=round(moved, 1), slides=sum(self.slides80[-FAR80["last"]:]))
                     self.w80 = None
             if self.v58 and getattr(self, "slap_aim", None) is not None:
+                if self.v93 and self.t <= 1:
+                    self.dir93 = (1 if m["vx"] > 0 else -1) if abs(m["vx"]) >= SLAP90["moving"] else 0
+                wu = PEOPLE59["windup"] if self.v59 else 20
+                if self.v93 and getattr(self, "dir93", 0) and wu <= self.t < wu + SLAP93["extra"] and m["x"] * self.dir93 < SLAP93["line"]:
+                    return ["C"] + pad(self.slap_aim)   # version 93: not lined up yet: hold the wind-up
                 if self.t < (PEOPLE59["windup"] if self.v59 else 20):
                     if self.v69 and self.t < PEOPLE59["windup"] - SLAP69["aim_last"]:
                         return ["C"]                    # version 69: no turning during the wind-up
@@ -1074,6 +1129,35 @@ class Bot:
         self.phase, self.t, self.passer = "pass", 0, me
         self.note("pass start", ax=ax, ay=ay, first=True, onetimer=not relief)
         return True
+
+    def alone92(self, P, me, s, ax, ay):
+        """Version 92: in on goal with no defender near (ALONE92)."""
+        m, A = P[me], ALONE92
+        if not (A["out"][0] <= NET_Y - ay <= A["out"][1] and abs(ax) < A["mid"] and s * m["vy"] > A["in"]):
+            return False
+        for k in self.theirs:
+            if P[k]["pos"] == 0:
+                continue
+            d = math.hypot(P[k]["x"] - m["x"], P[k]["y"] - m["y"])
+            if d < A["near"] or (s * (P[k]["y"] - m["y"]) > 0 and d < A["ahead"]):
+                return False
+        return True
+
+    def breakaway92(self, m, s, ax, ay, vxa, aview, hand):
+        """Version 92: the breakaway (mirrored by offence for a right-hander on the right): the deke's entry on
+        version 26's loose test, past the gate's line the wrist shot, else the lane to the gate."""
+        L = LOOSE[False]
+        if GATE[1] - 15 < ay < GATE[1] + 35 and abs(ax - GATE[0]) < L[0] and L[1] < vxa < L[2] and s * m["vy"] > L[3]:
+            self.phase, self.t = "drive", 0
+            self.note("deke start", ax=ax, ay=ay, v=round(math.hypot(m["vx"], m["vy"]), 2), hand=hand, breakaway=True)
+            return pad(aview(1))
+        if ay >= GATE[1] + 35:
+            self.phase, self.t = "wrist", 0
+            self.note("wrist start", ax=ax, ay=ay, breakaway=True)
+            return []
+        k = min(1.0, max(0.0, (ay - LANE[0]) / (GATE[1] - 15 - LANE[0])))
+        want = 0.5 * k + 0.03 * (LANE[1] + (GATE[0] - LANE[1]) * k - ax)
+        return pad(aview(1 if vxa < want - 0.12 else 7 if vxa > want + 0.12 else 0))
 
     def planned_play(self, P, me, s, g, m, ax, ay, hand, near, ahead):
         """Version 60: the plan drawn on entering the attacking zone (PLAYS60), its buttons, or None for the usual plays."""
@@ -1155,7 +1239,7 @@ class Bot:
             self.note("cross too close", ax=round(ax), out=round(out))
             return None
         go = steer(-sx * C["across"], C["in"])
-        if self.v62 and getattr(self, "cross_slap", False) and ax * sx < PLAY62["slap_at"] and out < C["shoot_out"] + 25                 and (not self.v68 or self.forehand(P, me)) and self.slot79(ax, ay):
+        if self.v62 and getattr(self, "cross_slap", False) and (self.slap_line90(P, me) == "now" if self.v93 else ax * sx < PLAY62["slap_at"]) and out < C["shoot_out"] + 25                 and (not self.v68 or self.forehand(P, me)) and (abs(ax) < SLAP93["cross_mid"] if self.v93 else self.slot79(ax, ay)):
             # version 62: the strong shooter's slapshot across the slot, wound up before the middle, at the far post
             self.phase, self.t = "slap", 0
             self.slap_aim = self.far80(P, me, sa) if self.v80 else 2 if P[me]["vx"] * sa > 0 else 6
@@ -1411,7 +1495,7 @@ class Bot:
             self.slap_aim = self.far80(P, me, getattr(self, "att_s", s)) if self.v80 else                 2 if m["vx"] * getattr(self, "att_s", s) > 0 else 6     # the far post, the way he moves
             self.note("slap start", ay=ay, across=True, instead="wrist")
             return "slap"
-        if self.v90 and getattr(self, "wait90", None) == self.frame:
+        if (self.v90 or self.v93) and getattr(self, "wait90", None) == self.frame:
             self.k75 = (None, self.frame)          # version 90: the slapshot is coming, carry on across
             return None
         kind = "wrist" if ay > PEOPLE41["prime"][0] and abs(ax) < PEOPLE41["prime"][1] and self.goalie_open(P, me) else None
@@ -1462,11 +1546,12 @@ class Bot:
     def slap_line90(self, P, me):
         """Version 90: where a slapshot started now is released, along the motion across: "now", "early", "late"."""
         m = P[me]
-        if not self.v90 or abs(m["vx"]) < SLAP90["moving"]:
+        if not (self.v90 or self.v93) or abs(m["vx"]) < SLAP90["moving"]:
             return "now"
         sg = 1 if m["vx"] > 0 else -1
         u = m["x"] * sg + SLAP90["k"] * (PEOPLE59["windup"] if self.v59 else 20) * abs(m["vx"])
-        return "early" if u < SLAP90["band"][0] else "late" if u > SLAP90["band"][1] else "now"
+        band = SLAP93["band"] if self.v93 else SLAP90["band"]
+        return "early" if u < band[0] else "late" if u > band[1] else "now"
 
     def slap_visit75(self):
         """Version 75: the slapshot across allowed on this visit to the attacking zone (drawn once a visit)."""
@@ -1936,7 +2021,31 @@ class Bot:
                     dp = dict(dp, every=DEF45["every"], burst=max(dp["burst"], DEF45["open_burst"]), rate=DEF45["rate"])
             tx, ty = c["x"] + dp["gap"] * dx / L + 6 * c["vx"], c["y"] + dp["gap"] * dy / L + 6 * c["vy"]
             out_c = abs(own_net_y) - 4 - (-s) * c["y"]  # the carrier's distance out from our goal line
-            if self.v91 and out_c < SLOT91["zone"]:
+            if self.v94 and s * c["y"] > FORE94["blue"]:
+                back = sum(1 for k in self.mine if k != me and P[k]["pos"] != 0 and s * P[k]["y"] < 0)
+                if back <= FORE94["short"] and math.hypot(c["x"] - m["x"], c["y"] - m["y"]) > FORE94["engage"]:
+                    # version 94: short at the back: charge back to the middle of our half
+                    gx, gy = FORE94["spot_x"] * c["x"] - m["x"], -s * FORE94["spot_y"] - m["y"]
+                    if math.hypot(gx, gy) < FORE94["there"]:
+                        return []
+                    if self.frame - getattr(self, "fore94_f", -999) > 120:
+                        self.note("charge back", back=back)
+                    self.fore94_f = self.frame
+                    sp = math.hypot(m["vx"], m["vy"])
+                    if sp > 0.5 and (m["vx"] * gx + m["vy"] * gy) / (sp * math.hypot(gx, gy)) > 0.7 \
+                            and self.frame - getattr(self, "back_c", -999) >= FORE94["every"]:
+                        self.back_c = self.frame
+                        return ["C"] + pad(dir_to(gx, gy))
+                    return pad(dir_to(gx, gy))
+            if self.v94:
+                if out_c >= SLOT91["zone"]:
+                    self.c94_set = False
+                elif not getattr(self, "c94_set", False):
+                    self.c94_set = True
+                    self.c94 = self.rng.random() < (CORNER94["losing"] if getattr(self, "diff", 0) < 0 else CORNER94["base"])
+                    if self.c94:
+                        self.note("corner press", diff=getattr(self, "diff", 0))
+            if self.v91 and out_c < SLOT91["zone"] and not (self.v94 and getattr(self, "c94", False)):
                 hy = lambda a, b: math.hypot(a[0] - b[0], a[1] - b[1])
                 cc = (c["x"], c["y"])
                 slot = (0.0, -s * (264 - SLOT91["slot_out"]))
@@ -2055,6 +2164,13 @@ class Bot:
                     or self.version in (46, 47, 48, 49, 50) and getattr(self, "cb_pick", False)) and getattr(self, "cb_at", -1) == self.frame:
                 return ["B"]                        # version 21: the CB check (B mid-burst: the computer's checking
                                                     # formula decides the hit, not the person's weight bug)
+        if self.v94 and loose:
+            nx, ny = 0.0, s * 262.0
+            dn = math.hypot(tx - nx, ty - ny)
+            gk = next((k for k in self.theirs if P[k]["pos"] == 0), None)
+            if dn < CREASE94["r"] and gk is not None and math.hypot(P[gk]["x"] - pk["x"], P[gk]["y"] - pk["y"]) < CREASE94["goalie"]:
+                f = CREASE94["r"] / (dn or 1)
+                tx, ty = nx + (tx - nx) * f, ny + (ty - ny) * f   # version 94: their goalie on it: off the crease
         d = dir_to(tx - m["x"], ty - m["y"])
         nearest = min(dist_to_puck, key=dist_to_puck.get)
         margin = DEF22["switch"] if self.version >= 22 else 50
