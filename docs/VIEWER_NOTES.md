@@ -2735,3 +2735,28 @@ a tie, up; sampled every 2.5 game s and around each goal) and the strip's toolti
   better player; it doesn't know who the players are.
 - **Score adjustment** (the sixth advanced stat considered) was left out: LEAGUE_RESULTS "No score effects" shows
   leaders don't sit back in this game, so there is nothing to adjust shares for.
+
+## Playing the bot in a browser (2026-12-07)
+
+`play_bot/index.html`: NHL '94 (Genesis) against the scripted bot in a web page, for people without the RetroArch set-up.
+EmulatorJS 4.2.3 (pinned, from its CDN) runs Genesis Plus GX; Pyodide (v314.0.8, jsDelivr) runs `analysis/scoring_map/bot.py`
+unchanged through `play_bot/webbot.py`, so the page plays exactly the versions tested headless, and a new version is
+live as soon as bot.py is pushed (its `DEFAULT_VERSION` is the page's default; a menu offers recent versions, `?v=N`).
+The player loads their own ROM (kept in the browser's IndexedDB for next time, never uploaded); controller 1 Home,
+the bot controller 2 (the visitors), as in RetroArch.
+
+- The game's work RAM is found in the WebAssembly memory by Genesis Plus GX's 68000 map, as `tools/systems/browser.py`
+  does from outside (entries $E0-$FF sharing a base, "ESAG" at entry 0's $100). Each frame the page copies
+  $FFB000-$FFB8FF to the bot (as `bot_live.py`), and in-play is `bot_live.py`'s (screen 0, both teams on the ice, the
+  clock not 0, not a season shootout); controller 2's team from cont2team $C32A.
+- Buttons go in through EmulatorJS's `gameManager.simulateInput(1, index, 1/0)` (RetroPad: Genesis A = Y 1, B = B 0,
+  C = A 8, Up 4, Down 5, Left 6, Right 7). The bot decides right after each emulated frame: the page wraps
+  `requestAnimationFrame`, which Emscripten's main loop runs the core from (a 2 ms timer alone missed 9.5% of frames).
+- Test: `python tests/webbot_serve.py ROM` (the repo on localhost:8094, the ROM at /test_rom.bin), then
+  `node tests/webbot_check.mjs [SECONDS]` (headless Edge with its own profile through the DevTools protocol: START on
+  controller 1 to play, cont2team set to the visitors in the page's own emulator, the bot watched). First run
+  2026-12-07: ready in 2.6 s (real) with a warm cache, 3,306 frames seen and 1 missed in 45 s (real), 0.20 ms a decision,
+  all of B, C and the d-pad used, the bot's goal included.
+- Static files only: GitHub Pages can host it (the non-threaded core needs no COOP / COEP headers). Not published yet
+  (the user's call). Licences: EmulatorJS GPL-3.0, Genesis Plus GX non-commercial: the page stays free.
+

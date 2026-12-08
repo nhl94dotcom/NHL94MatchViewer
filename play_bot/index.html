@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Play the NHL '94 bot</title>
+<!--
+  NHL '94 (Sega Genesis) against the project's scripted bot, in the browser: EmulatorJS runs Genesis Plus GX, Pyodide
+  runs analysis/scoring_map/bot.py unchanged (through webbot.py). Each new game frame the page copies the object
+  records out of the emulator's memory, asks the bot for its buttons and presses them on controller 2 with EmulatorJS's
+  own input call. The player's ROM is read from their own computer and never leaves it. Notes: docs/VIEWER_NOTES.md
+  "Playing the bot in a browser".
+-->
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; font: 15px/1.45 system-ui, sans-serif; background: #111418; color: #e6e8eb; }
+  main { max-width: 980px; margin: 0 auto; padding: 18px 16px 40px; }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  p { margin: 6px 0; }
+  .muted { color: #9aa3ad; }
+  #setup { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin: 14px 0; padding: 12px 14px;
+           background: #1a1f25; border: 1px solid #2a313a; border-radius: 8px; }
+  button, select, label.file { font: inherit; color: #e6e8eb; background: #26303b; border: 1px solid #3a4654;
+           border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+  button:hover, label.file:hover { background: #2f3b48; }
+  input[type=file] { display: none; }
+  #gamewrap { width: 100%; max-width: 960px; aspect-ratio: 4 / 3; background: #000; border-radius: 6px; overflow: hidden; display: none; }
+  #game { width: 100%; height: 100%; }
+  #status { margin: 10px 0; padding: 8px 12px; background: #1a1f25; border-left: 3px solid #4a90d9; border-radius: 4px;
+            font-variant-numeric: tabular-nums; }
+  #status.err { border-left-color: #d9534f; }
+  ol { padding-left: 20px; margin: 6px 0; }
+  footer { margin-top: 22px; font-size: 13px; }
+  a { color: #7fb3ec; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Play the NHL '94 bot</h1>
+  <p class="muted">Sega Genesis NHL '94 against a scripted bot that plays like a strong league coach (one-timers, slapshots across,
+     backchecking). Everything runs in this page: your ROM is read from your computer and never uploaded.</p>
+
+  <div id="setup">
+    <label class="file" for="romfile">Choose your NHL '94 ROM…</label>
+    <input type="file" id="romfile" accept=".bin,.md,.gen,.smd">
+    <button id="lastrom" hidden></button>
+    <label>Bot version <select id="version"></select></label>
+    <span class="muted" id="setupnote"></span>
+  </div>
+
+  <div id="status">Choose your ROM to start.</div>
+  <div id="gamewrap"><div id="game"></div></div>
+
+  <h2 style="font-size:17px;margin:18px 0 4px">How to play</h2>
+  <ol>
+    <li>Choose your NHL '94 ROM (the Genesis game; league ROMs with the same layout work too). The page remembers it for next time.</li>
+    <li>Controller 1 plays Home and controller 2 Away: pick your team as Home and the bot's team as the visitors, then start the game.</li>
+    <li>Play with the keyboard or a gamepad (the emulator's menu bar under the game has the controls and full screen).</li>
+    <li>The bot takes over controller 2 whenever play is running; it lets go in menus, the pause menu, replays and between periods.</li>
+  </ol>
+  <footer class="muted">
+    The bot's code: <a href="https://github.com/nhl94dotcom/NHL94MatchViewer/blob/main/analysis/scoring_map/bot.py">bot.py</a>
+    (version notes in docs/STUDY_NOTES.md and docs/BOT_PLAN.md). Emulation by <a href="https://emulatorjs.org">EmulatorJS</a>
+    (GPL-3.0) with Genesis Plus GX (non-commercial licence); Python by <a href="https://pyodide.org">Pyodide</a>. Free, no
+    accounts, no tracking. NHL '94 is not included: bring your own copy.
+  </footer>
+</main>
+
+<script>
+"use strict";
+const EJS_DATA = "https://cdn.emulatorjs.org/4.2.3/data/";             // pinned: the version the page was tested with
+const PYODIDE = "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/";
+const BOT_PY = "../analysis/scoring_map/bot.py";
+const RECENT = [91, 90, 89, 88, 87, 84, 80, 75, 72, 68];              // offered when bot.py has them
+// the bot's buttons -> RetroPad indexes on controller 2 (Genesis Plus GX: Genesis A = Y, B = B, C = A)
+const PAD = { UP: 4, DOWN: 5, LEFT: 6, RIGHT: 7, A: 1, B: 0, C: 8 };
+const BOT_PLAYER = 1;                                                  // controller 2 (0-based)
+
+const $ = id => document.getElementById(id);
+const say = (text, err) => { $("status").textContent = text; $("status").className = err ? "err" : ""; };
+const stats = window.webbotStats = { frames: 0, missed: 0, steps: 0, stepMs: 0, live: false, team: null, ram: null,
+                                     buttons: "", version: null, error: null };
+
+// ---------- the ROM, remembered in this browser (IndexedDB) ----------
+function db() {
+  return new Promise((ok, bad) => {
+    const r = indexedDB.open("nhl94bot", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("rom");
+    r.onsuccess = () => ok(r.result); r.onerror = () => bad(r.error);
+  });
+}
+async function saveRom(name, buf) {
+  try { const d = await db(); d.transaction("rom", "readwrite").objectStore("rom").put({ name, buf }, "last"); } catch (e) {}
+}
+async function lastRom() {
+  try {
+    const d = await db();
+    return await new Promise(ok => { const r = d.transaction("rom").objectStore("rom").get("last"); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); });
+  } catch (e) { return null; }
+}
+
+// ---------- the bot (Pyodide) ----------
+let botText = null, pyStep = null, pyReset = null, defaultVersion = 89;
+const botTextP = fetch(BOT_PY, { cache: "no-cache" }).then(r => { if (!r.ok) throw new Error("bot.py: " + r.status); return r.text(); })
+  .then(t => { botText = t; return t; });
+
+async function fillVersions() {
+  const t = await botTextP;
+  const m = t.match(/^DEFAULT_VERSION = (\d+)/m);
+  if (m) defaultVersion = +m[1];
+  const have = RECENT.filter(v => v === defaultVersion || new RegExp("self\\.v" + v + " = ").test(t));
+  if (!have.includes(defaultVersion)) have.unshift(defaultVersion);
+  const want = +(new URLSearchParams(location.search).get("v") || defaultVersion);
+  const sel = $("version");
+  for (const v of have.sort((a, b) => b - a)) {
+    const o = document.createElement("option");
+    o.value = v; o.textContent = v + (v === defaultVersion ? " (default)" : "");
+    if (v === want) o.selected = true;
+    sel.appendChild(o);
+  }
+}
+fillVersions().catch(e => say("Couldn't load the bot: " + e.message, true));
+
+async function loadBot() {
+  const pyodide = await loadPyodide({ indexURL: PYODIDE });
+  const glue = await fetch("webbot.py", { cache: "no-cache" }).then(r => r.text());
+  pyodide.FS.writeFile("/home/pyodide/bot.py", await botTextP);
+  pyodide.FS.writeFile("/home/pyodide/webbot.py", glue);
+  pyodide.runPython("import sys; sys.path.insert(0, '/home/pyodide'); import webbot");
+  const wb = pyodide.pyimport("webbot");
+  pyStep = wb.step; pyReset = wb.reset;
+}
+
+// ---------- the game's memory ----------
+let Mod = null, ram = null;
+function heap() { return Mod.HEAPU8; }
+// Genesis Plus GX's 68000 map: 256 entries of 20 bytes (a base and four functions); $E0-$FF share one base, work RAM;
+// entry 0 is the cartridge, the ROM's header "SEGA" stored byte-swapped as "ESAG" at $100 (tools/systems/browser.py)
+function findRam() {
+  const h = heap(), w = new Uint32Array(h.buffer, 0, h.length >> 2), k = 5;
+  for (let i = 0, n = w.length - 0x100 * k; i < n; i++) {
+    const p = w[i + 0xE0 * k];
+    if (p === 0 || p !== w[i + 0xE1 * k] || p !== w[i + 0xFF * k] || p + 0x10000 > h.length) continue;
+    let same = true;
+    for (let j = 2; j < 31; j++) if (w[i + (0xE0 + j) * k] !== p) { same = false; break; }
+    if (!same) continue;
+    const rom = w[i];
+    if (rom + 0x104 <= h.length && h[rom + 0x100] === 0x45 && h[rom + 0x101] === 0x53 && h[rom + 0x102] === 0x41 && h[rom + 0x103] === 0x47)
+      return p;
+  }
+  return null;
+}
+const rb = a => heap()[ram + (a ^ 1)];                                // a byte at Genesis address $FFxxxx
+const rw = a => { const h = heap(); return h[ram + a] | (h[ram + a + 1] << 8); };   // a word
+
+function inPlay() {
+  const period = rw(0xC466), clock = rw(0xC468);
+  if (rb(0xFFF7) !== 0 || clock === 0 || period >= 4) return false;   // menus, pause, replays; the clock at 0 between periods
+  if (period === 3 && rb(0xF082)) return false;                       // NOSE4Web's season shootout
+  let home = false, away = false;
+  for (let k = 0; k < 12; k++) if (rb(0xB04A + 0x80 * k + 0x66) !== 0xFF) { if (k < 6) home = true; else away = true; }
+  return home && away;
+}
+
+// ---------- the loop ----------
+const held = new Set();
+function press(buttons) {
+  const want = new Set(buttons);
+  const gm = EJS_emulator.gameManager;
+  for (const b of held) if (!want.has(b)) gm.simulateInput(BOT_PLAYER, PAD[b], 0);
+  for (const b of want) if (!held.has(b)) gm.simulateInput(BOT_PLAYER, PAD[b], 1);
+  held.clear(); for (const b of want) held.add(b);
+}
+
+let lastFrame = null, lastShown = 0, waiting = "";
+function tick() {
+  if (!pyStep || ram === null) return;
+  const frame = rw(0xB03E);
+  if (frame === lastFrame) return;
+  if (lastFrame !== null) { const d = (frame - lastFrame) & 0xFFFF; if (d > 1 && d < 600) stats.missed += d - 1; }
+  lastFrame = frame; stats.frames++;
+  const team = { 1: 0, 2: 1 }[rw(0xC32A)];
+  const version = +$("version").value;
+  const live = team !== undefined && inPlay();
+  stats.live = live; stats.team = team ?? null; stats.version = version;
+  let note;
+  if (!live) {
+    if (held.size) press([]);
+    note = team === undefined ? "waiting: controller 2 has no team yet (pick the bot's team as the visitors)" : "waiting: not in play";
+  } else {
+    const block = heap().slice(ram + 0xB000, ram + 0xB900);
+    const t0 = performance.now();
+    let out;
+    try { out = pyStep(block, team, version); }
+    catch (e) { stats.error = String(e); press([]); say("The bot stopped with an error: " + e, true); pyStep = null; return; }
+    const ms = performance.now() - t0;
+    stats.steps++; stats.stepMs += ms;
+    stats.buttons = out;
+    press(out ? out.split(" ") : []);
+    note = "playing " + (team === 0 ? "Home" : "Away") + " on controller 2";
+  }
+  const now = performance.now();
+  if (note !== waiting || now - lastShown > 1000) {
+    waiting = note; lastShown = now;
+    const avg = stats.steps ? (stats.stepMs / stats.steps).toFixed(2) : "-";
+    say(`Bot version ${version}: ${note}. (${avg} ms a decision; ${stats.missed} frames missed of ${stats.frames + stats.missed})`);
+  }
+}
+
+async function onGameStart() {
+  Mod = EJS_emulator.gameManager.Module;
+  say("Finding the game in the emulator's memory…");
+  for (let tries = 0; ram === null && tries < 60; tries++) {
+    ram = findRam();
+    if (ram === null) await new Promise(r => setTimeout(r, 500));
+  }
+  stats.ram = ram;
+  if (ram === null) { say("Couldn't find the game in the emulator's memory: is this the Genesis NHL '94?", true); return; }
+  say("Loading the bot…");
+  try { await botReady; } catch (e) { say("Couldn't load the bot: " + e, true); return; }
+  say("Bot ready: start a game with the bot's team as the visitors.");
+  setInterval(tick, 2);
+}
+
+// ---------- starting ----------
+let botReady = null;
+function start(name, buf) {
+  $("setup").querySelectorAll("button, label.file, input").forEach(e => e.disabled = true);
+  $("romfile").disabled = true;
+  $("gamewrap").style.display = "block";
+  say("Loading the emulator and the bot (about 15 MB the first time)…");
+  const script = src => new Promise((ok, bad) => {
+    const py = document.createElement("script");
+    py.src = src; py.onload = ok; py.onerror = () => { py.remove(); bad(new Error("Pyodide didn't load")); };
+    document.head.appendChild(py);
+  });
+  botReady = (async () => {                     // the CDN now and then drops a request: three tries
+    for (let i = 0; ; i++) {
+      try { await script(PYODIDE + "pyodide.js" + (i ? "?retry=" + i : "")); break; }
+      catch (e) { if (i === 2) throw e; await new Promise(r => setTimeout(r, 2000)); }
+    }
+    await loadBot();
+  })();
+  // the core runs a frame in each animation-frame callback (Emscripten's main loop): the bot decides right after it,
+  // so its buttons are in for the next frame (the timer below only catches what this misses)
+  const raf = window.requestAnimationFrame.bind(window);
+  window.requestAnimationFrame = cb => raf(t => { cb(t); try { tick(); } catch (e) {} });
+  window.EJS_player = "#game";
+  window.EJS_core = "segaMD";
+  window.EJS_pathtodata = EJS_DATA;
+  window.EJS_gameUrl = new File([buf], name);
+  window.EJS_gameName = "NHL 94";
+  window.EJS_startOnLoaded = true;
+  window.EJS_onGameStart = onGameStart;
+  const s = document.createElement("script");
+  s.src = EJS_DATA + "loader.js";
+  document.body.appendChild(s);
+}
+
+$("romfile").addEventListener("change", async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const buf = await f.arrayBuffer();
+  await saveRom(f.name, buf);
+  start(f.name, buf);
+});
+lastRom().then(r => {
+  if (!r) return;
+  const b = $("lastrom");
+  b.textContent = "Play with " + r.name; b.hidden = false;
+  b.onclick = () => start(r.name, r.buf);
+});
+// a local test only (tests/webbot_check.mjs): ?rom=<path on this server>, never on a public site
+const testRom = new URLSearchParams(location.search).get("rom");
+if (testRom && /^(localhost|127\.0\.0\.1)$/.test(location.hostname))
+  fetch(testRom).then(r => r.arrayBuffer()).then(buf => start("test.bin", buf));
+</script>
+</body>
+</html>
