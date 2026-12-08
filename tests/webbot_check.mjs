@@ -69,6 +69,22 @@ try {
   console.log(`in play after ${((Date.now() - t0) / 1000).toFixed(1)} s (real); controller 2 set to the visitors`);
   await js(`(() => { ${helpers} M.HEAPU8[r + 0xC32A] = 2; M.HEAPU8[r + 0xC32B] = 0; return rw(0xC32A); })()`);
 
+  // 2b. the page's keyboard layout reaches controller 1 ($BEEF: A $40, B $10, C $20), and Controls opens the menu
+  const KEYS = { a: [65, 0x40, "A"], s: [83, 0x10, "B"], d: [68, 0x20, "C"] };
+  const keyRes = [];
+  for (const [key, [code, bit, name]] of Object.entries(KEYS)) {
+    let seen = false;
+    await send("Input.dispatchKeyEvent", { type: "keyDown", key, code: "Key" + key.toUpperCase(), windowsVirtualKeyCode: code, nativeVirtualKeyCode: code });
+    for (let i = 0; i < 10 && !seen; i++) { await sleep(30); seen = !!(await js(`(() => { ${helpers} return rb(0xBEEF) & ${bit}; })()`)); }
+    await send("Input.dispatchKeyEvent", { type: "keyUp", key, code: "Key" + key.toUpperCase(), windowsVirtualKeyCode: code, nativeVirtualKeyCode: code });
+    await sleep(100);
+    keyRes.push(`${key.toUpperCase()} -> Genesis ${name} ${seen ? "yes" : "NO"}`);
+  }
+  const menu = await js(`(() => { document.getElementById('controls').click(); const v = EJS_emulator.controlMenu.style.display !== 'none';
+    EJS_emulator.controlMenu.style.display = 'none'; return v; })()`);
+  console.log(`keyboard: ${keyRes.join(", ")}; Controls opens the menu: ${menu ? "yes" : "NO"}`);
+  const keysOk = keyRes.every(r => r.endsWith("yes")) && menu;
+
   // 3. watch the bot
   const x0 = await js(`(() => { ${helpers} return JSON.stringify([rw(0xC6DA), rw(0xCA3E), rw(0xC6CE), rw(0xCA32)]); })()`);
   const seen = new Set();
@@ -87,7 +103,7 @@ try {
   console.log(`watched ${SECONDS} s (real): ${w.frames} frames seen, ${w.missed} missed; ${w.steps} decisions, ` +
     `${(w.stepMs / Math.max(1, w.steps)).toFixed(2)} ms each; buttons used ${[...seen].sort().join(" ") || "none"}; ` +
     `its skater moved ${Math.round(moved)} units; score / shots (home, away) ${x0} -> ${x1}; version ${w.version}`);
-  const ok = w.steps > 0 && seen.size >= 3 && moved > 100 && w.missed < w.frames * 0.05;
+  const ok = keysOk && w.steps > 0 && seen.size >= 3 && moved > 100 && w.missed < w.frames * 0.05;
   console.log(ok ? "PASS" : "FAIL");
   process.exitCode = ok ? 0 : 1;
 } catch (e) {

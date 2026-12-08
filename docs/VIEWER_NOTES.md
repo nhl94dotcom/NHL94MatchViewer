@@ -2757,6 +2757,11 @@ the bot controller 2 (the visitors), as in RetroArch.
   controller 1 to play, cont2team set to the visitors in the page's own emulator, the bot watched). First run
   2026-12-07: ready in 2.6 s (real) with a warm cache, 3,306 frames seen and 1 missed in 45 s (real), 0.20 ms a decision,
   all of B, C and the d-pad used, the bot's goal included.
+- Controls (2026-12-07, the user: EmulatorJS's defaults were an odd setup): the page's own defaults (`EJS_defaultControls`)
+  put Genesis A / B / C on keys A / S / D and the gamepad's left / bottom / right buttons (Xbox X / A / B), Enter Start,
+  controller 2 empty (the bot's); a Controls button opens EmulatorJS's rebinding menu (kept in the browser's
+  localStorage), and Reset controls goes back to the page's layout (a browser that saved EmulatorJS's own keeps them
+  until then). The check presses A, S, D and reads controller 1 ($BEEF).
 - Static files only: GitHub Pages can host it (the non-threaded core needs no COOP / COEP headers). Not published yet
   (the user's call). Licences: EmulatorJS GPL-3.0, Genesis Plus GX non-commercial: the page stays free.
 

@@ -45,6 +45,8 @@
     <input type="file" id="romfile" accept=".bin,.md,.gen,.smd">
     <button id="lastrom" hidden></button>
     <label>Bot version <select id="version"></select></label>
+    <button id="controls" disabled title="Rebind keys and gamepad buttons (the emulator remembers them in this browser)">Controls…</button>
+    <button id="resetkeys" disabled title="Back to this page's layout below">Reset controls</button>
     <span class="muted" id="setupnote"></span>
   </div>
 
@@ -55,7 +57,9 @@
   <ol>
     <li>Choose your NHL '94 ROM (the Genesis game; league ROMs with the same layout work too). The page remembers it for next time.</li>
     <li>Controller 1 plays Home and controller 2 Away: pick your team as Home and the bot's team as the visitors, then start the game.</li>
-    <li>Play with the keyboard or a gamepad (the emulator's menu bar under the game has the controls and full screen).</li>
+    <li>Keyboard: arrows to skate, <b>A / S / D</b> = Genesis A / B / C, <b>Enter</b> = Start. Gamepad (Xbox layout): d-pad,
+        <b>X / A / B</b> = Genesis A / B / C, Start. <b>Controls…</b> rebinds any of them (kept in this browser); the bar under the
+        game has full screen.</li>
     <li>The bot takes over controller 2 whenever play is running; it lets go in menus, the pause menu, replays and between periods.</li>
   </ol>
   <footer class="muted">
@@ -209,6 +213,7 @@ function tick() {
 
 async function onGameStart() {
   Mod = EJS_emulator.gameManager.Module;
+  for (const id of ["controls", "resetkeys"]) $(id).disabled = false;
   say("Finding the game in the emulator's memory…");
   for (let tries = 0; ram === null && tries < 60; tries++) {
     ram = findRam();
@@ -222,10 +227,30 @@ async function onGameStart() {
   setInterval(tick, 2);
 }
 
+// ---------- controls: the Genesis buttons laid out in a row (RetroPad: Genesis A = Y 1, B = B 0, C = A 8) ----------
+// EmulatorJS's own defaults put A / B / C on S / X / Z and the gamepad's top / right / bottom buttons. Controller 2 gets
+// nothing: the bot plays it. Gamepad names: BUTTON_1 bottom, BUTTON_2 right, BUTTON_3 left, BUTTON_4 top.
+function pageControls() {
+  return {
+    0: { 0: { value: "s", value2: "BUTTON_1" }, 1: { value: "a", value2: "BUTTON_3" }, 2: { value: "v", value2: "SELECT" },
+         3: { value: "enter", value2: "START" }, 4: { value: "up arrow", value2: "DPAD_UP" }, 5: { value: "down arrow", value2: "DPAD_DOWN" },
+         6: { value: "left arrow", value2: "DPAD_LEFT" }, 7: { value: "right arrow", value2: "DPAD_RIGHT" },
+         8: { value: "d", value2: "BUTTON_2" } },
+    1: {}, 2: {}, 3: {}
+  };
+}
+function openControls() { if (window.EJS_emulator && EJS_emulator.controlMenu) EJS_emulator.controlMenu.style.display = ""; }
+function resetControls() {
+  if (!window.EJS_emulator) return;
+  EJS_emulator.controls = pageControls();
+  try { EJS_emulator.saveSettings(); } catch (e) {}
+  say("Controls reset: arrows, A / S / D = Genesis A / B / C, Enter = Start (gamepad X / A / B).");
+}
+
 // ---------- starting ----------
 let botReady = null;
 function start(name, buf) {
-  $("setup").querySelectorAll("button, label.file, input").forEach(e => e.disabled = true);
+  $("setup").querySelectorAll("#lastrom, label.file, input").forEach(e => e.disabled = true);
   $("romfile").disabled = true;
   $("gamewrap").style.display = "block";
   say("Loading the emulator and the bot (about 15 MB the first time)…");
@@ -251,12 +276,15 @@ function start(name, buf) {
   window.EJS_gameUrl = new File([buf], name);
   window.EJS_gameName = "NHL 94";
   window.EJS_startOnLoaded = true;
+  window.EJS_defaultControls = pageControls();
   window.EJS_onGameStart = onGameStart;
   const s = document.createElement("script");
   s.src = EJS_DATA + "loader.js";
   document.body.appendChild(s);
 }
 
+$("controls").onclick = openControls;
+$("resetkeys").onclick = resetControls;
 $("romfile").addEventListener("change", async e => {
   const f = e.target.files[0];
   if (!f) return;
