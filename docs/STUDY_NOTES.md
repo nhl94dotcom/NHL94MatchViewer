@@ -10453,6 +10453,16 @@ Between periods the ROM itself writes a few lines about the game, from what it a
   against 10.9 (13.0). The default from 2026-12-07. 16 paired games against 84: xG against -0.66
   a game (-1.9 standard errors), xG for -1.01 (-1.5), goals -0.81, penalties -0.44: even overall; the attack's drop
   probably the switch leaving it controlling a deep skater when it wins the puck back. Kept (the user, 2026-12-07).
+  (runs/regain.py: after a takeaway in its own half 87 passes within 3 s (real) 63%, 84 60%, people 70%; xG in the next
+  10 s (real) 0.103 a regain, 84 0.123, people 0.095: no pass-up rule tried.) **88-89** (AIM88): the wrist shot's
+  side. The bot's 162 wrist shots of cmp_v87 played out by tools/xg with all 9 stick directions (runs/wrist_rules.py):
+  held 0.130 a shot, best of nine 0.217 (people 0.182 / 0.210); people score 42% of wrist shots with the computer goalie
+  8+ off the shot line, the bot 18%, and the goalie moving at the release makes no difference (people 16% either way).
+  32's aim took the goalie's side of the net's middle (0.121 by the play-outs); away from him off the line puck -> net
+  middle, middle height, 0.198. **88** that rule always: 16 games on 87's seeds, xG +0.61 a game (+1.1 standard
+  errors); wrist shots off the line scored 18 of 62 (87: 14 of 76) but square 2 of 106 (7 of 88). **89** the rule only
+  with the goalie 8+ off the line: xG +0.61 (+2.1), goals +0.69 (+1.4), xG against -0.41, penalties the same; wrist
+  shots 24 of 169 (87: 21 of 164), off the line 18 of 73, square 6 of 96. The default from 2026-12-07.
 - **Visitors' penalty shots, NHL 94 goal sounds** (`gen_goal_sounds_check.py ps`, 40 trials, the build against its
   control with the siren put back, odd trials a visitors' penalty shot): 24 penalty-shot goals, all as intended. 18
   home goals (9 for home team 0, horn and cheer against the control's siren and cheer; 9 for team 3, the siren in
