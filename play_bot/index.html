@@ -29,6 +29,13 @@
   #status { margin: 10px 0; padding: 8px 12px; background: #1a1f25; border-left: 3px solid #4a90d9; border-radius: 4px;
             font-variant-numeric: tabular-nums; }
   #status.err { border-left-color: #d9534f; }
+  #statsbox { display: none; margin: 12px 0 0; padding: 10px 14px; background: #1a1f25; border: 1px solid #2a313a;
+              border-radius: 8px; max-width: 960px; }
+  #statsbox h2 { font-size: 15px; margin: 0 0 6px; }
+  #statsbox table { border-collapse: collapse; width: 100%; max-width: 520px; font-variant-numeric: tabular-nums; }
+  #statsbox th, #statsbox td { padding: 3px 8px; text-align: right; border-bottom: 1px solid #262d36; }
+  #statsbox th:first-child, #statsbox td:first-child { text-align: left; color: #9aa3ad; }
+  #statsbox td[title] { cursor: help; }
   ol { padding-left: 20px; margin: 6px 0; }
   footer { margin-top: 22px; font-size: 13px; }
   a { color: #7fb3ec; }
@@ -53,6 +60,8 @@
 
   <div id="status">Choose your ROM to start.</div>
   <div id="gamewrap"><div id="game"></div></div>
+  <div id="statsbox"><h2>Game stats <span class="muted" style="font-weight:normal;font-size:13px">(the game's own counts, live)</span></h2>
+    <table><thead><tr><th></th><th id="sthome">Home</th><th id="staway">Away</th></tr></thead><tbody id="stbody"></tbody></table></div>
 
   <h2 style="font-size:17px;margin:18px 0 4px">How to play</h2>
   <ol>
@@ -188,6 +197,53 @@ function assignBot() {
   ww(0xC32A, 3 - c1);
 }
 
+// ---------- the stats box (2026-12-09, the user: stream-overlay-style stats on the page) ----------
+// The game's own running counts from its two team stat blocks (Genesis: Home $C6CE, Away $CA32, $364 bytes each;
+// docs/PROJECT_NOTES.md "Team and player stats"), shown beside the game a few times a second. Kept apart from the rest
+// so a SNES table can sit beside it. Passes completed add one-timer attempts, capped at passes tried, as the viewer does
+// (the game doesn't count a pass that becomes a one-timer as completed).
+const STATS_GEN = { home: 0xC6CE, away: 0xCA32 };
+const STAT_ROWS = [
+  ["Goals", t => t.w(0x0C)],
+  ["Shots", t => t.w(0x00)],
+  ["Shooting %", t => t.w(0x00) ? Math.round(100 * t.w(0x0C) / t.w(0x00)) + "%" : "-"],
+  ["Goals by period", t => [0, 1, 2, 3].map(p => t.b(0x343 + 2 * p)).slice(0, Math.max(3, rw(0xC466) + 1)).join(" / ")],
+  ["Shots by period", t => [0, 1, 2, 3].map(p => t.b(0x34B + 2 * p)).slice(0, Math.max(3, rw(0xC466) + 1)).join(" / ")],
+  ["Faceoffs won", t => t.w(0x0E)],
+  ["Body checks", t => t.w(0x10)],
+  ["Passes", t => { const tried = t.w(0x12), made = Math.min(tried, t.w(0x14) + t.w(0x35C)); return `${made} / ${tried}`; },
+   "completed / tried (one-timer passes count as completed)"],
+  ["One-timers", t => `${t.w(0x35E)} / ${t.w(0x35C)}`, "goals / tried"],
+  ["Breakaways", t => `${t.w(0x35A)} / ${t.w(0x358)}`, "goals / tried (the game's own count: the carrier over the blue line ahead of every defender)"],
+  ["Power play", t => `${t.w(0x02)} / ${t.w(0x04)}`, "goals / chances"],
+  ["Shorthanded goals", t => t.w(0x356)],
+  ["Penalties (minutes)", t => `${t.w(0x06)} (${t.w(0x08)})`],
+  ["Attack-zone time", t => { const s = t.w(0x0A); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); },
+   "game time with the puck in the other team's zone (minutes:seconds)"],
+  ["Penalty shots", t => `${t.w(0x362)} / ${t.w(0x360)}`, "goals / tried"],
+];
+let statsShown = false, statsFrame = 0;
+function statTeam(base) { return { w: o => rw(base + o), b: o => rb(base + o) }; }
+function updateStats(force) {
+  if (!force && ++statsFrame % 15) return;
+  const box = $("statsbox");
+  if (!statsShown) { if (!sawPlay) return; box.style.display = "block"; statsShown = true; }
+  const bot = { 1: "home", 2: "away" }[rw(0xC32A)], you = { 1: "home", 2: "away" }[rw(0xC328)];
+  $("sthome").textContent = "Home" + (you === "home" ? " (you)" : bot === "home" ? " (bot)" : "");
+  $("staway").textContent = "Away" + (you === "away" ? " (you)" : bot === "away" ? " (bot)" : "");
+  const H = statTeam(STATS_GEN.home), A = statTeam(STATS_GEN.away);
+  const body = $("stbody");
+  if (body.rows.length !== STAT_ROWS.length) {
+    body.innerHTML = "";
+    for (const [name, , help] of STAT_ROWS) {
+      const tr = body.insertRow(), c = tr.insertCell();
+      c.textContent = name; if (help) c.title = help;
+      tr.insertCell(); tr.insertCell();
+    }
+  }
+  STAT_ROWS.forEach(([, f], i) => { const r = body.rows[i]; r.cells[1].textContent = f(H); r.cells[2].textContent = f(A); });
+}
+
 // ---------- the loop ----------
 const held = new Set();
 function press(buttons) {
@@ -206,6 +262,7 @@ function tick() {
   // intermission screens and the pause menu, and a d-pad press held over from play scrolled the menu (the user, 2026-12-09)
   if (held.size && !inPlay()) press([]);
   assignBot();
+  if (sawPlay) updateStats();
   const frame = rw(0xB03E);
   if (frame === lastFrame) return;
   if (lastFrame !== null) { const d = (frame - lastFrame) & 0xFFFF; if (d > 1 && d < 600) stats.missed += d - 1; }
@@ -327,6 +384,7 @@ $("resetgame").onclick = () => {
   press([]);
   if (pyReset) pyReset();
   lastFrame = null; lastPeriod = null; sawPlay = false;
+  statsShown = false; $("statsbox").style.display = "none";
   EJS_emulator.gameManager.restart();
   setTimeout(() => { const r = findRam(); if (r !== null) { ram = r; stats.ram = r; } }, 1000);
   say("Game reset: back to the title screen.");

@@ -2758,6 +2758,12 @@ name screens and before the opening faceoff's ResetAndSelectPlayers hands each p
 left the computer playing its team until the next faceoff). Reset game asks whenever a game has been played since the
 last reset (it asked only with the puck live). A new game (the period going back) makes a fresh bot. Test:
 `webbot_check.mjs SECONDS PORT home|away records`.
+The stats box (2026-12-09, the user: overlay-style stats on the page; step A of three, B being the full match file
+converted in the page and opened in the viewer, C live overlay rows): the game's own team stat blocks (Home $C6CE,
+Away $CA32) read every 15 frames once play has run, shown under the game with each side marked you / bot (cont1team /
+cont2team); passes completed add one-timer attempts as the viewer does. STATS_GEN / STAT_ROWS hold the Genesis
+addresses, apart from the rest, for a SNES table later. Hidden again by Reset game. webbot_check.mjs checks the box is
+shown and its goals and shots equal the game's.
 A SNES bot is planned for this page (the user, 2026-12-09): keep the Genesis parts (findRam, the addresses, PAD,
 assignBot, inPlay) together so a second system can sit beside them, chosen from the ROM.
 

@@ -136,6 +136,19 @@ try {
   console.log(`watched ${SECONDS} s (real): ${w.frames} frames seen, ${w.missed} missed; ${w.steps} decisions, ` +
     `${(w.stepMs / Math.max(1, w.steps)).toFixed(2)} ms each; buttons used ${[...seen].sort().join(" ") || "none"}; ` +
     `its skater moved ${Math.round(moved)} units; score / shots (home, away) ${x0} -> ${x1}; version ${w.version}`);
+  // 3b. the stats box: shown, its goals and shots the game's own (Home $C6CE, Away $CA32)
+  const sb = JSON.parse(await js(`(() => { ${helpers} const rows = [...document.querySelectorAll('#stbody tr')].map(r => [...r.cells].map(c => c.textContent));
+    return JSON.stringify({ shown: document.getElementById('statsbox').style.display === 'block', rows,
+      ram: [rw(0xC6DA), rw(0xCA3E), rw(0xC6CE), rw(0xCA32)], head: [...document.querySelectorAll('#statsbox th')].map(c => c.textContent) }); })()`));
+  const row = name => sb.rows.find(r => r[0] === name) || [];
+  const statsOk = sb.shown && +row("Goals")[1] === sb.ram[0] && +row("Goals")[2] === sb.ram[1] && +row("Shots")[1] === sb.ram[2] && +row("Shots")[2] === sb.ram[3];
+  console.log(`stats box: ${sb.shown ? "shown" : "NOT shown"}, ${sb.head.slice(1).join(" / ")}; ${sb.rows.length} rows; goals ${row("Goals").slice(1)} shots ${row("Shots").slice(1)} ` +
+    `against the game's ${sb.ram}: ${statsOk ? "ok" : "WRONG"}`);
+  if (process.env.WEBBOT_SHOT) {
+    const shot = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true });
+    (await import("node:fs")).writeFileSync(process.env.WEBBOT_SHOT, Buffer.from(shot.result.data, "base64"));
+  }
+
   // 4. Reset game: the console's reset, back out of play, the bot holding nothing
   await js(`window.confirm = () => true; document.getElementById('resetgame').click()`);
   await sleep(3000);
@@ -143,7 +156,7 @@ try {
     held: window.webbotStats.held || "", ram: window.webbotStats.ram, status: document.getElementById('status').textContent }); })()`));
   const resetOk = !rs.play && !rs.held.trim();
   console.log(`Reset game: in play after ${rs.play ? "YES" : "no"}, bot holding "${rs.held.trim()}": ${resetOk ? "ok" : "WRONG"} (${rs.status})`);
-  const ok = resetOk && keysOk && padsOk && w.team === (AWAY ? 0 : 1) && w.steps > 0 && seen.size >= 3 && moved > 100 && w.missed < w.frames * 0.05;
+  const ok = statsOk && resetOk && keysOk && padsOk && w.team === (AWAY ? 0 : 1) && w.steps > 0 && seen.size >= 3 && moved > 100 && w.missed < w.frames * 0.05;
   console.log(ok ? "PASS" : "FAIL");
   process.exitCode = ok ? 0 : 1;
 } catch (e) {
