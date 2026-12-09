@@ -8,6 +8,11 @@ python late_fight_check.py play ROM OUT.jsonl SEED CAUSES PLANS [FLAG ...]      
           victims (A checks V1 once, then V2) two (A checks V, then B does) goalie boxed (V just penalized) both (pads 1 and 2: A and V are people's) idle
   flags   lines (line changes on) tie (level into overtime) off (Fighting Off) after (SNES 2 MB / SA-1: After Whistle) once (the build has one fight a game) play (fights in play wanted too)
           stops=N (default 40) react=F (frames before the pad moves, default 0) nolate (the horn's checks start nothing: the SNES)
+          plans seek / seekA (2026-12-09): wait (up to 600 frames) for a skater the game itself marks unavailable (pf2unav: going to the bench or box,
+            injured); seek: the nearest opponent A checks him twice; seekA: he is A and checks the nearest opponent twice (cur["seek"]: when, who, pflags)
+          unav=V|A (2026-12-09, NOSE4Web's injured-player fix: from 2 frames after the whistle the victim V or the checker A is kept unavailable,
+            pf2unav: NHL '95 pflags2 +$63 bit 2, SNES pflags $1000, as setInjuryType and the bench / box assignments set it)
+          Every landed check also records whether each of the two was unavailable then (hits_unav: [t, x, y, x unav, y unav]).
 python late_fight_check.py report OUT.jsonl ..."""
 import json
 import random
@@ -59,6 +64,13 @@ class Game:
 
     fights = lambda s, k: bool(s.flags(k) & (0x400 if s.sn else 1))
     boxed = lambda s, k: bool(s.flags(k) & (0x4000 if s.sn else 0x10))
+    unav = lambda s, k: bool(s.flags(k) & (0x1000 if s.sn else 0x04))
+
+    def set_unav(self, k):
+        if self.sn:
+            self.g.m.setw(0x1283 + 2 * k, self.g.m.w(0x1283 + 2 * k) | 0x1000)
+        else:
+            self.e.setb(self.g.rec(k) + 0x63, self.e.b(self.g.rec(k) + 0x63) | 0x04)
     impact = lambda s, k: s.g.m.w(0x0F23 + 2 * k) if s.sn else s.e.w(s.g.rec(k) + 0x32)
     other = lambda s, k: s.g.m.w(0x0F03 + 2 * k) if s.sn else s.e.w(s.g.rec(k) + 0x2E)
     anim = lambda s, k: s.g.m.w(0x11A3 + 2 * k) if s.sn else s.e.w(s.g.rec(k) + 0x58)
@@ -182,7 +194,7 @@ def play(rom, out, seed, causes, plans, flags):
                 if hasattr(g, 'net'):
                     del g.net
                 cur = dict(n=n, f=f, gsp=g.gsp(), clock=g.clock(), cause=causes[n % len(causes)], plan=plans[n % len(plans)], calls=buf, score=g.score(),
-                           hits=[], fights=[], pens=[], ass=[], tab=[], ps=False, fought=sorted(fought))
+                           hits=[], hits_unav=[], fights=[], pens=[], ass=[], tab=[], ps=False, fought=sorted(fought))
                 A = V = B = V2 = None
             live = 0 if cur is None else live
             live = 0
@@ -204,10 +216,11 @@ def play(rom, out, seed, causes, plans, flags):
                 if y < 12 and (x < 6) != (y < 6) and prev[x] and prev[y] and (prev[x][0] == G.burst or st[x][0] in G.struck and prev[x][0] not in G.struck) and st[x][0] != G.burst and (G.impact(x) > prev[x][3] or G.impact(y) > prev[y][3] or st[y][0] != prev[y][0]):
                     (ax, ay), (bx, by) = g.xy(x), g.xy(y)
                     if (ax - bx) ** 2 + (ay - by) ** 2 < 1600:
+                        cur["hits_unav"].append([t, x, y, G.unav(x), G.unav(y)])
                         cur["hits"].append([t, x, y, G.who(x), G.who(y), pa, [f"{st[x][0]:X}", f"{st[y][0]:X}"], [(older[q] or prev[q])[1] for q in (x, y)], [prev[x][2], prev[y][2]], G.side_on(), bool(was_f) and (infight is None or t - infight["t"] > 1), O4.shot_state(g), G.over(), tab.hex()[:24]])
             prev, pa, older = st, a, prev
             if now_f and not was_f:
-                infight = dict(t=t, who=now_f, ids=[G.who(k) for k in now_f], anims=[f"{G.anim(k):X}" for k in now_f], ass=a, pads=[G.has(0), G.has(1)], kept=True, plan=[A, V], owners=[G.owner(k) for k in now_f])
+                infight = dict(t=t, unav=[G.unav(k) for k in now_f], who=now_f, ids=[G.who(k) for k in now_f], anims=[f"{G.anim(k):X}" for k in now_f], ass=a, pads=[G.has(0), G.has(1)], kept=True, plan=[A, V], owners=[G.owner(k) for k in now_f])
                 cur["fights"].append(infight)
                 if len(now_f) == 2 and t > 2 and not any(h[0] >= t - 1 for h in cur["hits"]):          # the second check went straight into the fight
                     x, y = now_f if A is None or now_f[0] in (A, B) else now_f[::-1]
@@ -218,7 +231,17 @@ def play(rom, out, seed, causes, plans, flags):
                     infight["kept"] = False
             # the plan
             plan = cur["plan"]
-            if t == 2 + react and plan != "idle":
+            if plan in ("seek", "seekA") and A is None and 2 <= t < 600:
+                cand = [k for k in range(12) if 1 <= g.pos(k) <= 5 and G.unav(k)]
+                if cand:
+                    u = cand[0]
+                    opp = [k for k in range(6 * (u < 6), 6 * (u < 6) + 6) if 1 <= g.pos(k) <= 5 and not G.boxed(k) and not G.unav(k)]
+                    if opp:
+                        o = min(opp, key=lambda k: sum((p - q) ** 2 for p, q in zip(g.xy(k), g.xy(u))))
+                        A, V = (o, u) if plan == "seek" else (u, o)
+                        B = V2 = None
+                        cur.update(side=int(A >= 6), ids=[G.who(A), G.who(V)], slots=[A, V], seek=[t, G.who(u), f"{G.flags(u):04X}"])
+            if t == 2 + react and plan not in ("idle", "seek", "seekA"):
                 sk = lambda q, boxed=False: [k for k in range(6 * q, 6 * q + 6) if 1 <= g.pos(k) <= 5 and G.boxed(k) == boxed]
                 side = n % 2 if plan != "again" else (last or {}).get("side", 0)
                 d = lambda x, y: sum((p - q) ** 2 for p, q in zip(g.xy(x), g.xy(y)))
@@ -258,6 +281,11 @@ def play(rom, out, seed, causes, plans, flags):
                 hold, hold2 = [["B", "C", "B"][p] if not G.sn else ["B", "B", "Y"][p]] if t % 12 < 4 else [], ["B"] if (t + 6) % 14 < 4 else []
             elif (t % 60 == 0 and t > 900) or (now_f and not plan == "both" and t % 60 == 0):
                 g.cpu()
+            if opt.get("unav") and A is not None and t >= 2 and not now_f and not cur["fights"]:
+                q = V if opt["unav"] == "V" else A
+                if q is not None and g.pos(q) > 0:
+                    G.set_unav(q)
+                    cur["unav_set"] = [G.who(q)]
             if t > 1000 and t % 300 > 294 and not now_f:
                 hold = ["START"]
             if now_f:

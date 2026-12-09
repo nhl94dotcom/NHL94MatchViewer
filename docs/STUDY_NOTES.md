@@ -12616,3 +12616,26 @@ team injured for the game ($FFFC) and one out ($FFFD), a timeout called by Home,
   ($11, list 5); tmpdst unchanged for everyone (the hurt and out keep $FFFC / $FFFD with full energy, as the original gives the caller's); box times and the clock run on after (1,800 frames).
 - **Nothing else differs:** work RAM, BW-RAM and video memory identical before the timeout, at the menu, during the Timeout box (team name and wait) and after it, but for the other team's
   energy words and a few bytes in the stack page ($1F9A-$1FED: the new code's deeper calls).
+
+## Late checks on an unavailable player, NHL '95 and SNES (NOSE4Web, 2026-12-09)
+
+NOSE4Web's port of the NHL 94 fix (2026-12-07) to the late check code: NHL '95's two `moveq #$11` before `and.b $63(a3)` /
+`and.b $63(a2)` made #$15 (pflags2 bit 2, pf2unav), the SNES `bit #$4400` on pflags x | y made #$5400 (pf2unav $1000). Three
+pairs, each differing only in the checksum and those bytes: NHL '95 9A669AAF / 630BEF86 ($1E0FA7, $1E0FAF), SNES retail
+13C37D99 / 99409647 ($DFEED), SA-1 nhl94_2026 C095E790 / 15573ED6 ($DFF20). `late_fight_check.py` (`unav=V|A`, plans
+`seek` / `seekA` added): pad 1's skater checks the nearest opponent twice after each whistle, 40 stoppages a run, the
+same seed on both ROMs of a pair.
+
+- **The victim kept unavailable** (pf2unav set from 2 frames after the whistle): the same pair checked twice at 33 / 20 / 18
+  stoppages on the old ROMs (NHL '95 / SNES / SA-1), a fight of that pair at 33 / 20 / 17. Fixed: twice at 38 / 21 / 21, no
+  fight of that pair. The one late fight on the fixed SNES was the checker's second check on another, unmarked man: right.
+- **The checker kept unavailable:** old 33 / 16 / 19 fights of the pair, fixed 0 (twice at 39 / 24 / 22).
+- **Nothing else changed:** without the mark (40 whistles), with line changes on (whistles, goals, minors) and checking the
+  man just penalized, old and fixed played the same stoppage by stoppage on every pair: identical checks, fights and
+  frames (NHL '95 39 / 37 / 37 late fights; SNES 23 / 23 / 15; SA-1 22 / 27 / 8 in 14 stoppages, the game over); no check in
+  those runs found either man unavailable.
+- **When the game marks a man itself:** after a minor, the man headed off is marked about 180 frames after the whistle (SNES
+  flags $9000, $1000 or $1002; NHL '95 pflags2 with bit 2), at 29-30 of 30 penalty stoppages; by then the late window
+  (about 162 frames) has mostly closed and he is skating off: checks on him (`seek`, `seekA`) landed once on NHL '95 and the
+  SNES and never on SA-1 in 30 stoppages, so the bug needs an injury (or a late mark) to show; old and fixed identical
+  there too. Work files `%USERPROFILE%\NHL94_scoring_map\late_injured_2026-12-09`.
