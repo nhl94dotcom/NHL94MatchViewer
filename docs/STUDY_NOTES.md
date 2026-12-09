@@ -12711,3 +12711,14 @@ setup), and the limit alone. Late-check fights after every whistle (mode pair), 
   isn't short for the 2:00 (tmap stays full) and his word ends at $1000, so he is out for the game too (seen 9 of 9;
   the limit ROM without instigator misconducts gives $2078).
 - Harmless: a fighter hurt in the fight ($112C) gets the misconduct's PIMs but not its 10 box minutes (out anyway).
+
+### Bot version 101 against 99 (2026-12-09): the deke bail-outs don't pay
+
+200 games, bot_vs_compare.py (vs_101_99 / vs_99_101): 101 minus 99 a game, goals -0.76 +/- 0.22, xG -0.71 +/- 0.20
+(-3.5 standard errors), one-timers +0.12 +/- 0.26. Breakaway dekes from the bots' logs, matched to the match files'
+shots: 99 started 871 and scored 158 (18%); 101 started 657 and scored 60 (9%). 101 bailed out of 197 (drift from its
+spot 120, a defender within 30 63, the goalie 30 off his line 14) and none of the shots after a bail-out scored (95
+saves, wide or blocked among those matched). Its dekes kept to the end scored 60 of 460 (13%), below 99's all-dekes
+rate. People's change of mind (analysis/breakaway_decisions.py) doesn't carry over: the bot's wrist shot from a
+bailed deke is a poor shot, and its deke from a drifted start still scores now and then. Not adopted; 99 stays the
+default.
