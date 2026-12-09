@@ -55,6 +55,14 @@ the plan for taking it further (2026-10-31).
    on the Genesis: basics, the deke, one-timers and slapshots, the flip; (f) the web page: EmulatorJS's Snes9x core
    chosen from the ROM, work RAM found from Snes9x's map, the SNES pad-to-team words ($19D4, c1playernum) for Home or
    Away, retail-layout ROMs first (SA-1 / 2 MB later).
+   First look (2026-12-09, `analysis/scoring_map/snes_rom_probe.py ROM OUT`: power-on to play with the game's default
+   setup, then 480 frames): the SNES game step covers a varying number of frames (timestep $0ADB), set by how much
+   work a step takes: retail 2 in 380 frames, 3 in 87, 1 in 13 (about 25 steps a second); the short-sided builds
+   mostly 1 (pond_hockey_nhl94_1min 370 of 480, NHL94-2on2-xstioph-fix2 392). So the SNES bot must count time in game
+   steps (the sum of timesteps), decide once a step, and be tuned on retail: short-sided timings don't carry over.
+   pond_hockey_nhl94_1min plays three skaters and a goalie a side (positions 5 / 3 / 4 / 0), the 2-on-2 build two
+   skaters and a goalie (3 / 4 / 0); both keep retail's object slots (0-5 Home, 6-11 Away, unused slots position
+   $FFFF). The default setup puts pad 1 on Home (cont1team $1C84 = 1), pad 2 on no team.
 
 Along the way: GIFs of each new play, and each guide tip checked in play.
 
