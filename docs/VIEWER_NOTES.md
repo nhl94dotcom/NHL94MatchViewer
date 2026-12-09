@@ -2742,8 +2742,12 @@ a tie, up; sampled every 2.5 game s and around each goal) and the strip's toolti
 EmulatorJS 4.2.3 (pinned, from its CDN) runs Genesis Plus GX; Pyodide (v314.0.8, jsDelivr) runs `analysis/scoring_map/bot.py`
 unchanged through `play_bot/webbot.py`, so the page plays exactly the versions tested headless, and a new version is
 live as soon as bot.py is pushed (its `DEFAULT_VERSION` is the page's default; a menu offers recent versions, `?v=N`).
-The player loads their own ROM (kept in the browser's IndexedDB for next time, never uploaded); controller 1 Home,
-the bot controller 2 (the visitors), as in RetroArch.
+The player loads their own ROM (kept in the browser's IndexedDB for next time, never uploaded). The player is controller 1
+and picks a side with Game Setup's Players (One - Home / One - Visitor: FigureJoy's .noplist leaves controller 2 without
+a team); the page then puts controller 2, the bot, on the other team (cont2team $C32A = 3 - cont1team, in the page's
+own emulator, in the menus so the opening faceoff gives it a skater; 2026-12-09, the user). Two - Head to Head still
+works (the bot the visitors). `tests/webbot_check.mjs SECONDS PORT away` plays One - Visitor through the menus
+(OptNOP $D04A = 2) and checks the pads (2, 1), the bot on Home and the arrow keys steering controller 1's visitor.
 
 - The game's work RAM is found in the WebAssembly memory by Genesis Plus GX's 68000 map, as `tools/systems/browser.py`
   does from outside (entries $E0-$FF sharing a base, "ESAG" at entry 0's $100). Each frame the page copies

@@ -5,8 +5,8 @@ The page: https://nhl94dotcom.github.io/NHL94MatchViewer/play_bot/
 ## Playing
 
 **What is it?**
-Sega Genesis NHL '94 in your browser, with a scripted bot playing the other team. You play Home on controller 1; the
-bot plays the visitors on controller 2.
+Sega Genesis NHL '94 in your browser, with a scripted bot playing the other team. You're controller 1, Home or
+Away; the bot is controller 2 on the other team.
 
 **What do I need?**
 Your own copy of the NHL '94 Genesis ROM, and a computer with a keyboard or a gamepad. It's tested in Edge, and any current
@@ -19,9 +19,10 @@ time. Nothing is sent anywhere. No ROM is hosted on the site.
 **Does it cost anything, or need an account?**
 No. It's free, with no accounts, no ads and no tracking. The page is a set of plain files on GitHub Pages.
 
-**How do I set up a game?**
-Choose your ROM, pick your team as Home and the bot's team as the visitors, and start the game. Penalties, line
-changes and period length are up to you.
+**How do I set up a game? Can I play Away?**
+Choose your ROM. In the game's Game Setup, set Players to One - Home or One - Visitor to pick your side, pick the two
+teams, and start the game. The bot takes the other team. (Two - Head to Head also works: you Home, the bot Away.)
+Penalties, line changes and period length are up to you.
 
 **What are the controls?**
 Keyboard: the arrow keys to skate, A / S / D for the Genesis A / B / C buttons, and Enter for Start. Gamepad (Xbox

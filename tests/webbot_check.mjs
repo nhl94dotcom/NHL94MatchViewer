@@ -3,13 +3,14 @@
 // menus until play runs, puts controller 2 on the visitors in the emulator's memory (our own copy), then watches the
 // bot for SECONDS (real): frames seen and missed, decision time, the buttons it holds, and that its skater moves.
 //
-// node tests/webbot_check.mjs [SECONDS] [PORT]          (Edge with its own throwaway profile; closed at the end)
+// node tests/webbot_check.mjs [SECONDS] [PORT] [home|away]   (Edge with its own throwaway profile; closed at the end)
+// away: Game Setup's Players set to One - Visitor (OptNOP $D04A = 2) through the menus: the page must put the bot on Home.
 import { spawn } from "node:child_process";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const SECONDS = +(process.argv[2] || 60), PORT = +(process.argv[3] || 8094), DEBUG = 9333;
+const SECONDS = +(process.argv[2] || 60), PORT = +(process.argv[3] || 8094), DEBUG = 9333, AWAY = process.argv[4] === "away";
 const EDGE = "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
 const profile = mkdtempSync(join(tmpdir(), "webbot-edge-"));
 const url = `http://localhost:${PORT}/play_bot/?rom=/test_rom.bin`;
@@ -54,20 +55,25 @@ try {
   console.log(`page after ${((Date.now() - t0) / 1000).toFixed(1)} s (real): ${st?.s}  (work RAM at ${st?.w?.ram})`);
   if (!st?.s?.startsWith("Bot ")) throw new Error("the page didn't get ready");
 
-  // 2. START on controller 1 until play runs, then controller 2 on the visitors (cont2team $C32A = 2)
+  // 2. START on controller 1 until play runs (Players One - Home, or One - Visitor for away, held in Game Setup's
+  // option word); the page puts controller 2 on the other team
   const helpers = `
     const M = EJS_emulator.gameManager.Module, r = window.webbotStats.ram;
     const rb = a => M.HEAPU8[r + (a ^ 1)], rw = a => M.HEAPU8[r + a] | (M.HEAPU8[r + a + 1] << 8);
     const onIce = () => { let h = 0, w = 0; for (let k = 0; k < 12; k++) if (rb(0xB04A + 0x80 * k + 0x66) !== 0xFF) { if (k < 6) h = 1; else w = 1; } return h && w; };`;
   let inPlay = false;
   for (let i = 0; i < 120 && !inPlay; i++) {
+    await js(`(() => { ${helpers} if (rb(0xFFF7) !== 0) { M.HEAPU8[r + 0xD04A] = ${AWAY ? 2 : 1}; M.HEAPU8[r + 0xD04B] = 0; } })()`);
     await js(`EJS_emulator.gameManager.simulateInput(0, 3, 1)`); await sleep(120);
     await js(`EJS_emulator.gameManager.simulateInput(0, 3, 0)`); await sleep(500);
     inPlay = await js(`(() => { ${helpers} return rb(0xFFF7) === 0 && onIce() && rw(0xC468) > 0; })()`);
   }
   if (!inPlay) throw new Error("START presses didn't reach play");
-  console.log(`in play after ${((Date.now() - t0) / 1000).toFixed(1)} s (real); controller 2 set to the visitors`);
-  await js(`(() => { ${helpers} M.HEAPU8[r + 0xC32A] = 2; M.HEAPU8[r + 0xC32B] = 0; return rw(0xC32A); })()`);
+  console.log(`in play after ${((Date.now() - t0) / 1000).toFixed(1)} s (real)`);
+  await sleep(500);
+  const pads = JSON.parse(await js(`(() => { ${helpers} return JSON.stringify([rw(0xC328), rw(0xC32A)]); })()`));
+  const padsOk = AWAY ? pads[0] === 2 && pads[1] === 1 : pads[0] === 1 && pads[1] === 2;
+  console.log(`pads (cont1team, cont2team) ${JSON.stringify(pads)}: ${padsOk ? "as chosen" : "WRONG"} (${AWAY ? "you Away" : "you Home"})`);
 
   // 2b. the page's keyboard layout reaches controller 1 ($BEEF: A $40, B $10, C $20), and Controls opens the menu
   const KEYS = { a: [65, 0x40, "A"], s: [83, 0x10, "B"], d: [68, 0x20, "C"] };
@@ -83,7 +89,31 @@ try {
   const menu = await js(`(() => { document.getElementById('controls').click(); const v = EJS_emulator.controlMenu.style.display !== 'none';
     EJS_emulator.controlMenu.style.display = 'none'; return v; })()`);
   console.log(`keyboard: ${keyRes.join(", ")}; Controls opens the menu: ${menu ? "yes" : "NO"}`);
-  const keysOk = keyRes.every(r => r.endsWith("yes")) && menu;
+  let keysOk = keyRes.every(r => r.endsWith("yes")) && menu;
+  if (AWAY) {
+    // as Away, controller 1 steers a visitor: hold Right, then Left, on the keyboard and watch the visitors' controlled
+    // skater's X speed (+$28)
+    const vx = async () => +(await js(`(() => { ${helpers} const k = [6,7,8,9,10,11].find(k => rb(0xB04A + 0x80 * k + 0x62) & 8);
+      return k === undefined ? 0 : (rw(0xB04A + 0x80 * k + 0x28) << 16 >> 16); })()`));
+    const running = async () => !!(await js(`(() => { ${helpers} return !(rb(0xC2EA) & 1) && rb(0xFFF7) === 0; })()`));
+    const hold = async (key, code, sign) => {          // the change of X speed while the key is held, play running
+      for (let tries = 0; tries < 6; tries++) {
+        for (let i = 0; i < 40 && !(await running()); i++) await sleep(250);
+        const v0 = await vx();
+        await send("Input.dispatchKeyEvent", { type: "keyDown", key, code: key, windowsVirtualKeyCode: code, nativeVirtualKeyCode: code });
+        let best = 0, ran = true;
+        for (let i = 0; i < 12; i++) { await sleep(80); ran = ran && await running(); best = Math.max(best, sign * ((await vx()) - v0)); }
+        await send("Input.dispatchKeyEvent", { type: "keyUp", key, code: key, windowsVirtualKeyCode: code, nativeVirtualKeyCode: code });
+        await sleep(300);
+        if (ran) return best;
+      }
+      return 0;
+    };
+    const right = await hold("ArrowRight", 39, 1), left = await hold("ArrowLeft", 37, -1);
+    const steer = right > 1000 && left > 1000;
+    console.log(`as Away, controller 1's visitor: X speed gained holding Right ${right}, Left ${left} (toward each): ${steer ? "steers" : "DOESN'T steer"}`);
+    keysOk = keysOk && steer;
+  }
 
   // 3. watch the bot
   const x0 = await js(`(() => { ${helpers} return JSON.stringify([rw(0xC6DA), rw(0xCA3E), rw(0xC6CE), rw(0xCA32)]); })()`);
@@ -91,7 +121,7 @@ try {
   let moved = 0, last = null;
   for (let s = 0; s < SECONDS; s += 0.25) {
     await sleep(250);
-    const v = JSON.parse(await js(`(() => { ${helpers} const ctl = [...Array(6)].map((_, k) => 6 + k).find(k => rb(0xB04A + 0x80 * k + 0x62) & 8);
+    const v = JSON.parse(await js(`(() => { ${helpers} const ctl = [...Array(6)].map((_, k) => ${AWAY ? 0 : 6} + k).find(k => rb(0xB04A + 0x80 * k + 0x62) & 8);
       return JSON.stringify({ w: window.webbotStats, x: ctl === undefined ? null : (rw(0xB04A + 0x80 * ctl) << 16 >> 16), y: ctl === undefined ? null : (rw(0xB04A + 0x80 * ctl + 0x14) << 16 >> 16) }); })()`));
     if (v.w.error) throw new Error("the bot: " + v.w.error);
     for (const b of (v.w.buttons || "").split(" ")) if (b) seen.add(b);
@@ -103,7 +133,7 @@ try {
   console.log(`watched ${SECONDS} s (real): ${w.frames} frames seen, ${w.missed} missed; ${w.steps} decisions, ` +
     `${(w.stepMs / Math.max(1, w.steps)).toFixed(2)} ms each; buttons used ${[...seen].sort().join(" ") || "none"}; ` +
     `its skater moved ${Math.round(moved)} units; score / shots (home, away) ${x0} -> ${x1}; version ${w.version}`);
-  const ok = keysOk && w.steps > 0 && seen.size >= 3 && moved > 100 && w.missed < w.frames * 0.05;
+  const ok = keysOk && padsOk && w.team === (AWAY ? 0 : 1) && w.steps > 0 && seen.size >= 3 && moved > 100 && w.missed < w.frames * 0.05;
   console.log(ok ? "PASS" : "FAIL");
   process.exitCode = ok ? 0 : 1;
 } catch (e) {

@@ -56,7 +56,9 @@
   <h2 style="font-size:17px;margin:18px 0 4px">How to play</h2>
   <ol>
     <li>Choose your NHL '94 ROM (the Genesis game; league ROMs with the same layout work too). The page remembers it for next time.</li>
-    <li>Controller 1 plays Home and controller 2 Away: pick your team as Home and the bot's team as the visitors, then start the game.</li>
+    <li>In the game's Game Setup, set <b>Players</b> to <b>One - Home</b> or <b>One - Visitor</b> to choose your side (you are
+        controller 1), pick the two teams and start the game: the bot takes controller 2 on the other team. (Two - Head to
+        Head works too: you Home, the bot the visitors.)</li>
     <li>Keyboard: arrows to skate, <b>A / S / D</b> = Genesis A / B / C, <b>Enter</b> = Start. Gamepad (Xbox layout): d-pad,
         <b>X / A / B</b> = Genesis A / B / C, Start. <b>Controls…</b> rebinds any of them (kept in this browser); the bar under the
         game has full screen.</li>
@@ -156,6 +158,7 @@ function findRam() {
   return null;
 }
 const rb = a => heap()[ram + (a ^ 1)];                                // a byte at Genesis address $FFxxxx
+const ww = (a, v) => { const h = heap(); h[ram + a] = v & 0xFF; h[ram + a + 1] = (v >> 8) & 0xFF; };   // write a word
 const rw = a => { const h = heap(); return h[ram + a] | (h[ram + a + 1] << 8); };   // a word
 
 function inPlay() {
@@ -165,6 +168,16 @@ function inPlay() {
   let home = false, away = false;
   for (let k = 0; k < 12; k++) if (rb(0xB04A + 0x80 * k + 0x66) !== 0xFF) { if (k < 6) home = true; else away = true; }
   return home && away;
+}
+
+// ---------- the bot's side ----------
+// The game's Players option sets the pads' teams (cont1team $C328 / cont2team $C32A: 1 Home, 2 Away; FigureJoy's
+// .noplist): One - Home / One - Visitor put controller 1 on that team and leave controller 2 without one. The page
+// then puts controller 2 (the bot) on the other team in this page's own emulator; set in the menus, before the
+// opening faceoff, the game gives it a skater like any pad. (2026-12-09, the user: choose Home or Away)
+function assignBot() {
+  const c1 = rw(0xC328), c2 = rw(0xC32A);
+  if ((c1 === 1 || c1 === 2) && c2 === 0) ww(0xC32A, 3 - c1);
 }
 
 // ---------- the loop ----------
@@ -183,6 +196,7 @@ function tick() {
   // let go of everything as soon as play stops, whether or not the frame counter moves: it stands still in the
   // intermission screens and the pause menu, and a d-pad press held over from play scrolled the menu (the user, 2026-12-09)
   if (held.size && !inPlay()) press([]);
+  assignBot();
   const frame = rw(0xB03E);
   if (frame === lastFrame) return;
   if (lastFrame !== null) { const d = (frame - lastFrame) & 0xFFFF; if (d > 1 && d < 600) stats.missed += d - 1; }
@@ -194,7 +208,7 @@ function tick() {
   let note;
   if (!live) {
     if (held.size) press([]);
-    note = team === undefined ? "waiting: controller 2 has no team yet (pick the bot's team as the visitors)" : "waiting: not in play";
+    note = team === undefined ? "waiting: no team for controller 2 yet (Game Setup, Players: One - Home or One - Visitor)" : "waiting: not in play";
   } else {
     const block = heap().slice(ram + 0xB000, ram + 0xB900);
     const t0 = performance.now();
