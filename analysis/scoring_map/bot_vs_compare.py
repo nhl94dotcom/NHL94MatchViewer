@@ -10,6 +10,8 @@ Against the computer the other side carries in the bot's end about 21 s (real) a
 Caution (2026-12-09): a changed version plays a different game within seconds (paired net xG correlation 0.07-0.25), so the
 pairing removes little; using one baseline for both sides subtracts its luck with opposite signs (STUDY_NOTES).
 
+python bot_vs_compare.py own HOME_DIR AWAY_DIR   (2026-12-09: one version against another, e.g. vs_97_89 and vs_89_97: the version's own
+    for minus against, per game, home and away weighed alike; against the same version it would be 0, so no baseline is needed)
 python bot_vs_compare.py RUNS_DIR_A RUNS_DIR_B   (folders holding matches/bot_genesis_NN.js)"""
 import math
 import statistics as S
@@ -72,7 +74,31 @@ def game(p):
     return row
 
 
+def own(home, away):
+    """The version's own minus the other's, per game: at home in HOME_DIR (pad 1), away in AWAY_DIR (pad 2)."""
+    rows = {"home": [], "away": []}
+    for d, side in ((home, "home"), (away, "away")):
+        other = "away" if side == "home" else "home"
+        for p in sorted((d / "matches").glob("bot_genesis_*.js")):
+            r = game(p)
+            rows[side].append({k: r[f"{side} {k}"] - r[f"{other} {k}"] for k in ("goals", "xG", "one-timers", "one-timer goals")}
+                              | {f"{k} for": r[f"{side} {k}"] for k in ("goals", "xG")} | {f"{k} against": r[f"{other} {k}"] for k in ("goals", "xG")})
+    print(f"{home.name} / {away.name}: {len(rows['home'])} games at home, {len(rows['away'])} away (the version's own minus the other's, a game)\n")
+    print("| Per game | at home | away | both | in standard errors |")
+    print("|---|---|---|---|---|")
+    ms = lambda v: (S.mean(v), S.stdev(v) / math.sqrt(len(v))) if len(v) > 1 else (0, 0)
+    for k in rows["home"][0]:
+        h, a = [r[k] for r in rows["home"]], [r[k] for r in rows["away"]]
+        (mh, sh), (ma, sa) = ms(h), ms(a)
+        mb, sb = (mh + ma) / 2, math.hypot(sh, sa) / 2                  # home and away weighed alike: a home edge cancels
+        z = f"{mb / sb:+.1f}" if sb and not k.endswith(("for", "against")) else ""
+        print(f"| {k} | {mh:+.2f} ±{sh:.2f} | {ma:+.2f} ±{sa:.2f} | {mb:+.2f} ±{sb:.2f} | {z} |")
+
+
 def main():
+    if sys.argv[1] == "own":
+        own(Path(sys.argv[2]), Path(sys.argv[3]))
+        return
     a, b = Path(sys.argv[1]), Path(sys.argv[2])
     names = sorted(p.name for p in (a / "matches").glob("bot_genesis_*.js") if (b / "matches" / p.name).exists())
     A = [game(a / "matches" / n) for n in names]
