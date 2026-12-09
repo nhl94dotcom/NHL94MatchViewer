@@ -179,6 +179,9 @@ function press(buttons) {
 let lastFrame = null, lastShown = 0, waiting = "";
 function tick() {
   if (!pyStep || ram === null) return;
+  // let go of everything as soon as play stops, whether or not the frame counter moves: it stands still in the
+  // intermission screens and the pause menu, and a d-pad press held over from play scrolled the menu (the user, 2026-12-09)
+  if (held.size && !inPlay()) press([]);
   const frame = rw(0xB03E);
   if (frame === lastFrame) return;
   if (lastFrame !== null) { const d = (frame - lastFrame) & 0xFFFF; if (d > 1 && d < 600) stats.missed += d - 1; }
