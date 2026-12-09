@@ -12640,3 +12640,34 @@ same seed on both ROMs of a pair.
   (about 162 frames) has mostly closed and he is skating off: no check on him or by him landed while he was marked (`seek`,
   `seekA`, 30 stoppages a ROM), so the bug needs an injury (or a late mark) to show; old and fixed identical
   there too. Work files `%USERPROFILE%\NHL94_scoring_map\late_injured_2026-12-09`.
+
+## Fight gloves cleared at the faceoff, and a misconduct from the Nth fight (NOSE4Web, NHL 94 Genesis, 2026-12-09)
+
+NOSE4Web's two options on chaos's fighting build, each played against the fighting base build
+(`analysis/scoring_map/gen_gloves_misconduct_check.py`: computer games, 20-minute periods, every skater's fight rating
+held at 14 between fights; 2 games a build for each option, one with line changes On, `--natural` for the gloves runs).
+
+- **fightGlovesClear** (Endfaceoff's bclr at $FE3A made a jsr that clears glovecords $FFBEE2). On the builds as given the
+  gloves were already gone before the drop on both base and fix: the original faceoff line-up (puckfaceoff2, ROM $F91A
+  `clr.w $BEE2`) clears glovecords as the fight ends, and the gloves object goes off the ice (Zpos high byte $FF) 11
+  frames later (18 fights on the base, 15 on the fix, none left on the ice at a drop). To see the bug, scratch copies
+  had that line-up clear pointed at $FFE000: the base then kept the pile at the fight's spot through every later drop
+  (30 drops), and the fix cleared it on the drop's frame with the object off the ice the next frame, at each of 10
+  fights, each new fight's pile at its own spot. So the option works, but the stray pile only appears where the line-up
+  clear is skipped (a league ROM that shows it differs from these builds there). No goal replay was opened with gloves
+  out (the computer games show no replays), and these builds have no late checks ($FE40 is the original bclr), so those
+  two items stay untested.
+- **fightMisconduct** (misconduct2, and limit3_misconduct2). A player's 2nd fight and later (3rd, 4th: each again) got box word
+  $4384 (5:00 + 10:00 = 900 s, coincidental), a PenSum entry $0A at the same time as the fighting majors, PIM and tmPenmin
+  +10, and a mark at $FFF7B0 + the count's index set at the whistle and cleared about 400 frames later as the fight's
+  penalties were given; no mark was ever written on the base. First fights were $412C (or $512C hurt) and +5 as on the
+  base. In the two 15:00 stays served in full (898 s) the fighter's team stayed at six skaters (only the other side's
+  count changed, with other penalties), and he came back at the first stoppage after his time ran out, as base
+  fighters do with line changes Off. The Penalty Summary shows "Misconduct 10" beside the two fighting lines; minors
+  and instigator penalties at the same whistle were unchanged ($2078). With the limit at 3 the 3rd fight gave the Game
+  Misconduct ($14, +10) and no $0A (summary: "Game Misconduct 10", no Misconduct line). The power-play clock showed only
+  the real power play with a 15:00 fighter in the box.
+- **Box words cleared at a period's end (base too):** a coincidental fighting major still running when a period ends is
+  sent to the bench ($FFFE) at the intermission: a 5:00 after 8, 24, 88, 115 and 250 s on the base and builds alike,
+  and a 15:00 misconduct after 114, 343 and 506 s. So a 15:00 from the second half of a period never runs in
+  full. Work files `%USERPROFILE%\NHL94_scoring_map\gloves_misconduct_2026-12-09`.
