@@ -12667,7 +12667,12 @@ held at 14 between fights; 2 games a build for each option, one with line change
   and instigator penalties at the same whistle were unchanged ($2078). With the limit at 3 the 3rd fight gave the Game
   Misconduct ($14, +10) and no $0A (summary: "Game Misconduct 10", no Misconduct line). The power-play clock showed only
   the real power play with a 15:00 fighter in the box.
-- **Box words cleared at a period's end (base too):** a coincidental fighting major still running when a period ends is
-  sent to the bench ($FFFE) at the intermission: a 5:00 after 8, 24, 88, 115 and 250 s on the base and builds alike,
-  and a 15:00 misconduct after 114, 343 and 506 s. So a 15:00 from the second half of a period never runs in
-  full. Work files `%USERPROFILE%\NHL94_scoring_map\gloves_misconduct_2026-12-09`.
+- **No clear at a period's end (corrected the same day):** the box words that seemed sent to the bench at an
+  intermission were the other games' highlight: StartHL2 calls restoreteams (ROM $0077F4; its write at $007808, return
+  addresses on the stack $00780E and $0135DC, the jsr at $0135D8), which puts every roster slot on the bench for the
+  highlight, and the highlight's .sv / .lo save and restore $5BF words from gmode ($C2EA, both team structs inside). A
+  trace copy (`gen_box_clear_trace.py`: every $FFFE / $FFFF box-word site logged with the stack) followed a 15:00 word
+  ($435E) through two highlights: $FFFE on the highlight's first frame, $435E again when it ended, then counting down in
+  the next period. So fighting majors and misconducts carry over the intermission already; the earlier runs stopped
+  following a word at its first negative value. The misconduct mark was clear by then (cleared as the fight's penalties
+  were given). Work files `%USERPROFILE%\NHL94_scoring_map\gloves_misconduct_2026-12-09`.

@@ -15,6 +15,8 @@ play    computer against computer (gen_fight_options_check's limit harness: ever
           box        each fighter followed after his fight: the first box word, its largest, game seconds served with the
                      clock running while positive, both teams' tmap over those seconds, the frame he comes back (word
                      negative), whether play was stopped then and how long after his time ran out
+                     (an intermission highlight of another game sets every box word to $FFFE and restores it
+                     afterwards: a 'back' at an intermission is that, not a return; gen_box_clear_trace.py)
           stats      every change of a team's tmPenalties (+6), tmPenmin (+8) and a player's PIM byte (+$102 + index)
           pens       every new PenSum entry (time, code, team, index)
           marks      every change of $FFF7B0-$FFF7EF (frame, stopped, which bytes)
