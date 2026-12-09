@@ -5,12 +5,14 @@
 //
 // node tests/webbot_check.mjs [SECONDS] [PORT] [home|away]   (Edge with its own throwaway profile; closed at the end)
 // away: Game Setup's Players set to One - Visitor (OptNOP $D04A = 2) through the menus: the page must put the bot on Home.
+// records (a 5th argument): User Records On (OptUserRec $D054 = 0): the page must hold the bot back until play, or the
+// game asks controller 2 for a name and waits.
 import { spawn } from "node:child_process";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const SECONDS = +(process.argv[2] || 60), PORT = +(process.argv[3] || 8094), DEBUG = 9333, AWAY = process.argv[4] === "away";
+const SECONDS = +(process.argv[2] || 60), PORT = +(process.argv[3] || 8094), DEBUG = 9333, AWAY = process.argv[4] === "away", RECORDS = process.argv[5] === "records";
 const EDGE = "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
 const profile = mkdtempSync(join(tmpdir(), "webbot-edge-"));
 const url = `http://localhost:${PORT}/play_bot/?rom=/test_rom.bin`;
@@ -63,13 +65,14 @@ try {
     const onIce = () => { let h = 0, w = 0; for (let k = 0; k < 12; k++) if (rb(0xB04A + 0x80 * k + 0x66) !== 0xFF) { if (k < 6) h = 1; else w = 1; } return h && w; };`;
   let inPlay = false;
   for (let i = 0; i < 120 && !inPlay; i++) {
-    await js(`(() => { ${helpers} if (rb(0xFFF7) !== 0) { M.HEAPU8[r + 0xD04A] = ${AWAY ? 2 : 1}; M.HEAPU8[r + 0xD04B] = 0; } })()`);
+    await js(`(() => { ${helpers} if (rb(0xFFF7) !== 0) { M.HEAPU8[r + 0xD04A] = ${AWAY ? 2 : 1}; M.HEAPU8[r + 0xD04B] = 0;
+      M.HEAPU8[r + 0xD054] = ${RECORDS ? 0 : 1}; M.HEAPU8[r + 0xD055] = 0; } })()`);
     await js(`EJS_emulator.gameManager.simulateInput(0, 3, 1)`); await sleep(120);
     await js(`EJS_emulator.gameManager.simulateInput(0, 3, 0)`); await sleep(500);
     inPlay = await js(`(() => { ${helpers} return rb(0xFFF7) === 0 && onIce() && rw(0xC468) > 0; })()`);
   }
   if (!inPlay) throw new Error("START presses didn't reach play");
-  console.log(`in play after ${((Date.now() - t0) / 1000).toFixed(1)} s (real)`);
+  console.log(`in play after ${((Date.now() - t0) / 1000).toFixed(1)} s (real); User Records ${await js(`(() => { ${helpers} return (rw(0xD054) === 0 ? 'On' : 'Off') + '; controller 2 skater ' + (rw(0xC322) === 0xFFFF ? 'NONE' : 'yes'); })()`)}`);
   await sleep(500);
   const pads = JSON.parse(await js(`(() => { ${helpers} return JSON.stringify([rw(0xC328), rw(0xC32A)]); })()`));
   const padsOk = AWAY ? pads[0] === 2 && pads[1] === 1 : pads[0] === 1 && pads[1] === 2;

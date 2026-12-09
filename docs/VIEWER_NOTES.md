@@ -2751,6 +2751,15 @@ works (the bot the visitors). `tests/webbot_check.mjs SECONDS PORT away` plays O
 Reset game (2026-12-09, the user) is the core's reset (EmulatorJS `gameManager.restart()`, the console's Reset
 button; asks first during play): the bot lets go of every button and starts fresh; the test clicks it last and
 checks play has stopped and nothing is held (`webbotStats.held`).
+A review the same day found and fixed three things. User Records On (OptUserRec $D054 = 0) asks every pad on a team
+for a name before the game, and the bot's name screen reads controller 2 only (records94.asm NameEntryScreen): the
+game would have waited for ever, so with records on the bot joins when the game screen comes up ($FFF7 = 0), after the
+name screens and before the opening faceoff's ResetAndSelectPlayers hands each pad its skater (joining once play ran
+left the computer playing its team until the next faceoff). Reset game asks whenever a game has been played since the
+last reset (it asked only with the puck live). A new game (the period going back) makes a fresh bot. Test:
+`webbot_check.mjs SECONDS PORT home|away records`.
+A SNES bot is planned for this page (the user, 2026-12-09): keep the Genesis parts (findRam, the addresses, PAD,
+assignBot, inPlay) together so a second system can sit beside them, chosen from the ROM.
 
 - The game's work RAM is found in the WebAssembly memory by Genesis Plus GX's 68000 map, as `tools/systems/browser.py`
   does from outside (entries $E0-$FF sharing a base, "ESAG" at entry 0's $100). Each frame the page copies

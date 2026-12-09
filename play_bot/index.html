@@ -176,9 +176,16 @@ function inPlay() {
 // .noplist): One - Home / One - Visitor put controller 1 on that team and leave controller 2 without one. The page
 // then puts controller 2 (the bot) on the other team in this page's own emulator; set in the menus, before the
 // opening faceoff, the game gives it a skater like any pad. (2026-12-09, the user: choose Home or Away)
+// With User Records on (OptUserRec $D054 = 0) the game asks every pad on a team for a name before the game, and the
+// bot's name screen reads controller 2 only (records94.asm UserNameEntry / NameEntryScreen): it would wait for ever.
+// So then the bot joins once the game screen is up ($FFF7 = 0), after the name screens and before the opening faceoff,
+// where the game hands each pad its skater (ResetAndSelectPlayers; joining later left the computer playing the bot's
+// team until the next faceoff).
 function assignBot() {
   const c1 = rw(0xC328), c2 = rw(0xC32A);
-  if ((c1 === 1 || c1 === 2) && c2 === 0) ww(0xC32A, 3 - c1);
+  if (!((c1 === 1 || c1 === 2) && c2 === 0)) return;
+  if (rw(0xD054) === 0 && rb(0xFFF7) !== 0) return;
+  ww(0xC32A, 3 - c1);
 }
 
 // ---------- the loop ----------
@@ -192,7 +199,7 @@ function press(buttons) {
   stats.held = [...held].join(" ");
 }
 
-let lastFrame = null, lastShown = 0, waiting = "";
+let lastFrame = null, lastShown = 0, waiting = "", sawPlay = false, lastPeriod = null;
 function tick() {
   if (!pyStep || ram === null) return;
   // let go of everything as soon as play stops, whether or not the frame counter moves: it stands still in the
@@ -206,6 +213,12 @@ function tick() {
   const team = { 1: 0, 2: 1 }[rw(0xC32A)];
   const version = +$("version").value;
   const live = team !== undefined && inPlay();
+  if (live) {
+    // a new game (period 1 again after a later period): a fresh bot, as after Reset game
+    const period = rw(0xC466);
+    if (lastPeriod !== null && period < lastPeriod && pyReset) pyReset();
+    lastPeriod = period; sawPlay = true;
+  }
   stats.live = live; stats.team = team ?? null; stats.version = version;
   let note;
   if (!live) {
@@ -309,10 +322,11 @@ $("resetkeys").onclick = resetControls;
 // everything and starts fresh, and the game's memory is looked up again
 $("resetgame").onclick = () => {
   if (!EJS_emulator?.gameManager) return;
-  if (ram !== null && inPlay() && !confirm("Reset the game? The game in progress will be lost.")) return;
+  // ask whenever a game has been played since the last reset (paused or between periods too)
+  if (ram !== null && sawPlay && !confirm("Reset the game? The game in progress will be lost.")) return;
   press([]);
   if (pyReset) pyReset();
-  lastFrame = null;
+  lastFrame = null; lastPeriod = null; sawPlay = false;
   EJS_emulator.gameManager.restart();
   setTimeout(() => { const r = findRam(); if (r !== null) { ram = r; stats.ram = r; } }, 1000);
   say("Game reset: back to the title screen.");
