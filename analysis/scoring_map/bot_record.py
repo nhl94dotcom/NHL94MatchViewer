@@ -6,6 +6,9 @@ every 10 s, capture.json; then tools/export_match.py converts it. One process a 
 
 NHL94_BOT_TEAMS=1 (2026-11-12): game n starts from bot_start_{n % 16}.state (bot_states.py all: 16 matchups) instead.
 
+NHL94_BOT_VS="A,B" (2026-12-08): the bot against itself, version A on pad 1 (Home) and B on pad 2 (Away), each
+game on the same seed and start as the games against the computer (no side swap: run "B,A" for that).
+
 python bot_record.py OUT GAMES [FIRST]   -> OUT/captures/bot_genesis_NN, OUT/matches/bot_genesis_NN.js"""
 import gzip
 import json
@@ -49,13 +52,17 @@ def one(n, out):
                 if state["frame"] % (10 * FPS) == 0:
                     full.write(struct.pack("<q", ms) + bytes(ram[:genesis.RAM_SIZE]))
         e.run = run
-        r = bot_run.play(e, start, 0x9E3779B1 * (n + 1) & 0xFFFFFFFF)
+        vs = os.environ.get("NHL94_BOT_VS")     # "A,B": version A on pad 1 (Home) against version B on pad 2
+        home, away = (int(x) for x in vs.split(",")) if vs else (None, None)
+        r = bot_run.play(e, start, 0x9E3779B1 * (n + 1) & 0xFFFFFFFF, home=home, away=away)
         for _ in range(5 * FPS):
             run(1)
     if r.get("log") is not None:                # NHL94_BOT_LOG=1 (2026-11-12): the bot's own log beside the matches
         logs = out / "logs"
         logs.mkdir(parents=True, exist_ok=True)
         (logs / f"bot_genesis_{n:02d}.json").write_text(json.dumps(r["log"]))
+        if r.get("log2") is not None:           # NHL94_BOT_VS: the pad-2 bot's log
+            (logs / f"bot_genesis_{n:02d}_away.json").write_text(json.dumps(r["log2"]))
     (folder / "capture.json").write_text(json.dumps({"blocks": [list(b) for b in genesis.BLOCKS],
                                                      "recorded_by": "bot_record", "system": genesis.NAME}))
     print(json.dumps({"game": n, "score": r["score"], "shots": r["shots"], "samples": state["count"],

@@ -125,7 +125,7 @@ def play(e, start, seed, frames_out=None, home=None, away=None):
                 events=dict(ev), lost=dict(lost), shot_kinds=dict(Counter(x["kind"] for x in bot.log if x["ev"] == "shot"),
                                                                   **{"one-timer": sum(x["ev"] == "strike" for x in bot.log)}),
                 calls=calls, deke_starts=[(x["ax"], x["ay"], x["v"], x["hand"]) for x in bot.log if x["ev"] == "deke start"],
-                **({"log": bot.log} if os.environ.get("NHL94_BOT_LOG") else {}))
+                **({"log": bot.log, "log2": bot2.log if bot2 else None} if os.environ.get("NHL94_BOT_LOG") else {}))
 
 
 def main():
