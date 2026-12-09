@@ -2748,6 +2748,9 @@ a team); the page then puts controller 2, the bot, on the other team (cont2team 
 own emulator, in the menus so the opening faceoff gives it a skater; 2026-12-09, the user). Two - Head to Head still
 works (the bot the visitors). `tests/webbot_check.mjs SECONDS PORT away` plays One - Visitor through the menus
 (OptNOP $D04A = 2) and checks the pads (2, 1), the bot on Home and the arrow keys steering controller 1's visitor.
+Reset game (2026-12-09, the user) is the core's reset (EmulatorJS `gameManager.restart()`, the console's Reset
+button; asks first during play): the bot lets go of every button and starts fresh; the test clicks it last and
+checks play has stopped and nothing is held (`webbotStats.held`).
 
 - The game's work RAM is found in the WebAssembly memory by Genesis Plus GX's 68000 map, as `tools/systems/browser.py`
   does from outside (entries $E0-$FF sharing a base, "ESAG" at entry 0's $100). Each frame the page copies

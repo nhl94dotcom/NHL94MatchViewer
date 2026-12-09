@@ -47,6 +47,7 @@
     <label>Bot version <select id="version"></select></label>
     <button id="controls" disabled title="Rebind keys and gamepad buttons (the emulator remembers them in this browser)">Controls…</button>
     <button id="resetkeys" disabled title="Back to this page's layout below">Reset controls</button>
+    <button id="resetgame" disabled title="Restart the game, as the console's Reset button does (to change teams or the setup)">Reset game</button>
     <span class="muted" id="setupnote"></span>
   </div>
 
@@ -188,6 +189,7 @@ function press(buttons) {
   for (const b of held) if (!want.has(b)) gm.simulateInput(BOT_PLAYER, PAD[b], 0);
   for (const b of want) if (!held.has(b)) gm.simulateInput(BOT_PLAYER, PAD[b], 1);
   held.clear(); for (const b of want) held.add(b);
+  stats.held = [...held].join(" ");
 }
 
 let lastFrame = null, lastShown = 0, waiting = "";
@@ -231,7 +233,7 @@ function tick() {
 
 async function onGameStart() {
   Mod = EJS_emulator.gameManager.Module;
-  for (const id of ["controls", "resetkeys"]) $(id).disabled = false;
+  for (const id of ["controls", "resetkeys", "resetgame"]) $(id).disabled = false;
   say("Finding the game in the emulator's memory…");
   for (let tries = 0; ram === null && tries < 60; tries++) {
     ram = findRam();
@@ -241,7 +243,7 @@ async function onGameStart() {
   if (ram === null) { say("Couldn't find the game in the emulator's memory: is this the Genesis NHL '94?", true); return; }
   say("Loading the bot…");
   try { await botReady; } catch (e) { say("Couldn't load the bot: " + e, true); return; }
-  say("Bot ready: start a game with the bot's team as the visitors.");
+  say("Bot ready: in Game Setup set Players to One - Home or One - Visitor, pick the teams and start the game.");
   setInterval(tick, 2);
 }
 
@@ -303,6 +305,18 @@ function start(name, buf) {
 
 $("controls").onclick = openControls;
 $("resetkeys").onclick = resetControls;
+// Reset game (2026-12-09, the user): the emulator core's reset, as the console's Reset button; the bot lets go of
+// everything and starts fresh, and the game's memory is looked up again
+$("resetgame").onclick = () => {
+  if (!EJS_emulator?.gameManager) return;
+  if (ram !== null && inPlay() && !confirm("Reset the game? The game in progress will be lost.")) return;
+  press([]);
+  if (pyReset) pyReset();
+  lastFrame = null;
+  EJS_emulator.gameManager.restart();
+  setTimeout(() => { const r = findRam(); if (r !== null) { ram = r; stats.ram = r; } }, 1000);
+  say("Game reset: back to the title screen.");
+};
 $("romfile").addEventListener("change", async e => {
   const f = e.target.files[0];
   if (!f) return;

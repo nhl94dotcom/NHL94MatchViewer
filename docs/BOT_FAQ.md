@@ -22,6 +22,7 @@ No. It's free, with no accounts, no ads and no tracking. The page is a set of pl
 **How do I set up a game? Can I play Away?**
 Choose your ROM. In the game's Game Setup, set Players to One - Home or One - Visitor to pick your side, pick the two
 teams, and start the game. The bot takes the other team. (Two - Head to Head also works: you Home, the bot Away.)
+To change teams or the setup later, **Reset game** restarts the game, as the console's Reset button does.
 Penalties, line changes and period length are up to you.
 
 **What are the controls?**

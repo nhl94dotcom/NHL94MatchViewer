@@ -133,7 +133,14 @@ try {
   console.log(`watched ${SECONDS} s (real): ${w.frames} frames seen, ${w.missed} missed; ${w.steps} decisions, ` +
     `${(w.stepMs / Math.max(1, w.steps)).toFixed(2)} ms each; buttons used ${[...seen].sort().join(" ") || "none"}; ` +
     `its skater moved ${Math.round(moved)} units; score / shots (home, away) ${x0} -> ${x1}; version ${w.version}`);
-  const ok = keysOk && padsOk && w.team === (AWAY ? 0 : 1) && w.steps > 0 && seen.size >= 3 && moved > 100 && w.missed < w.frames * 0.05;
+  // 4. Reset game: the console's reset, back out of play, the bot holding nothing
+  await js(`window.confirm = () => true; document.getElementById('resetgame').click()`);
+  await sleep(3000);
+  const rs = JSON.parse(await js(`(() => { ${helpers} return JSON.stringify({ play: rb(0xFFF7) === 0 && onIce() && rw(0xC468) > 0,
+    held: window.webbotStats.held || "", ram: window.webbotStats.ram, status: document.getElementById('status').textContent }); })()`));
+  const resetOk = !rs.play && !rs.held.trim();
+  console.log(`Reset game: in play after ${rs.play ? "YES" : "no"}, bot holding "${rs.held.trim()}": ${resetOk ? "ok" : "WRONG"} (${rs.status})`);
+  const ok = resetOk && keysOk && padsOk && w.team === (AWAY ? 0 : 1) && w.steps > 0 && seen.size >= 3 && moved > 100 && w.missed < w.frames * 0.05;
   console.log(ok ? "PASS" : "FAIL");
   process.exitCode = ok ? 0 : 1;
 } catch (e) {
