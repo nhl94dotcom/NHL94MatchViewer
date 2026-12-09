@@ -12604,3 +12604,15 @@ earlier World Cup files (scratch scripts wc_speed.py, wc_lag.py, wc_fps.py, step
   SNES recordings, the regular ROMs 0.54 kept, the earlier World Cup file 0.58.
 - **Knockdowns in people's games:** carriers knocked down per real minute of carrying, the regular ROMs 3.9 (the other side) / 4.4 (pad 1's), the earlier World Cup files 4.4 / 5.0, the four new games
   4.0 / 6.5. A person's check attempts that hit: 33% on the regular ROMs, 38% on the World Cup files. 77CE524F has no collision fix (the computer's falls 50.6 a game, 41.2 on C9286066, above).
+
+## Timeouts rest both teams, SNES (timeoutBothTeams, 2026-12-08, for NOSE4Web)
+
+TimeoutMenu's `jsl reenergizeteam` (the calling team, a2) sent to 22 bytes that call it for a2 = 0 and 2 and put a2 back. Three builds against their bases: retail 42212A77 -> 5CB36BD5,
+nhl94_2026 0CC763EA -> 753752C1 (SA-1), the World Cup file 77CE524F -> 9B8AF04A (SA-1); each differs only in the header checksum, the jsl's address and the 22 bytes (in $FF fill).
+`snes_timeout_both_check.py`, computer games with penalties on: a live moment and one with a penalty running, the next whistle, every tmpde set low and different, one bench player per
+team injured for the game ($FFFC) and one out ($FFFD), a timeout called by Home, and (from the same moment) by Away; the base's states loaded in the build.
+- **The bases rest the caller only** (26 of 26 at $1000, the other team 0 of 26); **the builds all 52, whichever team calls it**, on the ice, on the bench, in the box and hurt.
+- **The same on both:** the caller's tmtimeouts 1 -> 0, the other's kept; at the next whistle the caller's pause list has no Timeout item (pmenucount $10) and the other side's still has it
+  ($11, list 5); tmpdst unchanged for everyone (the hurt and out keep $FFFC / $FFFD with full energy, as the original gives the caller's); box times and the clock run on after (1,800 frames).
+- **Nothing else differs:** work RAM, BW-RAM and video memory identical before the timeout, at the menu, during the Timeout box (team name and wait) and after it, but for the other team's
+  energy words and a few bytes in the stack page ($1F9A-$1FED: the new code's deeper calls).
