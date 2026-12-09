@@ -104,7 +104,7 @@ async function lastRom() {
 }
 
 // ---------- the bot (Pyodide) ----------
-let botText = null, pyStep = null, pyReset = null, defaultVersion = 89;
+let botText = null, pyStep = null, pyReset = null, defaultVersion = 99;
 const botTextP = fetch(BOT_PY, { cache: "no-cache" }).then(r => { if (!r.ok) throw new Error("bot.py: " + r.status); return r.text(); })
   .then(t => { botText = t; return t; });
 
