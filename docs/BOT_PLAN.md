@@ -71,7 +71,8 @@ the plan for taking it further (2026-10-31).
    on retail; more contact on SA-1 builds (falls, checks) changes how carries end; report results by end (Up / Down)
    from the start; the Y flip, the goalie button and multitap pads are SNES-only; the bodycheck counts $168E / $16C2
    are overwritten past 20 penalties a game. NOSE4Web offers trial ROMs with and without a fix (one-timer, goalie,
-   collision) for paired runs on the same seeds.
+   collision) for paired runs on the same seeds; agreed: once the SNES bot plays full games, ask NOSE4Web for the
+   retail pair with and without the one-timer fix.
 
 Along the way: GIFs of each new play, and each guide tip checked in play.
 
