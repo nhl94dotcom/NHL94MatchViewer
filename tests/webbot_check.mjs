@@ -141,8 +141,9 @@ try {
     return JSON.stringify({ shown: document.getElementById('statsbox').style.display === 'block', rows,
       ram: [rw(0xC6DA), rw(0xCA3E), rw(0xC6CE), rw(0xCA32)], head: [...document.querySelectorAll('#statsbox th')].map(c => c.textContent) }); })()`));
   const row = name => sb.rows.find(r => r[0] === name) || [];
-  const statsOk = sb.shown && +row("Goals")[1] === sb.ram[0] && +row("Goals")[2] === sb.ram[1] && +row("Shots")[1] === sb.ram[2] && +row("Shots")[2] === sb.ram[3];
-  console.log(`stats box: ${sb.shown ? "shown" : "NOT shown"}, ${sb.head.slice(1).join(" / ")}; ${sb.rows.length} rows; goals ${row("Goals").slice(1)} shots ${row("Shots").slice(1)} ` +
+  const att = row("Shot attempts").slice(1).map(Number), sog = row("Shots").slice(1).map(Number);
+  const statsOk = att.length === 2 && att[0] >= 0 && att[1] >= sog[1] - 1 && att[0] >= sog[0] - 1 && /%/.test(row("Possession")[1] || "") && sb.shown && +row("Goals")[1] === sb.ram[0] && +row("Goals")[2] === sb.ram[1] && +row("Shots")[1] === sb.ram[2] && +row("Shots")[2] === sb.ram[3];
+  console.log(`stats box: ${sb.shown ? "shown" : "NOT shown"}, ${sb.head.slice(1).join(" / ")}; ${sb.rows.length} rows; goals ${row("Goals").slice(1)} shots ${row("Shots").slice(1)} attempts ${att} slot ${row("Slot attempts").slice(1)} faceoffs ${row("Faceoffs won").slice(1)} possession ${row("Possession").slice(1)} ` +
     `against the game's ${sb.ram}: ${statsOk ? "ok" : "WRONG"}`);
   if (process.env.WEBBOT_SHOT) {
     const shot = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true });

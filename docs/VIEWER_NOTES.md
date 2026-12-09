@@ -2764,6 +2764,14 @@ Away $CA32) read every 15 frames once play has run, shown under the game with ea
 cont2team); passes completed add one-timer attempts as the viewer does. STATS_GEN / STAT_ROWS hold the Genesis
 addresses, apart from the rest, for a SNES table later. Hidden again by Reset game. webbot_check.mjs checks the box is
 shown and its goals and shots equal the game's.
+Added the same day (the user): shot attempts (the game's sf2shot flag $C2EE bit 4 rising, the team from the puck's
+last carrier +$61; none from the shooter's own half, the user's rule: clears and dump-ins), slot attempts (the
+converter's high danger: within 60 of the net, no wider than 50), faceoffs as won / taken, possession (the puck's owner
+as the converter's, +$60 = 0 and +$61; skaters only, while the clock runs) and possession past the other blue line
+(ZONE_LINE 89); the attacking end as own_end. Counted each new frame of play; reset by Reset game and a new game.
+xG was looked at (2026-12-09): lookup tables by shot type, distance, angle and the goalie's place lose too much against
+the full model on 2,243 people's shots (held-out log loss 0.408-0.441 against 0.364; one rate 0.519), so live xG waits
+for the page to run tools/xg.py itself on a short rolling record around each shot (the first piece of step B).
 A SNES bot is planned for this page (the user, 2026-12-09): keep the Genesis parts (findRam, the addresses, PAD,
 assignBot, inPlay) together so a second system can sit beside them, chosen from the ROM.
 

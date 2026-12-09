@@ -25,9 +25,11 @@ teams, and start the game. The bot takes the other team. (Two - Head to Head als
 To change teams or the setup later, **Reset game** restarts the game, as the console's Reset button does.
 
 **Are there stats?**
-Yes: under the game, a live box of the game's own counts for both teams (goals and shots by period, faceoffs,
-checks, passes, one-timers, breakaways, power play, penalties, attack-zone time). Hover over a row's name for what it
-counts. Full advanced stats (xG, shot maps, the Match Viewer) aren't on the page yet.
+Yes: under the game, a live box for both teams: the game's own counts (goals and shots by period, faceoffs won and
+taken, checks, passes, one-timers, breakaways, power play, penalties, attack-zone time) and a few the page counts itself:
+shot attempts (wide and blocked too, but not from the shooter's own half: clears and dump-ins), slot attempts (from
+within 20 feet of the net), and possession (time with the puck on a skater's stick, and in the other team's zone).
+Hover over a row's name for what it counts. xG and the full Match Viewer stats aren't on the page yet.
 Penalties, line changes and period length are up to you.
 
 **What are the controls?**
