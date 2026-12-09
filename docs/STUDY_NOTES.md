@@ -12598,3 +12598,9 @@ earlier World Cup files (scratch scripts wc_speed.py, wc_lag.py, wc_fps.py, step
   0.886 of its speed a second (regular 0.877: above). Passes leave 30 ms (real) after the B press (median), the regular ROMs 75-90 ms.
 - **The one difference: steps.** The regular ROMs move a skater every other frame (between samples one frame apart, 47% show no move while skating; the puck 24%); the World Cup files every
   frame (1-2%), in steps half as long. The same speed a second, but smoother; the likeliest reason it feels slower. Nothing in the play is slower.
+- **Pucks into the curved corner boards** (corner_test.py, scratch: 160 loose pucks sent up ice into the four curves from the same place and speed on each ROM, position every frame; 76 untouched by a
+  skater on both retail 42212A77 and the World Cup file 77CE524F): the speed kept 0.1-0.3 s (real) after the puck starts to turn, median retail 0.35, World Cup 0.38; 0.5-0.7 s after, 0.32-0.36 on
+  both. The curve takes about two thirds of a puck's speed in the original game too; the World Cup file loses no more there. In people's games (above) the same: 27 clean corner slides in all the
+  SNES recordings, the regular ROMs 0.54 kept, the earlier World Cup file 0.58.
+- **Knockdowns in people's games:** carriers knocked down per real minute of carrying, the regular ROMs 3.9 (the other side) / 4.4 (pad 1's), the earlier World Cup files 4.4 / 5.0, the four new games
+  4.0 / 6.5. A person's check attempts that hit: 33% on the regular ROMs, 38% on the World Cup files. 77CE524F has no collision fix (the computer's falls 50.6 a game, 41.2 on C9286066, above).
