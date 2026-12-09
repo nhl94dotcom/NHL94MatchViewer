@@ -12693,3 +12693,21 @@ held at 14 between fights; 2 games a build for each option, one with line change
   only when a fight has a winner; the fight limit uses the same counts. Once the Penalty Summary holds 60 entries no
   more are written (the game's own limit), misconducts included; the box words were still right. Work files
   `%USERPROFILE%\NHL94_scoring_map\late_misconduct_2026-12-09`.
+
+### NOSE4Web's instigator misconducts (Genesis, 2026-12-09, `gen_instigator_pims_check.py`)
+
+Four nhl94.bin builds (fighting on, late checks start fights, instigator after the whistle, instigator minutes to the
+fighter): base, + instigator misconducts, + those with fight limit 3 and the misconduct from the 2nd fight (the league's
+setup), and the limit alone. Late-check fights after every whistle (mode pair), two seeds each, and forced cases with
+`--preset=F,I` (every skater's fight count F and instigator count I set once in the first period): 1,1 / 2,0 / 1,0.
+- Right: a first instigator gets 2 + 10 ($0A) on top of his 5 and sits 15:00 (word $4384 at the faceoff, kept through
+  the intermission); the teammate serves 2:00 and the team is short as on the base ROM. The 2nd fight's misconduct is
+  one $0A (+15 with the major), also when it is his instigator fight (+15, then the instigator's +12 with $14, no second
+  $0A). A 3rd fight gives $0A and $14 (+25). A second instigator gives $0A and $14 (+22 with the 2), his count $FF and
+  bit $1000 on his major (out at the end of it, $1000, through the intermission). Draws counted for both. Every PIM
+  change has its summary entry; team totals equal the players'.
+- Wrong: whenever the instigating fighter is put out for the game (second instigator, or a 3rd fight with the
+  instigator option on), the teammate serving the instigator minor gets $3078 (bit $1000) instead of $2078: his team
+  isn't short for the 2:00 (tmap stays full) and his word ends at $1000, so he is out for the game too (seen 9 of 9;
+  the limit ROM without instigator misconducts gives $2078).
+- Harmless: a fighter hurt in the fight ($112C) gets the misconduct's PIMs but not its 10 box minutes (out anyway).

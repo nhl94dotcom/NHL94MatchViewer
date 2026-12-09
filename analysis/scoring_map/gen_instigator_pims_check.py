@@ -16,6 +16,8 @@ teams' tmap and tmpdst words, clock, period, score, gmode) is hashed into OUT.ha
 can be compared frame by frame: a build whose only change is who gets the minutes plays the same game as its base.
 
 python gen_instigator_pims_check.py ROM OUT.json FRAMES SEED MODE [gen_late_fight_check's flags]
+    [--preset=F,I]   (every skater's fight count F and instigator count I ($FFF7F0 + roster index, + $20 visitors;
+    NOSE4Web's 2026-12-09 builds) set once in the first period's play: forced second / third fights and instigators)
 python gen_instigator_pims_check.py report BASE.json BUILD.json [...]   (pairs: base, build, base, build ...)"""
 import hashlib
 import json
@@ -28,6 +30,7 @@ from gen_late_fight_check import Run, PEN_NAMES, s16
 
 TEAM = (0xC6CE, 0xCA32)
 F7A0, COUNTS = 0xF7A0, 0xF760
+NCOUNTS = 0xD0   # $FFF760-$FFF82F: fight counts $F760, fightMisconduct's marks $F7B0, instigator counts $F7F0 (2026-12-09 builds)
 
 
 class Ledger(Run):
@@ -53,7 +56,7 @@ class Ledger(Run):
             npens=[e.w(TEAM[t] + 6) for t in (0, 1)],
             lastpen=[e.b(0xC5DE + max(0, e.w(0xC5DC) - 4) + j) for j in range(4)],
             f7a0=[e.b(F7A0 + i) for i in range(12)],
-            counts=[e.b(COUNTS + i) for i in range(0x40)])
+            counts=[e.b(COUNTS + i) for i in range(NCOUNTS)])
 
     def state_hash(self):
         e, r = self.e, self.e.ram
@@ -69,9 +72,18 @@ class Ledger(Run):
             h.update(bytes(r[a:a + 2]))
         return h.digest()
 
+    preset = None          # (fight count, instigator count) written once for every skater at the first frame of play
+
     def watch(self):
         e = self.e
         self.frame += 1
+        if self.preset and e.b(0xFFF7) == 0 and e.w(0xC466) == 0 and e.w(0xC468) < 299:
+            for t in (0, 1):
+                for i in range(26):
+                    e.setb(COUNTS + 0x20 * t + i, self.preset[0])
+                    e.setb(0xF7F0 + 0x20 * t + i, self.preset[1])
+            self.preset = None
+            self.last = self.snap()
         self.hashes += self.state_hash()
         if tuple(e.b(x) for x in G.TEAMS) != self.teams:
             return                                    # an intermission highlight of another game: its own stat blocks
@@ -104,7 +116,7 @@ class Ledger(Run):
         if now["f7a0"] != L["f7a0"]:
             ev["f7a0"] = [L["f7a0"], now["f7a0"]]
         if now["counts"] != L["counts"]:
-            ev["counts"] = {i: [L["counts"][i], now["counts"][i]] for i in range(0x40) if now["counts"][i] != L["counts"][i]}
+            ev["counts"] = {i: [L["counts"][i], now["counts"][i]] for i in range(NCOUNTS) if now["counts"][i] != L["counts"][i]}
         self.events.append(ev)
         self.last = now
 
@@ -117,6 +129,9 @@ def play():
     out.parent.mkdir(parents=True, exist_ok=True)
     r = Ledger(rom, seed, mode, "--lines" in flags, "--ends" in flags, "--force14" in flags, optfight=opt,
                force_always="--force14-always" in flags)
+    pre = next((x.split("=", 1)[1] for x in flags if x.startswith("--preset=")), None)
+    if pre:
+        r.preset = tuple(int(v) for v in pre.split(","))
     res = r.go(FR)
     res.update(rom=Path(rom).name, seed=seed, mode=mode, flags=sorted(flags), ledger=r.events,
                final_pim=r.last["pim"], final_penmin=r.last["penmin"], final_counts=r.last["counts"])
