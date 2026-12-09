@@ -12688,7 +12688,8 @@ held at 14 between fights; 2 games a build for each option, one with line change
   timer's reload at $7B00 reads the VDP H/V counter ($C00008), so the next game frames differ (any added code does
   this; not a change of logic). **Fights with no winner aren't counted:** 6 of 67 fights had two plain fighting
   entries ($26) and no $28; none of them raised either fighter's count at $FFF760, so a player's next fight was taken
-  as his first (no misconduct). The count is kept in the hook at $2007EA, the crowd's +$258 after a fight, which runs
+  as his first (no misconduct), and a draw that was a player's 2nd or 3rd fight gave no misconduct either (seed 2:
+  two players' 2nd fights, one's 3rd). The count is kept in the hook at $2007EA, the crowd's +$258 after a fight, which runs
   only when a fight has a winner; the fight limit uses the same counts. Once the Penalty Summary holds 60 entries no
   more are written (the game's own limit), misconducts included; the box words were still right. Work files
   `%USERPROFILE%\NHL94_scoring_map\late_misconduct_2026-12-09`.
