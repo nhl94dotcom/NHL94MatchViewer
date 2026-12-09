@@ -22,7 +22,11 @@ at the drop, how long play took to resume (a stoppage over 3000 frames is marked
 Penalties are read from the summary (PenSum: code $26 fighting, $28 fighting * (winner), $2A instigator).
 
 python gen_late_fight_check.py ROM OUT.json FRAMES SEED MODE [--lines] [--ends] [--force14] [--force14-always]
-    [--optfight=HEX] [--fight-off] [--mark=victim|checker] [--pen-off]
+    [--optfight=HEX] [--fight-off] [--mark=victim|checker] [--pen-off] [--perlen=N]
+
+--perlen=N: the period length option (0 5 min, 1 10, 2 20). Always logged (2026-12-09, fightMisconduct with late checks):
+boxlog, each box word's change other than a second's count-down (frame, period, clock, stopped, team, roster index, old,
+new), and marklog, each change of fightMisconduct's marks $FFF7B0-$FFF7EF.
 
 For the GLHL builds (2026-12-01, chaos's fight tool: the Fighting choice at $FFDF00, checkfight's clock test gone):
 --optfight=DF00 reads (and with --fight-off sets to 0 at Game Setup) that word instead of $FFF080; --force14-always
@@ -41,7 +45,8 @@ from emu import Emu
 OPTPEN, OPTLINE, PERLEN, SEEDA, OPTFIGHT = 0xD056, 0xD058, 0xD050, 0xD066, 0xF080
 CONT1, CONT2, C1P, C2P, GSP, CLOCK, GMODE, SCREEN = 0xC328, 0xC32A, 0xC320, 0xC322, 0xC466, 0xC468, 0xC2EA, 0xFFF7
 BASE, SZ, PUCK, PENSUM, TABLE = 0xB04A, 0x80, 0xB74A, 0xC5DC, 0xF064
-PEN_NAMES = {0x26: "fighting", 0x28: "fighting*", 0x2A: "instigator"}
+PEN_NAMES = {0x26: "fighting", 0x28: "fighting*", 0x2A: "instigator", 0x0A: "misconduct", 0x14: "game misconduct"}
+MIS_MARKS = 0xF7B0                     # fightMisconduct's marks (2026-12-09), $40 bytes
 
 
 def s16(v):
@@ -53,7 +58,7 @@ MARKS = 0xF754
 
 class Run:
     def __init__(self, rom, seed, mode, lines, ends, force, optfight=OPTFIGHT, fight_off=False, force_always=False,
-                 mark=None, pen_off=False, optpen=None):
+                 mark=None, pen_off=False, optpen=None, perlen=0):
         self.e = e = Emu(rom)
         self.mode, self.ends, self.force = mode, ends, force
         self.force_always, self.mark, self.optaddr = force_always, mark, optfight
@@ -61,7 +66,7 @@ class Run:
         e.setw(OPTPEN, optpen if optpen is not None else 0 if pen_off else 2)   # optpen 1: offsides too
         self.optpen = e.w(OPTPEN)
         e.setw(OPTLINE, 0 if lines else 1)
-        e.setw(PERLEN, 0)
+        e.setw(PERLEN, perlen)
         self.optfight_menu = e.w(optfight)
         if fight_off:
             e.setw(optfight, 0)
@@ -193,6 +198,9 @@ class Run:
         stops, periods, cur, self.f, last_clock, still, gsp_seen, over = [], [], None, 0, None, 0, None, 0
         prev_tab, prev_imp, fights_seen, ends_done = self.table(), {}, set(), set()
         self.prev_mates, self.inplay, self.odd = self.mates(), {}, []
+        boxlog, marklog = [], []
+        words = lambda: [e.w((0xC6CE, 0xCA32)[t] + 0x66 + 2 * i) for t in (0, 1) for i in range(26)]
+        prev_w, prev_m = words(), [e.b(MIS_MARKS + i) for i in range(0x40)]
         for a in range(0xF200, 0xF20A, 2):
             e.setw(a, 0)
         while self.f < FR:
@@ -264,12 +272,13 @@ class Run:
                 if fset and play and fset not in fights_seen:
                     fights_seen.add(fset)
                     cur["fights"].append(dict(at=k_now, clock_stopped=bool(st), ass=a, who=[self.who(k) for k in fighting],
-                                              pad1=p1, pad2=p2, mates=self.prev_mates, npens=len(self.pensum())))
+                                              pad1=p1, pad2=p2, mates=self.prev_mates, npens=len(self.pensum()),
+                                              fcounts={f'{0xF760 + j:04X}': e.b(0xF760 + j) for j in range(0x40) if e.b(0xF760 + j)}))
                 if not fighting:
                     fights_seen.clear()
                 if not st and k_now > 5 and play:
                     pens = self.pensum()[cur["pens_before"]:]
-                    cur.update(teams=[self.team_state(0), self.team_state(1)], count=[e.w(a) for a in (0xF200, 0xF208, 0xF204)], skaters=[sum(1 <= self.pos(k) <= 6 for k in range(t, t + 6)) for t in (0, 6)], resumed_at=k_now, table_at_drop=bytes(self.table()).hex(), pens=[dict(p, name=PEN_NAMES.get(p["code"], hex(p["code"]))) for p in pens])
+                    cur.update(fcounts={f'{0xF760 + j:04X}': e.b(0xF760 + j) for j in range(0x40) if e.b(0xF760 + j)}, teams=[self.team_state(0), self.team_state(1)], count=[e.w(a) for a in (0xF200, 0xF208, 0xF204)], skaters=[sum(1 <= self.pos(k) <= 6 for k in range(t, t + 6)) for t in (0, 6)], resumed_at=k_now, table_at_drop=bytes(self.table()).hex(), pens=[dict(p, name=PEN_NAMES.get(p["code"], hex(p["code"]))) for p in pens])
                     cur.pop("pens_before")
                     stops.append(cur)
                     print(json.dumps(dict(stop=len(stops), period=cur["period"], clock=cur["clock"], gmode=cur["gmode"],
@@ -284,6 +293,15 @@ class Run:
             self.prev_mates = self.mates()                 # as they stood before the frame a fight starts in
             e.run(1, hold=hold, hold2=hold2)
             self.f += 1
+            w, m = words(), [e.b(MIS_MARKS + i) for i in range(0x40)]
+            if w != prev_w or m != prev_m:
+                where = dict(f=self.f, period=e.w(GSP) + 1, clock=e.w(CLOCK), stopped=bool(e.b(GMODE) & 1), screen=e.b(SCREEN))
+                for j, (o, n) in enumerate(zip(prev_w, w)):
+                    if o != n and not (o & 0x8000 == 0 and n == o - 1 and (o & 0x7FF) > 0):
+                        boxlog.append(dict(where, team=j // 26, idx=j % 26, old=f"{o:04X}", new=f"{n:04X}"))
+                if m != prev_m:
+                    marklog.append(dict(where, changed={f"{MIS_MARKS + j:04X}": [prev_m[j], m[j]] for j in range(0x40) if m[j] != prev_m[j]}))
+                prev_w, prev_m = w, m
             if cur is not None and cur["gmode"] & 0x40 and f - cur["f"] > 2400:
                 break                                  # 100 s (real 40) after the game's final whistle
             if self.f % 60 == 0 and play and not st:            # in play, once a second: as many on the ice as tmap says?
@@ -306,7 +324,7 @@ class Run:
                     break
         return dict(mode=self.mode, optfight=self.optfight, optfight_menu=self.optfight_menu, optpen=self.optpen, stops=stops,
                     periods=periods, open=cur, frames=self.f, final_pens=self.pensum(), inplay=self.inplay, odd=self.odd[:400],
-                    optfight_end=e.w(self.optaddr), marks_end=[e.b(MARKS + i) for i in range(8)])
+                    optfight_end=e.w(self.optaddr), marks_end=[e.b(MARKS + i) for i in range(8)], boxlog=boxlog, marklog=marklog)
 
 
 def main():
@@ -318,7 +336,7 @@ def main():
     out.parent.mkdir(parents=True, exist_ok=True)
     r = Run(rom, seed, mode, "--lines" in flags, "--ends" in flags, "--force14" in flags, optfight=opt,
             fight_off="--fight-off" in flags, force_always="--force14-always" in flags, mark=mark,
-            pen_off="--pen-off" in flags)
+            pen_off="--pen-off" in flags, perlen=next((int(x.split("=", 1)[1]) for x in flags if x.startswith("--perlen=")), 0))
     res = r.go(FR)
     res.update(rom=Path(rom).name, seed=seed, flags=sorted(flags))
     out.write_text(json.dumps(res, indent=0))

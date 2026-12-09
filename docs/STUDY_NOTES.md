@@ -12676,3 +12676,19 @@ held at 14 between fights; 2 games a build for each option, one with line change
   the next period. So fighting majors and misconducts carry over the intermission already; the earlier runs stopped
   following a word at its first negative value. The misconduct mark was clear by then (cleared as the fight's penalties
   were given). Work files `%USERPROFILE%\NHL94_scoring_map\gloves_misconduct_2026-12-09`.
+
+- **With late checks (2026-12-09, NOSE4Web's nhl94_late_base / nhl94_late_misconduct2, late-check code with the
+  misconduct code after it at $FFC2A):** `gen_late_fight_check.py ... pair --perlen=2` (20-minute periods; pad 1 checks a
+  visitor after every whistle; now logs fightMisconduct's marks, box-word changes and the fight counts $FFF760), seeds
+  1-3 on each build: 67 late fights on the misconduct build. A late fight that was a player's 2nd (or later) counted
+  fight gave $4384, a $0A entry and the mark ($FFF7B0 + index) set at the fight's end and cleared once the time was
+  added, as in play; a fighter hurt in it kept $512C (no 10:00 in the box: the time is added only to a fighter who
+  isn't hurt) though his $0A entry was written. First fights gave $412C / $512C and the same entries and box-word steps
+  as on the base. The games themselves part within the first fight: the hook at $2007EA adds cycles, and the crowd
+  timer's reload at $7B00 reads the VDP H/V counter ($C00008), so the next game frames differ (any added code does
+  this; not a change of logic). **Fights with no winner aren't counted:** 6 of 67 fights had two plain fighting
+  entries ($26) and no $28; none of them raised either fighter's count at $FFF760, so a player's next fight was taken
+  as his first (no misconduct). The count is kept in the hook at $2007EA, the crowd's +$258 after a fight, which runs
+  only when a fight has a winner; the fight limit uses the same counts. Once the Penalty Summary holds 60 entries no
+  more are written (the game's own limit), misconducts included; the box words were still right. Work files
+  `%USERPROFILE%\NHL94_scoring_map\late_misconduct_2026-12-09`.
