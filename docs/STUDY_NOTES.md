@@ -12630,12 +12630,13 @@ same seed on both ROMs of a pair.
   stoppages on the old ROMs (NHL '95 / SNES / SA-1), a fight of that pair at 33 / 20 / 17. Fixed: twice at 38 / 21 / 21, no
   fight of that pair. The one late fight on the fixed SNES was the checker's second check on another, unmarked man: right.
 - **The checker kept unavailable:** old 33 / 16 / 19 fights of the pair, fixed 0 (twice at 39 / 24 / 22).
-- **Nothing else changed:** without the mark (40 whistles), with line changes on (whistles, goals, minors) and checking the
-  man just penalized, old and fixed played the same stoppage by stoppage on every pair: identical checks, fights and
+- **Nothing else changed:** without the mark (40 whistles), with line changes on (whistles, goals, minors) and with a minor
+  called at every stoppage, old and fixed played the same stoppage by stoppage on every pair: identical checks, fights and
   frames (NHL '95 39 / 37 / 37 late fights; SNES 23 / 23 / 15; SA-1 22 / 27 / 8 in 14 stoppages, the game over); no check in
-  those runs found either man unavailable.
+  those runs found either man unavailable (pflags read on a fight's first frame include the fight's own marks: those
+  are left out).
 - **When the game marks a man itself:** after a minor, the man headed off is marked about 180 frames after the whistle (SNES
   flags $9000, $1000 or $1002; NHL '95 pflags2 with bit 2), at 29-30 of 30 penalty stoppages; by then the late window
-  (about 162 frames) has mostly closed and he is skating off: checks on him (`seek`, `seekA`) landed once on NHL '95 and the
-  SNES and never on SA-1 in 30 stoppages, so the bug needs an injury (or a late mark) to show; old and fixed identical
+  (about 162 frames) has mostly closed and he is skating off: no check on him or by him landed while he was marked (`seek`,
+  `seekA`, 30 stoppages a ROM), so the bug needs an injury (or a late mark) to show; old and fixed identical
   there too. Work files `%USERPROFILE%\NHL94_scoring_map\late_injured_2026-12-09`.

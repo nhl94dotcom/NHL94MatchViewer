@@ -12,7 +12,7 @@ python late_fight_check.py play ROM OUT.jsonl SEED CAUSES PLANS [FLAG ...]      
             injured); seek: the nearest opponent A checks him twice; seekA: he is A and checks the nearest opponent twice (cur["seek"]: when, who, pflags)
           unav=V|A (2026-12-09, NOSE4Web's injured-player fix: from 2 frames after the whistle the victim V or the checker A is kept unavailable,
             pf2unav: NHL '95 pflags2 +$63 bit 2, SNES pflags $1000, as setInjuryType and the bench / box assignments set it)
-          Every landed check also records whether each of the two was unavailable then (hits_unav: [t, x, y, x unav, y unav]).
+          Every landed check also records whether each of the two was unavailable then (hits_unav: [t, x, y, x unav, y unav]; on a fight's first frame or the next the fight's own marks show: leave those out).
 python late_fight_check.py report OUT.jsonl ..."""
 import json
 import random
