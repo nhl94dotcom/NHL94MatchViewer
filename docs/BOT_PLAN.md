@@ -46,7 +46,15 @@ the plan for taking it further (2026-10-31).
 7. **RetroArch.** Read memory with the helper's reader; press buttons by keystrokes to RetroArch's window (no
    install). First measure in the harness how much 1-2 frames of input delay costs each move (the helper isn't
    frame-locked) and make the moves robust to it. Offline only.
-8. **SNES** later, the same structure on the Snes9x harness.
+8. **SNES** later, the same structure on the Snes9x harness. The user, 2026-12-09: the retail ROM first; Genesis
+   work comes first. The plan: (a) what good SNES players do, from the recorded games and the deke study, as a brief
+   for the user (dekes the main move, one-timers not auto-aimed, the Y flip); (b) a SNES reader giving bot.py the same
+   per-frame picture (objects as word arrays, the carrier $0AD9, person bit $0008), checking first how often the SNES
+   logic updates against the Genesis (every timing is in frames); (c) a button table per system, the decisions naming
+   actions; (d) snes_bot_run.py / snes_bot_record.py, judged by xg_snes and the people's-game tools; (e) versions as
+   on the Genesis: basics, the deke, one-timers and slapshots, the flip; (f) the web page: EmulatorJS's Snes9x core
+   chosen from the ROM, work RAM found from Snes9x's map, the SNES pad-to-team words ($19D4, c1playernum) for Home or
+   Away, retail-layout ROMs first (SA-1 / 2 MB later).
 
 Along the way: GIFs of each new play, and each guide tip checked in play.
 
