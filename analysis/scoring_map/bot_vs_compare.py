@@ -7,6 +7,9 @@ as runs' slot_diag3: people 45% / 18% / 16%); the paired differences with standa
 Against the computer the other side carries in the bot's end about 21 s (real) a game; the bot against itself about
 34 s, with people's plays (one-timers across, dekes), so a defence change shows here.
 
+Caution (2026-12-09): a changed version plays a different game within seconds (paired net xG correlation 0.07-0.25), so the
+pairing removes little; using one baseline for both sides subtracts its luck with opposite signs (STUDY_NOTES).
+
 python bot_vs_compare.py RUNS_DIR_A RUNS_DIR_B   (folders holding matches/bot_genesis_NN.js)"""
 import math
 import statistics as S
