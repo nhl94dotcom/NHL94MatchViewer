@@ -46,6 +46,7 @@ def main():
             e.setl(0xD066, random.Random(p).getrandbits(32))
             bot = Bot(0, version)
             bot.phase, bot.t, bot.side = "drive", 0, SIDE
+            bot.bk92 = SIDE < 0                     # versions 92+: mirrored only on a breakaway (offence)
             s0, shot = e.w(SCORE_HOME), None
             for f in range(260):
                 if mode == "park":
