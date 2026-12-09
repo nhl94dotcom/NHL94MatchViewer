@@ -1,0 +1,103 @@
+# The NHL '94 bot: questions and answers
+
+The page: https://nhl94dotcom.github.io/NHL94MatchViewer/play_bot/
+
+## Playing
+
+**What is it?**
+Sega Genesis NHL '94 in your browser, with a scripted bot playing the other team. You play Home on controller 1; the
+bot plays the visitors on controller 2.
+
+**What do I need?**
+Your own copy of the NHL '94 Genesis ROM, and a computer with a keyboard or a gamepad. It's tested in Edge, and any current
+desktop browser should work. League ROMs with the same layout as the original work too.
+
+**Is my ROM uploaded anywhere?**
+No. The page reads it from your computer and keeps it in your own browser so you don't have to choose it again next
+time. Nothing is sent anywhere. No ROM is hosted on the site.
+
+**Does it cost anything, or need an account?**
+No. It's free, with no accounts, no ads and no tracking. The page is a set of plain files on GitHub Pages.
+
+**How do I set up a game?**
+Choose your ROM, pick your team as Home and the bot's team as the visitors, and start the game. Penalties, line
+changes and period length are up to you.
+
+**What are the controls?**
+Keyboard: the arrow keys to skate, A / S / D for the Genesis A / B / C buttons, and Enter for Start. Gamepad (Xbox
+layout): the d-pad, X / A / B for Genesis A / B / C, and Start. The Controls button rebinds anything, and your
+browser remembers it.
+
+**Can I choose how the bot plays?**
+Yes. The Bot version menu offers the current version and recent ones, or add `?v=` and a version number to the
+page's address (for example `?v=97`). Newer versions aren't always stronger: each tries one idea.
+
+**Will it mess with the menus?**
+No. It only presses buttons while play is running. It lets go in menus, the pause menu, replays and between periods.
+
+## How the bot decides
+
+**Is it AI or machine learning?**
+No. It's a set of hand-written rules (a Python program). Each rule comes from studying how people play the game:
+how good players score, where they shoot from, how they defend. Each version was then tested in thousands of games
+played automatically.
+
+**What does it "see"?**
+Every frame (60 times a second), it reads the game's own memory: where every player and the puck are, how fast they
+are moving, who has the puck, the clock and the score. That's more exact than what a person sees on the screen, and
+it includes players who are off the screen. It plays only by pressing controller 2's buttons, like a person would.
+It doesn't change the game in any way.
+
+**Does it react faster than a person?**
+It decides on every frame, so in principle yes. In practice it mostly plays set moves at the right moment rather
+than out-reacting you.
+
+**What does it do with the puck?**
+- On a breakaway, it skates to a set spot and dekes the goalie.
+- It passes across the slot to an open teammate for a one-timer.
+- It aims its wrist shots away from the goalie when he is off the line to the net.
+- Strong shooters take slapshots across from the slot, aimed at the far side.
+- At faceoffs, it mashes B before the drop.
+
+**And on defence?**
+- It chases and checks the puck carrier.
+- When it's behind the play, it bursts back.
+- It switches to a teammate who is between the puck and the net.
+
+The current version doesn't sit in the slot on purpose; some earlier versions (91, 97) did.
+
+**How strong is it?**
+It's meant to play like a strong league player, using the moves people use most, not to exploit the game. Each new
+version is measured against the computer, against its own earlier versions, and against how strong players play in
+recorded league games. It still has weak spots: for example, a deke started a little off its spot often fails.
+
+**It did something silly. Can I report it?**
+Yes, please, with the version number and roughly what happened. That's how the current fixes were found.
+
+## Technical details
+
+**How does it work?**
+- [EmulatorJS](https://emulatorjs.org) runs the game in the page with the Genesis Plus GX emulator.
+- [Pyodide](https://pyodide.org) runs the bot's Python code in the page too.
+- Each frame, the page copies a block of the game's memory to the bot, and the bot's choice goes back to controller
+  2 as button presses.
+- Everything runs on your computer. There is no server.
+
+**Where is the code?**
+- The bot: [`analysis/scoring_map/bot.py`](../analysis/scoring_map/bot.py).
+- The page: [`play_bot/index.html`](../play_bot/index.html), with [`play_bot/webbot.py`](../play_bot/webbot.py)
+  connecting the two.
+- How each version did: `docs/STUDY_NOTES.md` and `docs/BOT_PLAN.md`.
+
+The page always loads the current `bot.py`, so a new version is live as soon as it is published.
+
+**Is the web bot the same as the one that was tested?**
+Yes. It's the same Python file, unchanged, that plays the automatic test games.
+
+**Can I play it in RetroArch instead?**
+There is a RetroArch version (`analysis/scoring_map/bot_live.py`). It needs Python and some set-up; the web page is
+the easy way.
+
+**Licences?**
+EmulatorJS is GPL-3.0, and Genesis Plus GX is licensed for non-commercial use, so the page stays free. NHL '94
+isn't included: bring your own copy.

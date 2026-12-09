@@ -27,7 +27,7 @@ reel), Game flow, and pointing at a player in the lineups for his card.
 
 [Play NHL '94 against our scripted bot](https://nhl94dotcom.github.io/NHL94MatchViewer/play_bot/) in your browser
 (Genesis). Choose your own NHL '94 ROM: it stays in your browser and is never uploaded. You play the home team on
-controller 1 (keyboard or gamepad); the bot plays the visitors.
+controller 1 (keyboard or gamepad); the bot plays the visitors. Questions: [the bot FAQ](docs/BOT_FAQ.md).
 
 ## Download
 
