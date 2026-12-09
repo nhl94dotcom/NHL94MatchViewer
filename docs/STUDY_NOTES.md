@@ -12585,3 +12585,16 @@ with 25 fights left the home team so short that the never-fewer-than-three-skate
 back out at the restart (tmpdst 512C to FFFF); he fought three more times, + 10 PIMs and + 1 Penalties each, the log full
 so no more lines (with room each would add a line). Our converter names $14 from that record (`genesis.misconduct_rule`),
 and the viewer calls it with the fight's majors.
+
+## Does the World Cup file play slower? (77CE524F, four people's games, 2026-12-08)
+
+A player found the World Cup file slow, the puck above all. Measured in four new people's games on it against the regular 1 MB league ROMs (CD85E387 27 games, BC6C4C01 11) and the
+earlier World Cup files (scratch scripts wc_speed.py, wc_lag.py, wc_fps.py, steps.py):
+- **Frames a real second** (the frame counter over 5 s (real) with the clock running): 59.95-60.06 a game, as a regular game's 60.06; samples jumping 3+ frames 0.1-0.2%.
+- **The clock** runs as fast in real time (game seconds a real second over stretches it runs, the same method: 2.32-2.38 against 2.33 and 2.39).
+- **Skating** (0.25 s (real) windows): each skater's 95th percentile, median 127 units a real second (regular 124-125); carriers' 90th 124 (125); a person's skater's median while moving 85
+  (83); from under 30 to over 100 units a real second in 0.44 s (real) (0.41-0.43; 2E8759F1 0.45, rosters differ).
+- **The puck**: a loose puck's median speed 87 (86-90); a pass 50-200 ms (real) after it leaves 263 (255-260); the game's shot speed word, median 16,184 (14,500-15,000); a loose puck keeps
+  0.886 of its speed a second (regular 0.877: above). Passes leave 30 ms (real) after the B press (median), the regular ROMs 75-90 ms.
+- **The one difference: steps.** The regular ROMs move a skater every other frame (between samples one frame apart, 47% show no move while skating; the puck 24%); the World Cup files every
+  frame (1-2%), in steps half as long. The same speed a second, but smoother; the likeliest reason it feels slower. Nothing in the play is slower.
