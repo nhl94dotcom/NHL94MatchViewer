@@ -2762,6 +2762,7 @@ the bot controller 2 (the visitors), as in RetroArch.
   controller 2 empty (the bot's); a Controls button opens EmulatorJS's rebinding menu (kept in the browser's
   localStorage), and Reset controls goes back to the page's layout (a browser that saved EmulatorJS's own keeps them
   until then). The check presses A, S, D and reads controller 1 ($BEEF).
-- Static files only: GitHub Pages can host it (the non-threaded core needs no COOP / COEP headers). Not published yet
-  (the user's call). Licences: EmulatorJS GPL-3.0, Genesis Plus GX non-commercial: the page stays free.
+- Static files only: GitHub Pages hosts it (the non-threaded core needs no COOP / COEP headers). Published
+  2026-12-09 at https://nhl94dotcom.github.io/NHL94MatchViewer/play_bot/ (Pages from main, the root; `.nojekyll` so the
+  files are served as they are; README links it). Licences: EmulatorJS GPL-3.0, Genesis Plus GX non-commercial: the page stays free.
 

@@ -23,6 +23,12 @@ and use "Download raw file") and double-click it: it opens in your browser with 
 Things to try: Play, the Map menu (shot map, heat maps, goalie report), Highlights (three stars and a highlight
 reel), Game flow, and pointing at a player in the lineups for his card.
 
+## Play against the bot
+
+[Play NHL '94 against our scripted bot](https://nhl94dotcom.github.io/NHL94MatchViewer/play_bot/) in your browser
+(Genesis). Choose your own NHL '94 ROM: it stays in your browser and is never uploaded. You play the home team on
+controller 1 (keyboard or gamepad); the bot plays the visitors.
+
 ## Download
 
 The helper is a Windows program: download `NHL94 Helper.zip` from the
