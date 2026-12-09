@@ -63,6 +63,15 @@ the plan for taking it further (2026-10-31).
    pond_hockey_nhl94_1min plays three skaters and a goalie a side (positions 5 / 3 / 4 / 0), the 2-on-2 build two
    skaters and a goalie (3 / 4 / 0); both keep retail's object slots (0-5 Home, 6-11 Away, unused slots position
    $FFFF). The default setup puts pad 1 on Home (cont1team $1C84 = 1), pad 2 on no team.
+   NOSE4Web's notes for it (2026-12-09): addresses move between builds (32-team builds shift RAM by HomeTeam - $1C98:
+   nhl94_2026.sfc $7C98; SA-1 builds move low RAM to BW-RAM): find them from the ROM's code (snes_code_find.py), don't
+   fix them; SA-1 builds run 60 steps a second, so check frame-timed moves (the one-timer's lead) on both; retail's
+   shot / one-timer that sometimes never fires (unfixed on many league ROMs): log the build with every game; the SA-1
+   computer goalie ignoring pucks moving right (without NOSE4Web's fix): a bot tuned there learns that side, so tune
+   on retail; more contact on SA-1 builds (falls, checks) changes how carries end; report results by end (Up / Down)
+   from the start; the Y flip, the goalie button and multitap pads are SNES-only; the bodycheck counts $168E / $16C2
+   are overwritten past 20 penalties a game. NOSE4Web offers trial ROMs with and without a fix (one-timer, goalie,
+   collision) for paired runs on the same seeds.
 
 Along the way: GIFs of each new play, and each guide tip checked in play.
 
