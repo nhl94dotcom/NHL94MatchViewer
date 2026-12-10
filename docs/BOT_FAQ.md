@@ -10,8 +10,8 @@ Away; the bot is controller 2 on the other team.
 
 **What do I need?**
 Your own copy of the NHL '94 ROM (Genesis, or SNES: a .sfc or .smc file), and a computer with a keyboard or a gamepad. It's tested in Edge, and any current
-desktop browser should work. League ROMs with the same layout as the original work too (on the SNES the original's 1 MB layout: not the SA-1 or
-32-team builds).
+desktop browser should work. League ROMs with the same layout as the original work too (on the SNES the original's 1 MB layout and the 2 MB SA-1
+builds; on SA-1 builds the bot plays, but it was tuned on the original game).
 
 **Is my ROM uploaded anywhere?**
 No. The page reads it from your computer and keeps it in your own browser so you don't have to choose it again next

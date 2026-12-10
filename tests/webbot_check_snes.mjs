@@ -6,7 +6,7 @@
 // moves; the stats box against the game's own counts; the break between periods (nothing held, no play); the box kept
 // out of play; Reset game.
 //
-// node tests/webbot_check_snes.mjs [SECONDS] [PORT] [home|away]
+// node tests/webbot_check_snes.mjs [SECONDS] [PORT] [home|away]     (an SA-1 build served as the ROM works the same way)
 import { spawn } from "node:child_process";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -30,10 +30,8 @@ async function js(expr) {
   if (r.result?.exceptionDetails) return { error: r.result.exceptionDetails.exception?.description || r.result.exceptionDetails.text };
   return r.result?.result?.value;
 }
-const helpers = `
-  const M = EJS_emulator.gameManager.Module, r = window.webbotStats.ram;
-  const rw = a => M.HEAPU8[r + a] | (M.HEAPU8[r + a + 1] << 8);
-  const ww = (a, v) => { M.HEAPU8[r + a] = v & 0xFF; M.HEAPU8[r + a + 1] = v >> 8; };`;
+// the page's own rw / ww (SA-1 builds: low RAM in BW-RAM, mapped by the page's at())
+const helpers = `const M = EJS_emulator.gameManager.Module;`;
 const get = async expr => { const v = await js(`(() => { ${helpers} return JSON.stringify(${expr}); })()`); return v?.error ? v : JSON.parse(v); };
 const tap = async (btn, ms = 120) => { await js(`EJS_emulator.gameManager.simulateInput(0, ${btn}, 1)`); await sleep(ms); await js(`EJS_emulator.gameManager.simulateInput(0, ${btn}, 0)`); };
 
@@ -60,7 +58,7 @@ try {
     if (st?.s?.startsWith("Bot ") || st?.s?.includes("Couldn't") || Date.now() - t0 > 120000) break;
     await sleep(1000);
   }
-  console.log(`page after ${((Date.now() - t0) / 1000).toFixed(1)} s (real): ${st?.s}  (work RAM at ${st?.w?.ram})`);
+  console.log(`page after ${((Date.now() - t0) / 1000).toFixed(1)} s (real): ${st?.s}  (work RAM at ${st?.w?.ram}; BW-RAM ${await js('String(bw)')})`);
   if (!st?.s?.startsWith("Bot ")) throw new Error("the page didn't get ready");
 
   // 2. START through the menus until the opening faceoff (sf2faceoff) or the clock runs; on Player Select (cont1team set,

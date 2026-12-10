@@ -67,7 +67,7 @@
   <h2 style="font-size:17px;margin:18px 0 4px">How to play</h2>
   <ol>
     <li>Choose your NHL '94 ROM: the Genesis game (.bin, .md, .gen) or the SNES game (.sfc, .smc). League ROMs with the
-        same layout work too (on the SNES: the original's 1 MB layout, not the SA-1 or 32-team builds). The page remembers it for next time.</li>
+        same layout work too (on the SNES: the original's 1 MB layout and the 2 MB SA-1 builds). The page remembers it for next time.</li>
     <li>In the game's Game Setup, set <b>Players</b> to <b>One - Home</b> or <b>One - Visitor</b> to choose your side (you are
         controller 1), pick the two teams and start the game: the bot takes controller 2 on the other team. (Two - Head to
         Head works too: you Home, the bot the visitors.) <b>SNES:</b> on the Player Select screen move your star (1) under
@@ -180,10 +180,17 @@ function findRam() {
   }
   return null;
 }
-// Genesis Plus GX keeps work RAM in little-endian words (a byte at A XOR 1); Snes9x as plain bytes
-const rb = a => heap()[ram + (system === SNES ? a : a ^ 1)];          // a byte at Genesis $FFxxxx / SNES $7Exxxx
-const ww = (a, v) => { const h = heap(); h[ram + a] = v & 0xFF; h[ram + a + 1] = (v >> 8) & 0xFF; };   // write a word
-const rw = a => { const h = heap(); return h[ram + a] | (h[ram + a + 1] << 8); };   // a word
+// Genesis Plus GX keeps work RAM in little-endian words (a byte at A XOR 1); Snes9x as plain bytes. SA-1 builds keep
+// most low RAM in the cartridge's BW-RAM (bw, below): at() finds where a SNES address really is.
+let bw = null;
+const SA1_MOVED = [[0x0100, 0x2000, 0x6100], [0x30F4, 0x35F4, 0x30F4], [0x37F4, 0x47F4, 0x37F4], [0xE700, 0xE868, 0xE700]];
+function at(a) {
+  if (bw !== null) for (const [lo, hi, to] of SA1_MOVED) if (a >= lo && a < hi) return bw + to + a - lo;
+  return ram + a;
+}
+const rb = a => system === SNES ? heap()[at(a)] : heap()[ram + (a ^ 1)];   // a byte at Genesis $FFxxxx / SNES $7Exxxx
+const ww = (a, v) => { const h = heap(), o = system === SNES ? at(a) : ram + a; h[o] = v & 0xFF; h[o + 1] = (v >> 8) & 0xFF; };   // write a word
+const rw = a => { const h = heap(), o = system === SNES ? at(a) : ram + a; return h[o] | (h[o + 1] << 8); };   // a word
 
 // The break between periods (2026-12-09, the user: version 102 held Down there): the game moves to the next period and
 // sets its clock to the full length while its menu waits for START, with play flagged on ($FFF7 = 0) and the skaters
@@ -322,10 +329,12 @@ function updateStats(force) {
   rows.forEach(([, f], i) => { const r = body.rows[i]; r.cells[1].textContent = f(H); r.cells[2].textContent = f(A); });
 }
 
-// ---------- the SNES (2026-12-10; Snes9x, the original's 1 MB layout) ----------
+// ---------- the SNES (2026-12-10; Snes9x: the original's 1 MB layout and the SA-1 builds) ----------
 // Snes9x's map of 4 KB pages, a 4-byte pointer each (tools/systems/browser.py SnesBlock): bank $7E's 16 pages share
 // one pointer (work RAM), $7F's the next 64 KB; bank $80's page 8 pointer + $8000 is the cartridge's $8000, its title
-// at $FFC0 (ROM offset $7FC0) the check ("NHL").
+// at $FFC0 (ROM offset $7FC0) the check ("NHL"). An SA-1 build (map mode $23 at $FFD5) keeps low RAM in BW-RAM, bank
+// $40's page 0 pointer (browser.py; tools/systems/snes.py lays it back over work RAM by faceoff_fix_test.Snes.MOVED:
+// $0100-$1FFF at BW-RAM $6100, and three ranges of high RAM at their own offsets): sets bw.
 function findRamSnes() {
   const h = heap(), w = new Uint32Array(h.buffer, 0, h.length >> 2);
   for (let i = 0x7E0 + 1, n = w.length - 32; i < n; i++) {
@@ -338,7 +347,9 @@ function findRamSnes() {
     if (rom + 0x7FC0 + 21 > h.length) continue;
     let title = "";
     for (let j = 0; j < 21; j++) title += String.fromCharCode(h[rom + 0x7FC0 + j]);
-    if (title.includes("NHL")) return a;
+    if (!title.includes("NHL")) continue;
+    bw = h[rom + 0x7FD5] === 0x23 ? w[i - 0x7E0 + 0x400] : null;
+    return a;
   }
   return null;
 }
@@ -424,7 +435,11 @@ const SNES = {
   keys: "arrows, S / D / A / W = SNES B / A / Y / X, Q / E = L / R, Enter = Start",
   ready: "pick the teams, then on Player Select move your star under your team and press START",
   noTeam: "no team for controller 2 yet (Player Select: move your star under a team)",
-  step: (team, version) => pyStepSnes(heap().slice(ram, ram + 0x2000), team, version),
+  step: (team, version) => {                    // work RAM $0000-$1FFF, on SA-1 builds $0100-$1FFF from BW-RAM
+    const b = heap().slice(ram, ram + 0x2000);
+    if (bw !== null) b.set(heap().subarray(bw + 0x6100, bw + 0x8000), 0x100);
+    return pyStepSnes(b, team, version);
+  },
   reset: () => { if (pyResetSnes) pyResetSnes(); },
 };
 let system = GEN;

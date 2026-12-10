@@ -2812,7 +2812,7 @@ bullet below).
   `SNES` object holds its parts beside `GEN`'s (the core, RAM search, in-play, controller 2's team, stats rows, pad,
   controls, the step). Work RAM is found by Snes9x's 4 KB page map (bank $7E's 16 pages one pointer, $7F's the next
   64 KB, bank $80 page 8 + $8000 the cartridge with "NHL" in its title: `tools/systems/browser.py` SnesBlock), the
-  original's 1 MB layout only (not SA-1 or 32-team builds). Each frame ($0764 counts frames) the page copies $0000-$1FFF
+  original's 1 MB layout and (2026-12-10, below) the SA-1 builds. Each frame ($0764 counts frames) the page copies $0000-$1FFF
   to `webbot.step_snes`, which runs `snes_bot.SnesBot` (bot.py on snes_view; SNES A / B / Y held 3+ frames; RetroPad B 0,
   Y 1, A 8). In play: not paused or in a replay (sflags $15D8 $0801), no highlight (gmode $15D4 $0010), the clock not 0,
   and the period started as on the Genesis (the clock has run, or sf2faceoff $0100 seen: a headless game showed the
@@ -2826,3 +2826,11 @@ bullet below).
   2026-12-10, 60 s (real) each side: 0 frames missed of about 6,000, 0.35 ms a decision, A / B and the d-pad used,
   3-4 shots by the bot, the box equal to the game's counts, nothing held through the break, the box kept while paused,
   Reset game: PASS on both (and webbot_check.mjs on the Genesis still PASS).
+- SA-1 builds on the page (2026-12-10, the user): the cartridge's map mode $23 (ROM $7FD5) marks one; its BW-RAM is
+  bank $40's page-0 pointer in the same map, and the page's `at()` sends every SNES address through
+  faceoff_fix_test.Snes.MOVED ($0100-$1FFF at BW-RAM $6100; three ranges of high RAM at their own offsets), so rw / ww,
+  in-play, Player Select and the stats box work unchanged; the bot's copy is work RAM $0000-$00FF with $0100-$1FFF from
+  BW-RAM. Checked: webbot_check_snes.mjs on SA1_Original_goalie_timing (the goalie and timing fixes), 45 s (real) each
+  side, PASS (0 frames missed, the bot's shots and a goal, the box equal to the game). Headless, one whole game of the
+  bot on the same build: 5-0, 17 shots to 15. The bot was tuned on retail and isn't measured on SA-1 builds (60 game
+  steps a second, more contact); the 32-team builds are not checked yet.

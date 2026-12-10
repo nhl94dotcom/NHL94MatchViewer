@@ -3,7 +3,8 @@ is set up as snes_60fps_cvc.game sets up its computer games (power-on, the menus
 Offside; the n-th game's own wait before the first press and its own random seed), then pad 1 is the bot. `cvc` plays
 the same games with the computer on both sides: the paired baseline for the bot's side. Per game: goals, shots,
 checks, penalties, passes, the bot's side, the bot's log by event (shots by kind, pucks lost ...), and each goal with
-the bot's last shot within 150 frames before it.
+the bot's last shot within 150 frames before it; every one-timer swing (struck, held, missed) and each period's end
+attacked (2026-12-10, NOSE4Web's one-timer fix pair: `compare`). SA-1 builds work too (snes_60fps_cvc.Mem).
 The bot only presses while play is on (the clock running, or stopped under 600 frames: a whistle before the
 faceoff); in a long stop (a period's end) START every 900 frames, as the computer games do. Gentle mode, one process;
 resumable. NHL94_BOT_VERSION: bot.py's version (the default bot.DEFAULT_VERSION); NHL94_SNES_LANE=1 the lane slapshot
@@ -11,7 +12,9 @@ resumable. NHL94_BOT_VERSION: bot.py's version (the default bot.DEFAULT_VERSION)
 
 python snes_bot_run.py RUN GAMES [minutes] [cvc] [--part=i/k] [ROM]  -> paths.RUNS / RUN / snes_bot_games.jsonl (cvc:
     snes_cvc_games.jsonl; --part: games n % k == i, for several processes on one run)
-python snes_bot_run.py RUN report"""
+python snes_bot_run.py RUN report
+python snes_bot_run.py compare RUN_A RUN_B   (two ROMs on the same seeds, game by game: goals, one-timers tried and
+    scored, one-timer swings struck / held / missed, for the bot's side and the computer's, by the end attacked)"""
 import json
 import os
 import sys
@@ -25,10 +28,16 @@ from paths import RUNS, SNES_ROM
 from snes_60fps_cvc import (CHECKS, CLOCK, CLOCKSTOP, CONT1TEAM, GOALS_P, GSP, OPTPEN, PASSES_C, PASSES_T, PENS, SEED,
                             SHOTS_P, Mem, computer_only)
 from snes_bot import SnesBot
+from snes_onetimer_hold_trace import layout_of
 
 VERSION = int(os.environ.get("NHL94_BOT_VERSION") or __import__("bot").DEFAULT_VERSION)
 LANE_ON = os.environ.get("NHL94_SNES_LANE") == "1"   # snes_bot.LANE: the lane slapshot
 SFLAGS = 0x15D8
+# One-timer swings (2026-12-10, NOSE4Web's one-timer fix pair; snes_onetimer_hold_trace.py): SPA $11A3 one of the two
+# swings; at its end "struck" (the team's tmOneTimers $17D6 rose), "held" (he had the puck, puckc $0AD9 = object x 2, at
+# some frame and no strike: the one-timer that never fires), else "missed". Each swing's team, length and the end its
+# team attacked; per period the end (gmode $15D4 gmdir $0002: 0 = Home attacks up) and the counts at the period's end.
+SPA, PUCKC_W, TMOT, TMOTG, GMODE = 0x11A3, 0x0AD9, 0x17D6, 0x17DA, 0x15D4
 
 
 def setup(rom, n):
@@ -63,6 +72,13 @@ def game(rom, n, cvc=False):
     per = lambda base, t: sum(m.w(base + 4 * p + 2 * t) for p in range(3))
     score, goal_log = [per(GOALS_P, 0), per(GOALS_P, 1)], []
     kept = (list(score), [per(SHOTS_P, t) for t in (0, 1)])
+    swings_at = tuple(layout_of(rom)[0])
+    swing, swings, periods, gsp, dirs = {}, [], [], m.w(GSP), {}
+    # the end each period: gmdir read once while its clock runs (after the last period the game flips it for the next)
+    snap = lambda: dict(period=gsp, home_up=dirs.get(gsp),
+                        goals=[m.w(GOALS_P + 4 * gsp + 2 * t) for t in (0, 1)], shots=[m.w(SHOTS_P + 4 * gsp + 2 * t) for t in (0, 1)],
+                        ot=[m.w(TMOT + 2 * t) for t in (0, 1)], otg=[m.w(TMOTG + 2 * t) for t in (0, 1)])
+    last_snap = snap()
     while m.w(GSP) < 3 and frames < 200000:
         c = m.w(CLOCK)
         play = not m.w(SFLAGS) & 0x0801 and (m.w(CLOCKSTOP) == 0 or stopped < 600)
@@ -74,6 +90,29 @@ def game(rom, n, cvc=False):
             steps += 1
         e.run(1, hold=hold)
         frames += 1
+        for k in range(12):                          # one-timer swings, every frame
+            on = m.w(SPA + 2 * k) in swings_at
+            if on and k not in swing:
+                t = 0 if k < 6 else 1
+                g = m.w(GSP)
+                swing[k] = dict(team=t, f=frames, ot0=m.w(TMOT + 2 * t), had=False, period=g,
+                                up=(t == 0) == dirs.get(g, not m.w(GMODE) & 2))
+            if k in swing:
+                s_ = swing[k]
+                if m.w(PUCKC_W) == 2 * k:
+                    s_["had"] = True
+                if not on:
+                    struck = m.w(TMOT + 2 * s_["team"]) != s_["ot0"]
+                    swings.append(dict(team=s_["team"], up=s_["up"], period=s_["period"], frames=frames - s_["f"],
+                                       kind="struck" if struck else "held" if s_["had"] else "missed"))
+                    del swing[k]
+        if not m.w(CLOCKSTOP) and 0 < m.w(CLOCK) and m.w(GSP) not in dirs and not m.w(SFLAGS) & 0x0801:
+            dirs[m.w(GSP)] = not m.w(GMODE) & 2
+        if m.w(GSP) != gsp and m.w(GSP) < 4:
+            periods.append(last_snap)
+            gsp = m.w(GSP)
+        elif m.w(SFLAGS) & 0x0801 == 0 and m.w(CLOCK):
+            last_snap = snap()
         if frames % 6 == 0:
             now = [per(GOALS_P, 0), per(GOALS_P, 1)]
             for t in (0, 1):
@@ -94,6 +133,7 @@ def game(rom, n, cvc=False):
             computer_only(m)
         if frames % 4 == 0:
             lowload.breathe()
+    periods.append(last_snap)
     goals = [per(GOALS_P, t) for t in (0, 1)]
     shots = [per(SHOTS_P, t) for t in (0, 1)]
     # Once in a while the counts read after the game are nonsense (4608 goals and shots in one game of
@@ -107,7 +147,8 @@ def game(rom, n, cvc=False):
                 gf=goals[us], ga=goals[1 - us], sf=shots[us], sa=shots[1 - us],
                 checks=[m.w(CHECKS), m.w(CHECKS + 2)], penalties=[m.w(PENS), m.w(PENS + 2)],
                 passes=[[m.w(PASSES_C), m.w(PASSES_T)], [m.w(PASSES_C + 2), m.w(PASSES_T + 2)]],
-                ms=round(1000 * ms / max(1, steps), 3), goal_log=goal_log,
+                ms=round(1000 * ms / max(1, steps), 3), goal_log=goal_log, swings=swings, periods=periods,
+                one_timers=[m.w(TMOT), m.w(TMOT + 2)], one_timer_goals=[m.w(TMOTG), m.w(TMOTG + 2)],
                 events=dict(Counter(x["ev"] for x in b.log)) if b else {},
                 shot_kinds=dict(Counter(x.get("kind") for x in b.log if x["ev"] == "shot")) if b else {})
 
@@ -152,7 +193,57 @@ def one(label, R, cvc):
               "\n  our goals by the bot's last shot (within 150 frames)", dict(gk.most_common()))
 
 
+def by_end(r):
+    """{(side, end): counts} for one game: side "bot" / "cpu", end "up" / "down"; goals, shots, one-timers tried and
+    scored from the period snapshots (one-timer counts are running totals: each period's own is the change), swings by kind."""
+    out = {}
+    us = r["side"]
+    prev = {"ot": [0, 0], "otg": [0, 0]}
+    for p in r.get("periods", []):
+        if p["home_up"] is None:
+            continue
+        for t in (0, 1):
+            key = ("bot" if t == us else "cpu", "up" if (t == 0) == p["home_up"] else "down")
+            c = out.setdefault(key, Counter())
+            c["goals"] += p["goals"][t]
+            c["shots"] += p["shots"][t]
+            c["ot"] += p["ot"][t] - prev["ot"][t]
+            c["otg"] += p["otg"][t] - prev["otg"][t]
+        prev = p
+    for sw in r.get("swings", []):
+        key = ("bot" if sw["team"] == us else "cpu", "up" if sw["up"] else "down")
+        out.setdefault(key, Counter())[sw["kind"]] += 1
+    return out
+
+
+def compare(a, b):
+    import statistics as S
+    load = lambda run: {r["game"]: r for f in (RUNS / run).glob("snes_bot_games*.jsonl") for r in map(json.loads, f.read_text().splitlines())}
+    A, B = load(a), load(b)
+    both = sorted(set(A) & set(B))
+    print(f"{a} against {b}: {len(both)} games on the same seeds ({A[both[0]]['rom'] if both else '-'} / {B[both[0]]['rom'] if both else '-'})")
+    fields = ("goals", "shots", "ot", "otg", "struck", "held", "missed")
+    for side in ("bot", "cpu"):
+        for end in ("up", "down", "all"):
+            rows = []
+            for f in fields:
+                va, vb = [], []
+                for g in both:
+                    ea, eb = by_end(A[g]), by_end(B[g])
+                    pick = lambda e: sum(e.get((side, x), Counter())[f] for x in (("up", "down") if end == "all" else (end,)))
+                    va.append(pick(ea)); vb.append(pick(eb))
+                d = [y - x for x, y in zip(va, vb)]
+                se = S.stdev(d) / len(d) ** 0.5 if len(d) > 1 else float("nan")
+                rows.append(f"{f} {sum(va)}/{sum(vb)} ({S.mean(d):+.2f} +- {se:.2f})" if d else f"{f} -")
+            print(f"  {side} {end:4}: " + "; ".join(rows))
+    print("  (each: total A / total B, then B minus A a game +- its standard error; ot = one-timers the game counted, "
+          "otg their goals; struck / held / missed: one-timer swings)")
+
+
 def main():
+    if sys.argv[1] == "compare":
+        compare(sys.argv[2], sys.argv[3])
+        return
     run = RUNS / sys.argv[1]
     run.mkdir(parents=True, exist_ok=True)
     if sys.argv[2] == "report":
