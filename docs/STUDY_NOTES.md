@@ -12791,3 +12791,6 @@ seeds with the computer on both sides.
   **The SNES bot stays the plain port**; the lane stays as an option (`lane=True`). One lane game's counts read after
   the game were nonsense (4608 goals and shots; its goal log a normal 4-2): `snes_bot_run.py` now keeps the last
   counts read in play when the end's are impossible, and `report` leaves such rows out.
+  Found after the run (2026-12-10): bot.py reads the score from the Genesis words $C6DA / $CA3E, and on the SNES those
+  read unrelated RAM, so the score-dependent choice (the corner press when behind, from version 94) followed noise in
+  these games; SnesBot now answers those reads with the SNES's goals ($178E / $1790). A small effect, not re-run.

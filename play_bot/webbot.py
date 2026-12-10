@@ -2,7 +2,11 @@
 
 The page copies the game's object records ($FFB000-$FFB8FF, as bot_live.py reads them) out of the emulator's memory
 each new frame and calls step(); the bot's buttons come back as a space-separated string. Genesis Plus GX keeps work
-RAM in 16-bit words, little-endian on the host: a word at address A is at offset A, a byte at A XOR 1."""
+RAM in 16-bit words, little-endian on the host: a word at address A is at offset A, a byte at A XOR 1.
+
+The SNES (2026-12-10): the page copies work RAM $7E:0000-$1FFF and calls step_snes(); the SNES bot
+(analysis/scoring_map/snes_bot.py: bot.py on snes_view's reading, its buttons A / B / Y held 3+ frames) answers with
+SNES buttons. Snes9x keeps work RAM as plain bytes: a word at A is at offset A."""
 import struct
 
 from bot import Bot, DEFAULT_VERSION
@@ -55,3 +59,40 @@ def reset():
     """A new game (or the page's version changed): the next step makes a fresh bot."""
     global bot
     bot = None
+
+
+# ---------- the SNES ----------
+SNES_BLOCK = 0x2000
+
+
+class SnesLive:
+    """snes_view's reads (w at SNES work-RAM addresses) over one frame's copy of $0000-$1FFF."""
+
+    def __init__(self):
+        self.block = bytes(SNES_BLOCK)
+
+    def w(self, a):
+        if not 0 <= a < SNES_BLOCK - 1:
+            raise KeyError(f"${a:04X} is outside the block the page reads")
+        return self.block[a] | self.block[a + 1] << 8
+
+
+snes_live = SnesLive()
+snes_bot = None
+snes_playing = (None, None)
+
+
+def step_snes(block, team, version):
+    """One frame of the SNES: block (work RAM $0000-$1FFF), the bot's team (0 Home, 1 Away), the version; the SNES
+    buttons to hold (space-separated)."""
+    global snes_bot, snes_playing
+    from snes_bot import SnesBot
+    snes_live.block = bytes(block.to_py()) if hasattr(block, "to_py") else bytes(block)
+    if snes_bot is None or snes_playing != (team, version):
+        snes_bot, snes_playing = SnesBot(team, version), (team, version)
+    return " ".join(snes_bot.step(snes_live))
+
+
+def reset_snes():
+    global snes_bot
+    snes_bot = None

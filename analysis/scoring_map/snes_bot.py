@@ -27,12 +27,24 @@ import snes_view
 from bot import dir_to, pad
 
 MIN_HOLD = 3
+TMSCORE = 0x178E                 # goals, Home word then Away (bot.py reads the Genesis score words $C6DA / $CA3E)
 GEN_TO_SNES = {"C": "A", "B": "B", "A": "Y"}
 DIRS = {"UP", "DOWN", "LEFT", "RIGHT"}
 
 
 LANE = {"x": 10, "at": {1: 180, -1: 150}, "start": -40, "line": 4, "vx": 0.2, "glide": 22, "near": 35, "close": 14,
         "give": 240, "cross": 1.0, "tau": 20, "band": 0.12, "reach": 0.5}
+
+
+class _Score:
+    """bot.py's score reads (Genesis $C6DA Home, $CA3E Away) answered from the SNES's goals; everything else as e."""
+    def __init__(self, e):
+        self.e = e
+
+    def w(self, a):
+        if a in (0xC6DA, 0xCA3E):
+            return self.e.w(TMSCORE + (2 if a == 0xCA3E else 0))
+        return self.e.w(a)
 
 
 class SnesBot(bot.Bot):
@@ -98,7 +110,7 @@ class SnesBot(bot.Bot):
                     self.note("lane lost", t=self.t)
                     self.phase, self.t = "free", 0
                 self.wind = None
-        want = {GEN_TO_SNES.get(b, b) for b in bot.Bot.step(self, e)}
+        want = {GEN_TO_SNES.get(b, b) for b in bot.Bot.step(self, _Score(e))}
         out = [b for b in want if b in DIRS]     # the d-pad as asked (held on, opposite directions would clash)
         for b in (set(self.held) | want) - DIRS:
             n = self.held.get(b, -MIN_HOLD)

@@ -5,12 +5,13 @@ The page: https://nhl94dotcom.github.io/NHL94MatchViewer/play_bot/
 ## Playing
 
 **What is it?**
-Sega Genesis NHL '94 in your browser, with a scripted bot playing the other team. You're controller 1, Home or
+NHL '94 in your browser, Sega Genesis or SNES, with a scripted bot playing the other team. You're controller 1, Home or
 Away; the bot is controller 2 on the other team.
 
 **What do I need?**
-Your own copy of the NHL '94 Genesis ROM, and a computer with a keyboard or a gamepad. It's tested in Edge, and any current
-desktop browser should work. League ROMs with the same layout as the original work too.
+Your own copy of the NHL '94 ROM (Genesis, or SNES: a .sfc or .smc file), and a computer with a keyboard or a gamepad. It's tested in Edge, and any current
+desktop browser should work. League ROMs with the same layout as the original work too (on the SNES the original's 1 MB layout: not the SA-1 or
+32-team builds).
 
 **Is my ROM uploaded anywhere?**
 No. The page reads it from your computer and keeps it in your own browser so you don't have to choose it again next
@@ -22,7 +23,8 @@ No. It's free, with no accounts, no ads and no tracking. The page is a set of pl
 **How do I set up a game? Can I play Away?**
 Choose your ROM. In the game's Game Setup, set Players to One - Home or One - Visitor to pick your side, pick the two
 teams, and start the game. The bot takes the other team. (Two - Head to Head also works: you Home, the bot Away.)
-To change teams or the setup later, **Reset game** restarts the game, as the console's Reset button does.
+On the SNES, on the Player Select screen move your star (1) under your team and press START: the bot's star (2)
+goes under the other team. To change teams or the setup later, **Reset game** restarts the game, as the console's Reset button does.
 
 **Are there stats?**
 Yes: under the game, a live box for both teams: the game's own counts (goals and shots by period, faceoffs won and
@@ -35,7 +37,8 @@ Penalties, line changes and period length are up to you.
 
 **What are the controls?**
 Keyboard: the arrow keys to skate, A / S / D for the Genesis A / B / C buttons, and Enter for Start. Gamepad (Xbox
-layout): the d-pad, X / A / B for Genesis A / B / C, and Start. The Controls button rebinds anything, and your
+layout): the d-pad, X / A / B for Genesis A / B / C, and Start. SNES: S = B (pass), D = A (shoot), A = Y, W = X,
+Q / E = L / R; on a gamepad the buttons sit in the SNES's places. The Controls button rebinds anything, and your
 browser remembers it.
 
 **Can I choose how the bot plays?**
@@ -43,6 +46,12 @@ Yes. The Bot version menu offers the current version and recent ones, or add `?v
 page's address (for example `?v=97`). Newer versions aren't always stronger: each tries one idea.
 Version 102, marked "floater" in the menu, plays like the default but often skates across the crease for a
 backside floater: about as strong, a different style to face.
+
+**How good is the SNES bot?**
+It's the same bot (bot.py) reading the SNES game's memory, with its buttons mapped (shoot on A, pass on B) and every
+press held long enough for the SNES to see it. In 112 games against the SNES computer it scored 1.3 goals a game more
+than the computer did on the same games, and let in the same number. On the SNES page the stats box shows the
+game's own counts only (no shot attempts or possession yet).
 
 **Will it mess with the menus?**
 No. It only presses buttons while play is running. It lets go in menus, the pause menu, replays and between periods.

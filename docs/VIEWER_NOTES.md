@@ -2773,7 +2773,8 @@ xG was looked at (2026-12-09): lookup tables by shot type, distance, angle and t
 the full model on 2,243 people's shots (held-out log loss 0.408-0.441 against 0.364; one rate 0.519), so live xG waits
 for the page to run tools/xg.py itself on a short rolling record around each shot (the first piece of step B).
 A SNES bot is planned for this page (the user, 2026-12-09): keep the Genesis parts (findRam, the addresses, PAD,
-assignBot, inPlay) together so a second system can sit beside them, chosen from the ROM.
+assignBot, inPlay) together so a second system can sit beside them, chosen from the ROM. Done 2026-12-10 (the last
+bullet below).
 
 - The game's work RAM is found in the WebAssembly memory by Genesis Plus GX's 68000 map, as `tools/systems/browser.py`
   does from outside (entries $E0-$FF sharing a base, "ESAG" at entry 0's $100). Each frame the page copies
@@ -2807,3 +2808,21 @@ assignBot, inPlay) together so a second system can sit beside them, chosen from 
   15 frames from the first play on, and after the game the menus clear or reuse it. It now updates only while play is
   on, once more as play stops, and keeps those numbers until the next game's play (webbot_check: Home's goals word
   set to 99 out of play, the box unchanged).
+- The SNES (2026-12-10): a ROM named .sfc / .smc / .fig / .swc runs on EmulatorJS's Snes9x core, and the page's
+  `SNES` object holds its parts beside `GEN`'s (the core, RAM search, in-play, controller 2's team, stats rows, pad,
+  controls, the step). Work RAM is found by Snes9x's 4 KB page map (bank $7E's 16 pages one pointer, $7F's the next
+  64 KB, bank $80 page 8 + $8000 the cartridge with "NHL" in its title: `tools/systems/browser.py` SnesBlock), the
+  original's 1 MB layout only (not SA-1 or 32-team builds). Each frame ($0764 counts frames) the page copies $0000-$1FFF
+  to `webbot.step_snes`, which runs `snes_bot.SnesBot` (bot.py on snes_view; SNES A / B / Y held 3+ frames; RetroPad B 0,
+  Y 1, A 8). In play: not paused or in a replay (sflags $15D8 $0801), no highlight (gmode $15D4 $0010), the clock not 0,
+  and the period started as on the Genesis (the clock has run, or sf2faceoff $0100 seen: a headless game showed the
+  same break, the period word moved on with the clock at 5:00 and stopped, then the faceoff flag, then the drop).
+  Controller 2's team: on Player Select the page keeps cont2team $1C86 on the other side from cont1team $1C84 (the
+  bot's star moves there); StartGame hands out the teams from them (checked headless with controller 1 on either side:
+  controller 2 gets a skater and the bot plays from it). The stats box shows the game's own counts only (the SNES
+  team-stat word pairs); the page's own attempts and possession are Genesis-only for now. Controls: S / D / A / W =
+  B / A / Y / X, Q / E = L / R, the gamepad's buttons in the SNES's places. Test: `python tests/webbot_serve.py
+  SNES_ROM` (also serves /test_rom.sfc), `node tests/webbot_check_snes.mjs [SECONDS] [PORT] [home|away]`; first runs
+  2026-12-10, 60 s (real) each side: 0 frames missed of about 6,000, 0.35 ms a decision, A / B and the d-pad used,
+  3-4 shots by the bot, the box equal to the game's counts, nothing held through the break, the box kept while paused,
+  Reset game: PASS on both (and webbot_check.mjs on the Genesis still PASS).
