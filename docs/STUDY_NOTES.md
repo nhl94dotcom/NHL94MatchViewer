@@ -12758,3 +12758,25 @@ Times in frames (60 a second: 24 frames = 0.4 s (real)).
   (A while the puck was still leaving) or 20+: no one-timer, the wing carried it (a later A shot normally).
 - `snes_view.read` took the carrier from $0AE7, which is PadControlObj (the pad markers), not the carrier: it reads
   puckc $0AD9 now (object x 2, negative loose).
+
+### The first SNES bot: bot.py on the SNES (2026-12-09, `snes_bot.py`, `snes_bot_run.py`)
+
+`snes_bot.SnesBot` runs bot.py's version 99 unchanged on snes_view's dicts; only the pad differs (Genesis C -> SNES A,
+B -> B; A / B / Y presses and releases held 3+ frames). `snes_bot_run.py` plays whole retail games (5-minute periods,
+penalties On, No Offside; the n-th game's own menu wait and seed) with the bot on pad 1 (Home), and `cvc` the same
+seeds with the computer on both sides.
+
+- **The plain port, 12 games:** goals for 2.67, against 1.58 (wins 7, losses 4); the computer as Home on the same
+  seeds 1.25 and 1.67 (3-6). Paired: goals for +1.42 +- 0.61, against -0.08 +- 0.53, shots for -1.4 +- 1.6, against
+  -1.8 +- 1.7. Its goals by its last shot within 150 frames: one-timer passes 8, breakaway dekes 7, wrist shots 6.
+  The Genesis bot's play carries over to the SNES and beats the computer there (12 games: a first look).
+- **The lane with the shooter moving** (`snes_lane_moving.py`; 16 moments x 4 seeds a case, so a case is good to
+  about 10 points): a full slapshot from the lane spot keeps its rate with the shooter skating straight at the net,
+  top net 41-50% at 0.5-2.0 units a frame (50% standing), bottom net 11-25% (25% standing); any sideways speed
+  ruins it (top: 0.5 across 12% toward the aimed side, 0% the other way; 1.0+ across 0-5%). He glides about 22
+  units per unit of speed through the wind-up. So the SNES bot's lane play (`lane=True`): line up on the lane line
+  well out, skate straight in, wind up so the glide reaches the spot.
+- **The lane in games, first 9 games** (stopped for the overnight run): about 6 lane shots a game, 5 goals of 54 (9%),
+  far under the empty-ice rate; it also took the place of the breakaway deke (5 dekes against the port's 42). Goals
+  for +1.00 +- 0.58 against the computer, no better than the port so far. The overnight run (112 seeds each: port,
+  lane, computer; `snesbot1_2026-12-09`) decides.

@@ -1,0 +1,109 @@
+"""The scripted bot on the SNES (2026-12-09, the SNES bot's first version; docs/BOT_PLAN.md item 8). bot.py's decisions
+work on per-object dicts in the Genesis units (geometry, lanes, open teammates, the score of a chance); snes_view.read
+makes the same dicts from the SNES's arrays, so the Genesis bot runs unchanged on top of it. What differs is the pad:
+
+  - the buttons: Genesis C (shoot, one-timer, check burst) -> SNES A; B (pass, switch, poke) -> B; A (unused) -> Y.
+    The SNES shot is powered by A's hold and aimed by the pad through the wind-up, as the Genesis slapshot by C's.
+  - presses and releases of A / B / Y held MIN_HOLD frames or more: the SNES reads the pads once a game step (1-3 frames), and a
+    1-frame press on a step's second frame is never seen (snes_press_check.py).
+
+The SNES's own play, `lane=True` (LANE): the lane slapshot (SNES_SHOOTING 4.8: a full slapshot from 6-16 units to the
+shooter's left of centre, 80-120 out, aimed at that side scores about 45% at the top net and 20% at the bottom with the
+goalie set and the spot beside the net clear). It survives the shooter skating straight at the net at any speed, and
+dies with any sideways speed (snes_lane_moving.py), so: carrying with room (no opponent within "near"; across from the
+line no more than "reach" times the way left to the release line) between
+"start" up the ice and the spot, he steers onto the lane line (x -10 at the top net, +10 at the bottom: a sideways
+speed of the distance over "tau", at most "cross", kept within "band" by the forward diagonals), then skates
+straight at the net with no sideways speed, and starts the wind-up (A held, the d-pad at the aimed side: Left at the
+top net, Right at the bottom; the wind-up's frame 4 sends it) when his glide ("glide" units per unit of speed) will
+take him to the release line ("at": 180 up the ice at the top net, 150 at the bottom). Given up with an opponent
+within "close", after "give" frames, or past the release line without the line-up.
+
+SnesBot(team, version, lane): version is bot.py's (the default bot.DEFAULT_VERSION). step(e) -> the SNES buttons for pad 1."""
+import math
+
+import bot
+import snes_view
+from bot import dir_to, pad
+
+MIN_HOLD = 3
+GEN_TO_SNES = {"C": "A", "B": "B", "A": "Y"}
+DIRS = {"UP", "DOWN", "LEFT", "RIGHT"}
+
+
+LANE = {"x": 10, "at": {1: 180, -1: 150}, "start": -40, "line": 4, "vx": 0.2, "glide": 22, "near": 35, "close": 14,
+        "give": 240, "cross": 1.0, "tau": 20, "band": 0.12, "reach": 0.5}
+
+
+class SnesBot(bot.Bot):
+    def __init__(self, team=0, version=None, lane=False):
+        super().__init__(team, version or bot.DEFAULT_VERSION)
+        self.held = {}                           # button -> frames held (>0) or released (<0)
+        self.lane = lane
+        self.wind = None                         # frames of the lane wind-up so far (None: not winding)
+
+    def offence(self, P, me, s, g):
+        if self.lane:
+            out = self.lane_shot(P, me, s)
+            if out is not None:
+                return out
+        return super().offence(P, me, s, g)
+
+    def lane_shot(self, P, me, s):
+        m = P[me]
+        lx, at = -s * LANE["x"], LANE["at"][s]
+        ay, fwd, side = s * m["y"], s * m["vy"], m["vx"]
+        near = min((math.hypot(P[k]["x"] - m["x"], P[k]["y"] - m["y"]) for k in self.theirs if P[k]["pos"] not in (0, 0xFF)), default=999)
+        aim = 6 if s > 0 else 2
+        ahead = 0 if s > 0 else 4                  # the d-pad straight at the net
+        if self.phase == "lane":
+            self.t += 1
+            if self.wind is not None:
+                self.wind += 1
+                return ["C"] + pad(aim)            # held to the end: frame 4 of the wind-up shoots
+            off = m["x"] - lx
+            lined = abs(off) < LANE["line"] and abs(side) < LANE["vx"] and fwd > 0.3
+            if near < LANE["close"] or self.t > LANE["give"] or ay > at - 4:
+                self.note("lane off", t=self.t, near=round(near), ay=round(ay), off=round(off), vx=round(side, 2))
+                self.phase, self.t = "carry", 0
+                return None
+            if lined and ay + LANE["glide"] * fwd >= at:
+                self.wind = 0
+                self.note("lane shot", x=round(m["x"]), ay=round(ay), fwd=round(fwd, 2), vx=round(side, 2), near=round(near), t=self.t)
+                return ["C"] + pad(aim)
+            want = max(-LANE["cross"], min(LANE["cross"], -off / LANE["tau"]))     # the sideways speed for the line
+            if abs(side - want) < LANE["band"]:
+                return pad(ahead)
+            right = side < want                     # push toward +x (screen right) or -x
+            return pad((ahead + (1 if right == (s > 0) else -1)) % 8)
+        if self.phase in ("carry", "free", "shot") and LANE["start"] < ay < at - 50 and near > LANE["near"] \
+                and abs(m["x"] - lx) < LANE["reach"] * (at - ay) \
+                and not getattr(self, "bk92", False):
+            self.phase, self.t, self.wind = "lane", 0, None
+            self.note("lane start", x=round(m["x"]), ay=round(ay), near=round(near))
+            return pad(ahead)
+        return None
+
+    def read(self, e):
+        return snes_view.read(e)
+
+    def step(self, e):
+        if self.phase == "lane":
+            P, owner = snes_view.read(e)
+            me = next((k for k in self.mine if P[k]["flags"] & 8), None)
+            if owner != me or me is None:                    # the shot has left (or the puck was lost)
+                if self.wind is not None:
+                    self.note("shot", kind="lane", wind=self.wind)
+                else:
+                    self.note("lane lost", t=self.t)
+                    self.phase, self.t = "free", 0
+                self.wind = None
+        want = {GEN_TO_SNES.get(b, b) for b in bot.Bot.step(self, e)}
+        out = [b for b in want if b in DIRS]     # the d-pad as asked (held on, opposite directions would clash)
+        for b in (set(self.held) | want) - DIRS:
+            n = self.held.get(b, -MIN_HOLD)
+            on = (b in want and (n > 0 or n <= -MIN_HOLD)) or (0 < n < MIN_HOLD)
+            self.held[b] = (n + 1 if n > 0 else 1) if on else (n - 1 if n < 0 else -1)
+            if on:
+                out.append(b)
+        return out

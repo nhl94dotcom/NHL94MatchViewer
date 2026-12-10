@@ -104,6 +104,10 @@ the plan for taking it further (2026-10-31).
    by itself 27 frames after the press). One-timer across the slot (130 out): A 2-18 frames after the pass leaves gives
    a one-timer as the puck arrives (22 frames after it left); A on the frame it leaves, or within about 4 frames of its
    arrival, gives none (the wing takes it, and a later A is a plain shot).
+   First SNES bot (2026-12-09, `snes_bot.py` / `snes_bot_run.py`): bot.py's version 99 unchanged on snes_view's dicts,
+   the buttons mapped and held 3+ frames; 12 retail games against the computer: +1.42 +- 0.61 goals a game over the
+   computer's own play on the same seeds (STUDY_NOTES). Its own SNES play, the lane slapshot lined up and skated
+   straight in (`lane=True`), is being measured.
 
 Along the way: GIFs of each new play, and each guide tip checked in play.
 
