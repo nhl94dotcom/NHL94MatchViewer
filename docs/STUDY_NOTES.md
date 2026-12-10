@@ -12726,3 +12726,11 @@ saves, wide or blocked among those matched). Its dekes kept to the end scored 60
 rate. People's change of mind (analysis/breakaway_decisions.py) doesn't carry over: the bot's wrist shot from a
 bailed deke is a poor shot, and its deke from a drifted start still scores now and then. Not adopted; 99 stays the
 default.
+
+### Bot version 102 against 99 (2026-12-09): the backside floater is neutral
+
+200 games, bot_vs_compare.py (vs_102_99 / vs_99_102): 102 minus 99 a game, goals -0.19 +/- 0.22, xG +0.01 +/- 0.21,
+one-timers -0.40 +/- 0.24 (its floaters take some of the chances 99 turns into one-timer passes). From the logs: 459
+floater starts (2.3 a game, more than the heavy users' 1-2); 134 lost the puck before the shot, 25 became a pass or a
+wrist shot; of the 128 floaters matched to the match files 15 scored (12%, xG 30.7: 0.24 each), about the user's own
+library rate (13%) and below the sites' (24%). Not adopted as the default; kept as a version for variety.
