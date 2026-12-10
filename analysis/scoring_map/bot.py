@@ -83,9 +83,10 @@ POKE; B also switches when a teammate is much nearer the puck. The goalie is the
 Positions in the attacker's view: ax = s x, ay = s y, s = +1 attacking the top net (y +268), -1 the bottom."""
 import math
 
-# the version bot_run.py, bot_live.py and the web page (play_bot/) play unless told otherwise (99 since 2026-12-09, 89 from 2026-12-07;
+# the version bot_run.py, bot_live.py and the web page (play_bot/) play unless told otherwise (103 since 2026-12-10: 99 with the slapshot's aim in screen directions at the bottom net, SLAP103; 99 from 2026-12-09, 89 from 2026-12-07;
 # the history in bot_run.py's VERSION line)
-DEFAULT_VERSION = 99
+DEFAULT_VERSION = 103
+SNES_VERSION = 99           # the SNES bot's base (snes_bot.py; 103's screen-direction aim not yet tested on the SNES)
 
 BASE, SZ = 0xB04A, 0x80
 PUCK = 14

@@ -12898,3 +12898,12 @@ the skater away from the goalie, pressing nothing else, within 60 of him while h
 of him, and keeps 40 off him otherwise. The same games 0-11 played again with it: 4 interference calls by the bot's
 side, against 15 without careful and 17 with the first careful (12 games only; goals not yet measured: a paired
 run is next).
+
+**Played (2026-12-10).** SNES: careful_on2 against careful_off, 111 paired games: the bot's interference calls 1.19 to
+0.32 a game (-0.87 +- 0.11), all its penalties 2.02 to 1.35 (-0.67 +- 0.17), goals for -0.31 +- 0.24, against -0.19 +-
+0.18, checks -0.86 +- 0.64. SNES Bot 2 (careful the default, on the web page too; webbot_check_snes passes). Genesis:
+GENS Bot 103 against 99 in 72 paired whole games against the computer (bot_run, gen99 / gen103_whole_2026-12-10):
+margin +0.06 +- 0.16, goals for in period 2 (the bottom net) +0.11 +- 0.09, slapshots only 0.5 a game; no harm, and
+its slapshots go on goal more often at the bottom net (gen_slap_aim_test): 103 the default (the page's GENS Bot 103;
+webbot_check passes). The SNES bot stays on 99's code (bot.SNES_VERSION): 103's screen-direction aim is untested on
+the SNES.

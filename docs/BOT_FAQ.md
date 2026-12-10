@@ -42,12 +42,12 @@ Q / E = L / R; on a gamepad the buttons sit in the SNES's places. The Controls b
 browser remembers it.
 
 **Can I choose how the bot plays?**
-Yes. On the Genesis the Bot menu offers the current version and recent ones ("GENS Bot 99" and so on); or add `?v=`
+Yes. On the Genesis the Bot menu offers the current version and recent ones ("GENS Bot 103" and so on); or add `?v=`
 and a version number to the page's address (for example `?v=97`). Newer versions aren't always stronger: each tries one idea.
 GENS Bot 102, marked "floater" in the menu, plays like the default but often skates across the crease for a
 backside floater: about as strong, a different style to face.
-On the SNES there is one bot, "SNES Bot 1": built on GENS Bot 99 with SNES additions (its own version numbers from
-here on: a GENS Bot and a SNES Bot with the same number are different bots).
+On the SNES there is one bot, "SNES Bot 2": built on GENS Bot 99 with SNES additions (2 keeps clear of the goalie;
+its own version numbers from here on: a GENS Bot and a SNES Bot with the same number are different bots).
 
 **How good is the SNES bot?**
 It's the same bot (bot.py) reading the SNES game's memory, with its buttons mapped (shoot on A, pass on B) and every
@@ -55,7 +55,9 @@ press held long enough for the SNES to see it. In 112 games against the SNES com
 than the computer did on the same games, and let in the same number. Since 2026-12-10 it aims its one-timers (the SNES
 reads the d-pad during the swing; the Genesis aims them itself): sideways, the way the pass crosses, which added about
 half a goal a game. It stops pressing while the clock is stopped, so it no longer chases the puck into the net after
-a goal. On the SNES page the stats box shows the
+a goal. SNES Bot 2 (2026-12-10) also keeps clear of the goalie, above all once he has covered the puck: its
+interference calls fell from 1.2 to 0.3 a game and its penalties from 2.0 to 1.35, in 111 paired games, goals about
+the same. On the SNES page the stats box shows the
 game's own counts only (no shot attempts or possession yet).
 
 **Will it mess with the menus?**

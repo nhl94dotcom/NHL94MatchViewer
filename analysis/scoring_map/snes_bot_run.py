@@ -7,9 +7,9 @@ the bot's last shot within 150 frames before it; every one-timer swing (struck, 
 attacked (2026-12-10, NOSE4Web's one-timer fix pair: `compare`). SA-1 builds work too (snes_60fps_cvc.Mem).
 The bot only presses while play is on (the clock running, or stopped under 600 frames: a whistle before the
 faceoff); in a long stop (a period's end) START every 900 frames, as the computer games do. Gentle mode, one process;
-resumable. NHL94_BOT_VERSION: bot.py's version (the default bot.DEFAULT_VERSION); NHL94_SNES_LANE=1 the lane slapshot
+resumable. NHL94_BOT_VERSION: bot.py's version (the default bot.SNES_VERSION); NHL94_SNES_LANE=1 the lane slapshot
 (snes_bot.LANE; its games go to snes_lane_games.jsonl); NHL94_SNES_OTAIM=0 the one-timer not aimed (snes_bot's ot_aim, the default:
-run it into its own RUN and `compare` with a run without); NHL94_SNES_CAREFUL=1 snes_bot's careful (and no presses while
+run it into its own RUN and `compare` with a run without); NHL94_SNES_CAREFUL=0 without snes_bot's careful (the default since 2026-12-10) (and no presses while
 the clock is stopped but at a faceoff). Every penalty call is logged (`calls`: the SNES penalty number, team, whether
 pad 1 had the player then, his distance from the goalie he attacks, the clock stopped or not; numbers below $14 are whistles such as icing, the penalties are $14-$2E: $26 Interference).
 
@@ -33,9 +33,9 @@ from snes_60fps_cvc import (CHECKS, CLOCK, CLOCKSTOP, CONT1TEAM, GOALS_P, GSP, O
 from snes_bot import SnesBot
 from snes_onetimer_hold_trace import layout_of
 
-VERSION = int(os.environ.get("NHL94_BOT_VERSION") or __import__("bot").DEFAULT_VERSION)
+VERSION = int(os.environ.get("NHL94_BOT_VERSION") or __import__("bot").SNES_VERSION)
 LANE_ON = os.environ.get("NHL94_SNES_LANE") == "1"   # snes_bot.LANE: the lane slapshot
-CAREFUL = os.environ.get("NHL94_SNES_CAREFUL") == "1"   # snes_bot's careful
+CAREFUL = os.environ.get("NHL94_SNES_CAREFUL") != "0"   # snes_bot's careful (the default: SNES Bot 2)
 PEN_BUFFER, OBJ_FLAGS, OBJ_POS, XPOS, YPOS = 0x15DE, 0x1283, 0x0F43, 0x0D55, 0x0DB7
 OT_AIM = os.environ.get("NHL94_SNES_OTAIM") != "0"   # snes_bot's ot_aim (the default): the one-timer aimed sideways
 SFLAGS = 0x15D8

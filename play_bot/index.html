@@ -93,7 +93,7 @@ const EJS_DATA = "https://cdn.emulatorjs.org/4.2.3/data/";             // pinned
 const PYODIDE = "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/";
 const BOT_PY = "../analysis/scoring_map/bot.py";
 const SNES_PY = ["../analysis/scoring_map/snes_view.py", "../analysis/scoring_map/snes_bot.py"];
-const RECENT = [102, 99, 98, 97, 96, 95, 94, 93, 92, 91, 90, 89, 88, 87, 84, 80, 75, 72, 68];              // offered when bot.py has them
+const RECENT = [103, 102, 99, 98, 97, 96, 95, 94, 93, 92, 91, 90, 89, 88, 87, 84, 80, 75, 72, 68];              // offered when bot.py has them
 const STYLE = { 102: "floater" };                                      // other styles, about as strong as the default
 // the bot's buttons -> RetroPad indexes on controller 2 (Genesis Plus GX: Genesis A = Y, B = B, C = A)
 const PAD = { UP: 4, DOWN: 5, LEFT: 6, RIGHT: 7, A: 1, B: 0, C: 8 };
@@ -145,16 +145,16 @@ async function fillVersions() {
   }
 }
 // The SNES bot (snes_bot.py) is its own bot, built on the Genesis one's version 99 with SNES additions (the one-timer
-// aim, ...): one choice, named for itself, so the same number doesn't stand for two bots (2026-12-10, the user).
-const SNES_BOT = "SNES Bot 1";
+// aim; SNES Bot 2: careful round the goalie, snes_bot.py): one choice, named for itself, so the same number doesn't stand for two bots (2026-12-10, the user).
+const SNES_BOT = "SNES Bot 2", SNES_BASE = 99;   // SNES Bot 1 had no careful (2026-12-10)
 async function snesVersions() {
   await botTextP.catch(() => {});
   const sel = $("version");
   sel.innerHTML = "";
   const o = document.createElement("option");
-  o.value = defaultVersion; o.textContent = SNES_BOT; o.selected = true;
+  o.value = SNES_BASE; o.textContent = SNES_BOT; o.selected = true;
   sel.appendChild(o);
-  sel.title = `The SNES bot (built on the Genesis bot's version ${defaultVersion})`;
+  sel.title = `The SNES bot (built on GENS Bot ${SNES_BASE})`;
 }
 const botName = v => system === SNES ? SNES_BOT : "GENS Bot " + v;
 fillVersions().catch(e => say("Couldn't load the bot: " + e.message, true));
