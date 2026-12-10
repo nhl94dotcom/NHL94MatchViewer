@@ -12711,6 +12711,10 @@ setup), and the limit alone. Late-check fights after every whistle (mode pair), 
   isn't short for the 2:00 (tmap stays full) and his word ends at $1000, so he is out for the game too (seen 9 of 9;
   the limit ROM without instigator misconducts gives $2078).
 - Harmless: a fighter hurt in the fight ($112C) gets the misconduct's PIMs but not its 10 box minutes (out anyway).
+- Fixed builds (instigator_misconduct_2, same day; NOSE4Web: the instigator entry now skips the limit check): the same
+  15 games (two seeds, the three presets, three ROMs): every teammate gets $2078, his team is short (tmap 4v6) and he
+  comes back ($0001 -> $0000); the rest as before. PIMs with no summary entry come only once the Penalty Summary holds
+  59 entries (the forced games' many fights), the game's own limit.
 
 ### Bot version 101 against 99 (2026-12-09): the deke bail-outs don't pay
 

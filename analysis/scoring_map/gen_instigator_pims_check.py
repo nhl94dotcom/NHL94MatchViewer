@@ -162,7 +162,7 @@ def analyse(d, limit=None):
             for idx, dv in dd.items():
                 if (int(t), int(idx)) not in named:
                     unattributed.append(dict(f=ev["f"], team=int(t), idx=int(idx), delta=dv, period=ev["period"], clock=ev["clock"],
-                                             full=ev.get("npen", 0) >= 60, counts=ev.get("counts")))
+                                             full=ev.get("npen", 0) >= 59, counts=ev.get("counts")))
         for p in ev.get("pens", []):
             if p["code"] != 0x2A:
                 continue
