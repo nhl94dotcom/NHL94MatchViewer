@@ -12914,5 +12914,5 @@ about 45% top / 20% bottom with line-ups, nothing with sideways speed; elsewhere
 goalie, 5-10% against goalies as in games). SNES Bot 2 took 7 slapshots in 124 games (careful_on2), none scored.
 snes_bot's lane now tries only on a roll of LANE "chance" (0.15, once a possession, its own random stream) with
 working Shot Power 12+, and drops it for a breakaway. Two smoke games: 2-3 lane starts a game, 1 lane slapshot in all
-(the first lane: about 7 a game). Still the option `lane=True` (NHL94_SNES_LANE=1); a paired run against SNES Bot 2
-decides.
+(the first lane: about 7 a game). Made the default the same day by the user (SNES Bot 3; nobody would pick a bot taking useless
+slapshots), without a paired run: NHL94_SNES_LANE=0 plays SNES Bot 2 for one.

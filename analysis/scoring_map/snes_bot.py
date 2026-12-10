@@ -75,7 +75,7 @@ class _Score:
 
 
 class SnesBot(bot.Bot):
-    def __init__(self, team=0, version=None, lane=False, ot_aim=True, careful=True):
+    def __init__(self, team=0, version=None, lane=True, ot_aim=True, careful=True):
         super().__init__(team, version or bot.DEFAULT_VERSION)
         self.held = {}                           # button -> frames held (>0) or released (<0)
         self.lane = lane

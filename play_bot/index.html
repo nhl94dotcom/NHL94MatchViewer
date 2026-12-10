@@ -145,8 +145,8 @@ async function fillVersions() {
   }
 }
 // The SNES bot (snes_bot.py) is its own bot, built on the Genesis one's version 99 with SNES additions (the one-timer
-// aim; SNES Bot 2: careful round the goalie, snes_bot.py): one choice, named for itself, so the same number doesn't stand for two bots (2026-12-10, the user).
-const SNES_BOT = "SNES Bot 2", SNES_BASE = 99;   // SNES Bot 1 had no careful (2026-12-10)
+// aim; SNES Bot 2: careful round the goalie; 3: the lane slapshot now and then, snes_bot.py): one choice, named for itself, so the same number doesn't stand for two bots (2026-12-10, the user).
+const SNES_BOT = "SNES Bot 3", SNES_BASE = 99;   // 1: no careful; 2: careful; 3: the lane slapshot, rarely (2026-12-10)
 async function snesVersions() {
   await botTextP.catch(() => {});
   const sel = $("version");
