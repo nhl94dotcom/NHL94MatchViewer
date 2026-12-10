@@ -40,6 +40,8 @@ browser remembers it.
 **Can I choose how the bot plays?**
 Yes. The Bot version menu offers the current version and recent ones, or add `?v=` and a version number to the
 page's address (for example `?v=97`). Newer versions aren't always stronger: each tries one idea.
+Version 102, marked "floater" in the menu, plays like the default but often skates across the crease for a
+backside floater: about as strong, a different style to face.
 
 **Will it mess with the menus?**
 No. It only presses buttons while play is running. It lets go in menus, the pause menu, replays and between periods.
