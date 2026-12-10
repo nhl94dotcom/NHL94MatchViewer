@@ -45,7 +45,7 @@ from bot import dir_to, pad
 
 MIN_HOLD = 3
 OT_HOLD, OT_VX = 40, 0.3         # the one-timer's aim: held at most 40 frames; only for a pass crossing at 0.3+ a frame
-CAREFUL = {"keep": 22, "crease_x": 40, "crease_y": (228, 259), "hold": 240}
+CAREFUL = {"keep": 40, "covered": 60, "near_puck": 30, "crease_x": 40, "crease_y": (228, 259), "hold": 240}
 VEC = {"UP": (0, 1), "DOWN": (0, -1), "LEFT": (-1, 0), "RIGHT": (1, 0)}
 TMOT = 0x17D6                    # tmOneTimers, Home word then Away: the game's own count rises at the strike
 TMSCORE = 0x178E                 # goals, Home word then Away (bot.py reads the Genesis score words $C6DA / $CA3E)
@@ -141,6 +141,15 @@ class SnesBot(bot.Bot):
         if not (abs(q["x"]) <= CAREFUL["crease_x"] and CAREFUL["crease_y"][0] <= abs(q["y"]) <= CAREFUL["crease_y"][1]):
             return want
         dx, dy = q["x"] - m["x"], q["y"] - m["y"]
+        pk = P[bot.PUCK]
+        covered = self._owner == g or (self._owner is None and
+                                        (pk["x"] - q["x"]) ** 2 + (pk["y"] - q["y"]) ** 2 < CAREFUL["near_puck"] ** 2)
+        if covered and dx * dx + dy * dy < CAREFUL["covered"] ** 2 and self._owner != me:
+            # 2026-12-10 trace: 7 of 9 interference calls came as the goalie covered the bot's shot and its skater
+            # skated on at the puck (50 units to 16 in 30 frames), pressing A: off him, no shot or check
+            if self.frame % 30 == 0:
+                self.note("keep off", d=round((dx * dx + dy * dy) ** 0.5), covered=True)
+            return set(pad(dir_to(-dx, -dy)))
         if dx * dx + dy * dy >= CAREFUL["keep"] ** 2:
             return want
         vx = sum(VEC[b][0] for b in want if b in VEC)

@@ -12871,3 +12871,30 @@ crease within 22 round him, holds the puck with no clear lane (up to 240 frames)
 stopped but at a faceoff. snes_bot_run now logs every penalty call (number, team, pad 1's or not, distance from the
 goalie). Smoke game: 9 turns round the goalie, 3 holds. To be played paired against the plain bot before it is the
 page's default.
+
+**Slapshots only (gen_slap_aim_test.py, 2026-12-10).** Every trial a slapshot: the centre placed in the slot moving
+across toward the middle (x +-30 / +-50, 70 / 90 / 110 out, 1.0 or 1.8 a frame), the goalie in his crease, everyone else
+far off, the bot's phase set to "slap" with its version's aim; 4 live states x 3 seeds, 288 trials a net, the same for
+every version. Top net: 99, 103 and 104 identical in all 288 (24 goals, 366 on goal). Bottom net, 103 against 99:
+on goal 381 against 304 (+0.27 +- 0.05 a trial, paired), goals 20 against 15 (+1.7 +- 2.0 points); 103's bottom net
+now looks like its top (6.9% and 8.3% scored). 103's screen-direction aim is right. 104 = 103 in every trial: its
+re-aim came too late. **The game lets a slapshot go itself** when the swing animation reaches its end (logic94.asm
+ShotMode: SPAnum $1C, prepshot), whether C is held or not, reading the d-pad for the direction every frame until
+then: in these trials at 32 frames (Shot Power 12 and 17 shooters, so not the 4.3 Shot Power cut), and 43 of GENS Bot
+99's 355 slapshots in vs_99_102 left at 32-35 frames, before PEOPLE59's 36 (logged as "lost"; 233 reached 36). So the
+aim held through the wind-up is the aim, 80's goalie watch at frame 36 misses those shots, and a re-aim must come
+before the animation's end (read the shooter's swing frame, not a frame count). Open: why most of the bot's game
+slapshots reach 36.
+
+### The SNES bot's careful option, played (2026-12-10)
+
+careful_off / careful_on_2026-12-10, 111 paired retail games (SNES Bot 1 with and without careful): goals for -0.08 +-
+0.24, against -0.08 +- 0.18, the bot's penalties +0.23 +- 0.19, its interference calls 1.19 against 1.16 a game (+-
+0.14): no change. Interference is the bot's commonest call (132 of its 253 in the off games; the computer's side drew
+0.34 a game), 112 of 132 on the skater pad 1 had, all in play, 15-22 from the goalie. A trace of the 9 calls in games
+0-5: in 7 the goalie (or a defender at him) had just covered the bot's shot and its skater skated on at the puck,
+from about 50 to 16 in 30 frames, some pressing A; careful's turn within 22 came too late. careful now also turns
+the skater away from the goalie, pressing nothing else, within 60 of him while he has the puck or it lies within 30
+of him, and keeps 40 off him otherwise. The same games 0-11 played again with it: 4 interference calls by the bot's
+side, against 15 without careful and 17 with the first careful (12 games only; goals not yet measured: a paired
+run is next).
