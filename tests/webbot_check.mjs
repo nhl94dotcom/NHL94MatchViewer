@@ -51,11 +51,11 @@ try {
     st = st && !st.error ? JSON.parse(st) : st;
     if (st?.g) await send("Input.dispatchMouseEvent", { type: "mousePressed", x: 500, y: 450, button: "left", clickCount: 1 })
       .then(() => send("Input.dispatchMouseEvent", { type: "mouseReleased", x: 500, y: 450, button: "left", clickCount: 1 }));
-    if (st?.s?.startsWith("Bot ") || st?.s?.includes("Couldn't") || Date.now() - t0 > 120000) break;
+    if (st?.s?.startsWith("GENS Bot ") || st?.s?.includes("Couldn't") || Date.now() - t0 > 120000) break;
     await sleep(1000);
   }
   console.log(`page after ${((Date.now() - t0) / 1000).toFixed(1)} s (real): ${st?.s}  (work RAM at ${st?.w?.ram})`);
-  if (!st?.s?.startsWith("Bot ")) throw new Error("the page didn't get ready");
+  if (!st?.s?.startsWith("GENS Bot ")) throw new Error("the page didn't get ready");
 
   // 2. START on controller 1 until play runs (Players One - Home, or One - Visitor for away, held in Game Setup's
   // option word); the page puts controller 2 on the other team

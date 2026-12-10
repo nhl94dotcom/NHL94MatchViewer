@@ -55,11 +55,11 @@ try {
     st = st && !st.error ? JSON.parse(st) : st;
     if (st?.g) await send("Input.dispatchMouseEvent", { type: "mousePressed", x: 500, y: 450, button: "left", clickCount: 1 })
       .then(() => send("Input.dispatchMouseEvent", { type: "mouseReleased", x: 500, y: 450, button: "left", clickCount: 1 }));
-    if (st?.s?.startsWith("Bot ") || st?.s?.includes("Couldn't") || Date.now() - t0 > 120000) break;
+    if (st?.s?.startsWith("SNES Bot ") || st?.s?.includes("Couldn't") || Date.now() - t0 > 120000) break;
     await sleep(1000);
   }
   console.log(`page after ${((Date.now() - t0) / 1000).toFixed(1)} s (real): ${st?.s}  (work RAM at ${st?.w?.ram}; BW-RAM ${await js('String(bw)')})`);
-  if (!st?.s?.startsWith("Bot ")) throw new Error("the page didn't get ready");
+  if (!st?.s?.startsWith("SNES Bot ")) throw new Error("the page didn't get ready");
 
   // 2. START through the menus until the opening faceoff (sf2faceoff) or the clock runs; on Player Select (cont1team set,
   // no clock yet) Left twice for away. START is never pressed once the faceoff is set up (it would pause).
@@ -82,6 +82,10 @@ try {
   const pads = await get(`[rw(0x1C84), rw(0x1C86)]`);
   const padsOk = AWAY ? pads[0] === 2 && pads[1] === 1 : pads[0] === 1 && pads[1] === 2;
   console.log(`pads (cont1team, cont2team) ${JSON.stringify(pads)}: ${padsOk ? "as chosen" : "WRONG"} (${AWAY ? "you Away" : "you Home"})`);
+  // the version list: one choice, the SNES bot by its own name (not a Genesis version number)
+  const vl = await get(`[...document.getElementById('version').options].map(o => o.textContent)`);
+  const nameOk = vl.length === 1 && /^SNES Bot \d+$/.test(vl[0]);
+  console.log(`version list: ${JSON.stringify(vl)}: ${nameOk ? "ok" : "WRONG"}`);
 
   // 2b. the page's SNES keyboard layout reaches controller 1 (PadRaw1 $0776: B $8000, A $0080, Y $4000)
   const KEYS = { s: [83, 0x8000, "B"], d: [68, 0x0080, "A"], a: [65, 0x4000, "Y"] };
@@ -170,7 +174,7 @@ try {
   const rs = await get(`{ live: window.webbotStats.live, clock: rw(0x1632), held: window.webbotStats.held || "", status: document.getElementById('status').textContent }`);
   const resetOk = !rs.live && !rs.held.trim();
   console.log(`Reset game: in play after ${rs.live ? "YES" : "no"}, bot holding "${rs.held.trim()}": ${resetOk ? "ok" : "WRONG"} (${rs.status})`);
-  const ok = statsOk && breakOk && frozenOk && resetOk && keysOk && padsOk && w.team === (AWAY ? 0 : 1) && w.steps > 0 && seen.size >= 3 && moved > 100 && w.missed < w.frames * 0.05;
+  const ok = nameOk && statsOk && breakOk && frozenOk && resetOk && keysOk && padsOk && w.team === (AWAY ? 0 : 1) && w.steps > 0 && seen.size >= 3 && moved > 100 && w.missed < w.frames * 0.05;
   console.log(ok ? "PASS" : "FAIL");
   process.exitCode = ok ? 0 : 1;
 } catch (e) {

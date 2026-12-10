@@ -42,10 +42,12 @@ Q / E = L / R; on a gamepad the buttons sit in the SNES's places. The Controls b
 browser remembers it.
 
 **Can I choose how the bot plays?**
-Yes. The Bot version menu offers the current version and recent ones, or add `?v=` and a version number to the
-page's address (for example `?v=97`). Newer versions aren't always stronger: each tries one idea.
-Version 102, marked "floater" in the menu, plays like the default but often skates across the crease for a
+Yes. On the Genesis the Bot menu offers the current version and recent ones ("GENS Bot 99" and so on); or add `?v=`
+and a version number to the page's address (for example `?v=97`). Newer versions aren't always stronger: each tries one idea.
+GENS Bot 102, marked "floater" in the menu, plays like the default but often skates across the crease for a
 backside floater: about as strong, a different style to face.
+On the SNES there is one bot, "SNES Bot 1": built on GENS Bot 99 with SNES additions (its own version numbers from
+here on: a GENS Bot and a SNES Bot with the same number are different bots).
 
 **How good is the SNES bot?**
 It's the same bot (bot.py) reading the SNES game's memory, with its buttons mapped (shoot on A, pass on B) and every

@@ -52,7 +52,7 @@
     <label class="file" for="romfile">Choose your NHL '94 ROM…</label>
     <input type="file" id="romfile" accept=".bin,.md,.gen,.smd,.sfc,.smc">
     <button id="lastrom" hidden></button>
-    <label>Bot version <select id="version"></select></label>
+    <label>Bot <select id="version"></select></label>
     <button id="controls" disabled title="Rebind keys and gamepad buttons (the emulator remembers them in this browser)">Controls…</button>
     <button id="resetkeys" disabled title="Back to this page's layout below">Reset controls</button>
     <button id="resetgame" disabled title="Restart the game, as the console's Reset button does (to change teams or the setup)">Reset game</button>
@@ -139,11 +139,24 @@ async function fillVersions() {
   const sel = $("version");
   for (const v of have.sort((a, b) => b - a)) {
     const o = document.createElement("option");
-    o.value = v; o.textContent = v + (v === defaultVersion ? " (default)" : STYLE[v] ? ` (${STYLE[v]})` : "");
+    o.value = v; o.textContent = "GENS Bot " + v + (v === defaultVersion ? " (default)" : STYLE[v] ? ` (${STYLE[v]})` : "");
     if (v === want) o.selected = true;
     sel.appendChild(o);
   }
 }
+// The SNES bot (snes_bot.py) is its own bot, built on the Genesis one's version 99 with SNES additions (the one-timer
+// aim, ...): one choice, named for itself, so the same number doesn't stand for two bots (2026-12-10, the user).
+const SNES_BOT = "SNES Bot 1";
+async function snesVersions() {
+  await botTextP.catch(() => {});
+  const sel = $("version");
+  sel.innerHTML = "";
+  const o = document.createElement("option");
+  o.value = defaultVersion; o.textContent = SNES_BOT; o.selected = true;
+  sel.appendChild(o);
+  sel.title = `The SNES bot (built on the Genesis bot's version ${defaultVersion})`;
+}
+const botName = v => system === SNES ? SNES_BOT : "GENS Bot " + v;
 fillVersions().catch(e => say("Couldn't load the bot: " + e.message, true));
 
 async function loadBot() {
@@ -506,7 +519,7 @@ function tick() {
   if (note !== waiting || now - lastShown > 1000) {
     waiting = note; lastShown = now;
     const avg = stats.steps ? (stats.stepMs / stats.steps).toFixed(2) : "-";
-    say(`Bot version ${version}: ${note}. (${avg} ms a decision; ${stats.missed} frames missed of ${stats.frames + stats.missed})`);
+    say(`${botName(version)}: ${note}. (${avg} ms a decision; ${stats.missed} frames missed of ${stats.frames + stats.missed})`);
   }
 }
 
@@ -550,6 +563,7 @@ function resetControls() {
 let botReady = null;
 function start(name, buf) {
   system = /\.(sfc|smc|fig|swc)$/i.test(name) ? SNES : GEN;
+  if (system === SNES) snesVersions();
   $("setup").querySelectorAll("#lastrom, label.file, input").forEach(e => e.disabled = true);
   $("romfile").disabled = true;
   $("gamewrap").style.display = "block";
