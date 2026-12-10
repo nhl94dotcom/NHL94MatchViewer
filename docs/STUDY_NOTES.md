@@ -12780,3 +12780,14 @@ seeds with the computer on both sides.
   far under the empty-ice rate; it also took the place of the breakaway deke (5 dekes against the port's 42). Goals
   for +1.00 +- 0.58 against the computer, no better than the port so far. The overnight run (112 seeds each: port,
   lane, computer; `snesbot1_2026-12-09`) decides.
+- **The overnight run, 112 games each** (2026-12-09/10, `snesbot1_2026-12-09`: the port, the lane and the computer on
+  the same 112 seeds). The port: goals for 2.49, against 1.65, wins 60, losses 33; the computer as Home 1.22 and
+  1.63 (34-49). Paired against the computer: goals for **+1.27 +- 0.18**, against +0.02 +- 0.15, shots for -2.4 +- 0.5,
+  against -3.9 +- 0.5: more goals from fewer, better shots, the 12-game first look confirmed. Its goals by its last
+  shot: wrist shots 92, one-timer passes 84, breakaway dekes 83 (no kind 10). The lane (111 games; one left out, below):
+  goals for +1.17 +- 0.20 and against +0.17 +- 0.17 over the computer; against the port, game by game, goals for
+  -0.09 +- 0.21 and against +0.18 +- 0.16. Its 777 lane slapshots scored 44 (6%), but deke goals fell from 83 to 27
+  (the lane takes the carrier away from the breakaway), so the lane is a different way to score, not a better one.
+  **The SNES bot stays the plain port**; the lane stays as an option (`lane=True`). One lane game's counts read after
+  the game were nonsense (4608 goals and shots; its goal log a normal 4-2): `snes_bot_run.py` now keeps the last
+  counts read in play when the end's are impossible, and `report` leaves such rows out.

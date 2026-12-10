@@ -106,8 +106,11 @@ the plan for taking it further (2026-10-31).
    arrival, gives none (the wing takes it, and a later A is a plain shot).
    First SNES bot (2026-12-09, `snes_bot.py` / `snes_bot_run.py`): bot.py's version 99 unchanged on snes_view's dicts,
    the buttons mapped and held 3+ frames; 12 retail games against the computer: +1.42 +- 0.61 goals a game over the
-   computer's own play on the same seeds (STUDY_NOTES). Its own SNES play, the lane slapshot lined up and skated
-   straight in (`lane=True`), is being measured.
+   computer's own play on the same seeds (STUDY_NOTES); 112 games overnight: **+1.27 +- 0.18**, goals against level
+   with the computer's. Its own SNES play, the lane slapshot lined up and skated straight in (`lane=True`), was no
+   better (-0.09 +- 0.21 goals for, +0.18 +- 0.16 against, paired with the port: its lane goals came at the cost of
+   breakaway dekes), so the SNES bot is the plain port. Next: the SNES bot in the web page (keep the Genesis parts
+   grouped), and NOSE4Web's retail pair with and without the one-timer fix.
 
 Along the way: GIFs of each new play, and each guide tip checked in play.
 

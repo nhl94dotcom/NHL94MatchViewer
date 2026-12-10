@@ -62,6 +62,7 @@ def game(rom, n, cvc=False):
     frames, stopped, still, ms, steps = 0, 0, 0, 0.0, 0
     per = lambda base, t: sum(m.w(base + 4 * p + 2 * t) for p in range(3))
     score, goal_log = [per(GOALS_P, 0), per(GOALS_P, 1)], []
+    kept = (list(score), [per(SHOTS_P, t) for t in (0, 1)])
     while m.w(GSP) < 3 and frames < 200000:
         c = m.w(CLOCK)
         play = not m.w(SFLAGS) & 0x0801 and (m.w(CLOCKSTOP) == 0 or stopped < 600)
@@ -81,6 +82,7 @@ def game(rom, n, cvc=False):
                     goal_log.append(dict(f=frames, ours=t == team, period=m.w(GSP), clock=m.w(CLOCK),
                                          kind=last.get("kind") if last and b.frame - last["f"] < 150 else None))
             score = now
+            kept = (now, [per(SHOTS_P, t) for t in (0, 1)])   # the last counts read during the game
         stopped = stopped + 1 if m.w(CLOCKSTOP) else 0
         if m.w(CLOCK) > 300:                       # 5-minute periods whatever the menu set
             m.setw(CLOCK, 300)
@@ -94,9 +96,14 @@ def game(rom, n, cvc=False):
             lowload.breathe()
     goals = [per(GOALS_P, t) for t in (0, 1)]
     shots = [per(SHOTS_P, t) for t in (0, 1)]
+    # Once in a while the counts read after the game are nonsense (4608 goals and shots in one game of
+    # 2026-12-09): then the last counts read during the game stand.
+    bad = any(g < k or g > k + 2 for g, k in zip(goals, kept[0])) or any(s < k or s > k + 3 for s, k in zip(shots, kept[1]))
+    if bad:
+        goals, shots = kept
     us = team
     return dict(game=n, rom=Path(rom).name, cvc=cvc, version=None if cvc else VERSION, lane=None if cvc else LANE_ON, side=us, frames=frames,
-                done=m.w(GSP) >= 3, optpen_found=optpen, goals=goals, shots=shots,
+                done=m.w(GSP) >= 3, counts_from_play=bad, optpen_found=optpen, goals=goals, shots=shots,
                 gf=goals[us], ga=goals[1 - us], sf=shots[us], sa=shots[1 - us],
                 checks=[m.w(CHECKS), m.w(CHECKS + 2)], penalties=[m.w(PENS), m.w(PENS + 2)],
                 passes=[[m.w(PASSES_C), m.w(PASSES_T)], [m.w(PASSES_C + 2), m.w(PASSES_T + 2)]],
@@ -110,6 +117,9 @@ def report(run):
     for name in ("snes_bot_games.jsonl", "snes_lane_games.jsonl", "snes_cvc_games.jsonl"):
         rows[name] = {r["game"]: r for f in run.glob(name.replace(".jsonl", "*.jsonl"))
                       for r in map(json.loads, f.read_text().splitlines())}
+    for R in rows.values():                          # rows from before the check above: impossible counts left out
+        for g in [g for g, r in R.items() if max(r["gf"], r["ga"]) > 30 or max(r["sf"], r["sa"]) > 150]:
+            print(f"left out: game {g}, counts {r['goals']} goals {r['shots']} shots" if (r := R.pop(g)) else "")
     cvc = rows["snes_cvc_games.jsonl"]
     for name, label in (("snes_bot_games.jsonl", "bot"), ("snes_lane_games.jsonl", "lane")):
         if rows[name]:
