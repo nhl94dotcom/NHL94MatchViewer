@@ -8,7 +8,7 @@ attacked (2026-12-10, NOSE4Web's one-timer fix pair: `compare`). SA-1 builds wor
 The bot only presses while play is on (the clock running, or stopped under 600 frames: a whistle before the
 faceoff); in a long stop (a period's end) START every 900 frames, as the computer games do. Gentle mode, one process;
 resumable. NHL94_BOT_VERSION: bot.py's version (the default bot.DEFAULT_VERSION); NHL94_SNES_LANE=1 the lane slapshot
-(snes_bot.LANE; its games go to snes_lane_games.jsonl); NHL94_SNES_OTAIM=1 the one-timer aimed sideways (snes_bot's ot_aim:
+(snes_bot.LANE; its games go to snes_lane_games.jsonl); NHL94_SNES_OTAIM=0 the one-timer not aimed (snes_bot's ot_aim, the default:
 run it into its own RUN and `compare` with a run without); NHL94_SNES_CAREFUL=1 snes_bot's careful (and no presses while
 the clock is stopped but at a faceoff). Every penalty call is logged (`calls`: the SNES penalty number, team, whether
 pad 1 had the player then, his distance from the goalie he attacks, the clock stopped or not; numbers below $14 are whistles such as icing, the penalties are $14-$2E: $26 Interference).
@@ -37,7 +37,7 @@ VERSION = int(os.environ.get("NHL94_BOT_VERSION") or __import__("bot").DEFAULT_V
 LANE_ON = os.environ.get("NHL94_SNES_LANE") == "1"   # snes_bot.LANE: the lane slapshot
 CAREFUL = os.environ.get("NHL94_SNES_CAREFUL") == "1"   # snes_bot's careful
 PEN_BUFFER, OBJ_FLAGS, OBJ_POS, XPOS, YPOS = 0x15DE, 0x1283, 0x0F43, 0x0D55, 0x0DB7
-OT_AIM = os.environ.get("NHL94_SNES_OTAIM") == "1"   # snes_bot's ot_aim: the one-timer aimed sideways
+OT_AIM = os.environ.get("NHL94_SNES_OTAIM") != "0"   # snes_bot's ot_aim (the default): the one-timer aimed sideways
 SFLAGS = 0x15D8
 # One-timer swings (2026-12-10, NOSE4Web's one-timer fix pair; snes_onetimer_hold_trace.py): SPA $11A3 one of the two
 # swings; at its end "struck" (the team's tmOneTimers $17D6 rose), "held" (he had the puck, puckc $0AD9 = object x 2, at

@@ -50,7 +50,10 @@ backside floater: about as strong, a different style to face.
 **How good is the SNES bot?**
 It's the same bot (bot.py) reading the SNES game's memory, with its buttons mapped (shoot on A, pass on B) and every
 press held long enough for the SNES to see it. In 112 games against the SNES computer it scored 1.3 goals a game more
-than the computer did on the same games, and let in the same number. On the SNES page the stats box shows the
+than the computer did on the same games, and let in the same number. Since 2026-12-10 it aims its one-timers (the SNES
+reads the d-pad during the swing; the Genesis aims them itself): sideways, the way the pass crosses, which added about
+half a goal a game. It stops pressing while the clock is stopped, so it no longer chases the puck into the net after
+a goal. On the SNES page the stats box shows the
 game's own counts only (no shot attempts or possession yet).
 
 **Will it mess with the menus?**

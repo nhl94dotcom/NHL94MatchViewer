@@ -23,7 +23,8 @@ The one-timer's aim, `ot_aim=True` (2026-12-10): the SNES aims a one-timer by th
 Genesis aims it itself, so bot.py holds the pad at the net). From the A press until the strike the pad is held sideways,
 the way the pass is crossing (away from the passer): in the one-timer study's slot set-ups (ot_run.py snes ratings, 60
 set-ups, both nets) that aim scored 52-81% of struck one-timers from a pass 60 away, straight at the net 19-61%, and
-back toward the passer 4-15% (STUDY_NOTES "The SNES bot's one-timer aim").
+back toward the passer 4-15% (STUDY_NOTES "The SNES bot's one-timer aim"). The default since 2026-12-10: 110 paired retail games,
+one-timer goals +0.44 +- 0.12 a game, goals for +0.50 +- 0.20, goals against +0.08 +- 0.17.
 
 Careful, `careful=True` (2026-12-10, a player's notes after games against it on the web page: it runs into the
 goalie for interference, chases the puck into the net, and its goalie passes blindly): (1) with their goalie in his
@@ -68,7 +69,7 @@ class _Score:
 
 
 class SnesBot(bot.Bot):
-    def __init__(self, team=0, version=None, lane=False, ot_aim=False, careful=False):
+    def __init__(self, team=0, version=None, lane=False, ot_aim=True, careful=False):
         super().__init__(team, version or bot.DEFAULT_VERSION)
         self.held = {}                           # button -> frames held (>0) or released (<0)
         self.lane = lane

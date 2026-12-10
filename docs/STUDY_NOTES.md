@@ -12810,7 +12810,10 @@ First chunk, 112 retail games each on the same seeds (110 clean pairs; games 20 
 the hold then lasting the full 40 frames every time (the strike not yet seen): one-timer goals 0.74 to 1.08 a game
 (+0.35 +- 0.12), goals for +0.33 +- 0.20, swings connecting as often (59% / 57%), but shots against +1.76 +- 0.44
 (goals against +0.11 +- 0.16): likely the receiver skating sideways for 40 frames after every strike. The hold now
-ends at the strike; to be played again before ot_aim becomes the default. The SNES bot also logs the d-pad held at
+ends at the strike. **Played again** (the same 110 clean
+pairs against the aim-off games): one-timer goals 0.77 to 1.21 (+0.44 +- 0.12), goals for +0.50 +- 0.20, goals against
++0.08 +- 0.17, shots against +0.90 +- 0.47 (was +1.76). ot_aim is the SNES bot's default from 2026-12-10 (the web page
+too; webbot_check_snes passes). The SNES bot also logs the d-pad held at
 each shot and strike (`pad`), for NOSE4Web's Up / Down study.
 
 ### The Genesis slapshot's aim at the bottom net (2026-12-10, bot.py versions 103 and 104)
