@@ -19,7 +19,14 @@ top net, Right at the bottom; the wind-up's frame 4 sends it) when his glide ("g
 take him to the release line ("at": 180 up the ice at the top net, 150 at the bottom). Given up with an opponent
 within "close", after "give" frames, or past the release line without the line-up.
 
-SnesBot(team, version, lane): version is bot.py's (the default bot.DEFAULT_VERSION). step(e) -> the SNES buttons for pad 1."""
+The one-timer's aim, `ot_aim=True` (2026-12-10): the SNES aims a one-timer by the d-pad held through the swing (the
+Genesis aims it itself, so bot.py holds the pad at the net). From the A press until the strike the pad is held sideways,
+the way the pass is crossing (away from the passer): in the one-timer study's slot set-ups (ot_run.py snes ratings, 60
+set-ups, both nets) that aim scored 52-81% of struck one-timers from a pass 60 away, straight at the net 19-61%, and
+back toward the passer 4-15% (STUDY_NOTES "The SNES bot's one-timer aim").
+
+SnesBot(team, version, lane, ot_aim): version is bot.py's (the default bot.DEFAULT_VERSION). step(e) -> the SNES
+buttons for pad 1."""
 import math
 
 import bot
@@ -27,6 +34,8 @@ import snes_view
 from bot import dir_to, pad
 
 MIN_HOLD = 3
+OT_HOLD, OT_VX = 40, 0.3         # the one-timer's aim: held at most 40 frames; only for a pass crossing at 0.3+ a frame
+TMOT = 0x17D6                    # tmOneTimers, Home word then Away: the game's own count rises at the strike
 TMSCORE = 0x178E                 # goals, Home word then Away (bot.py reads the Genesis score words $C6DA / $CA3E)
 GEN_TO_SNES = {"C": "A", "B": "B", "A": "Y"}
 DIRS = {"UP", "DOWN", "LEFT", "RIGHT"}
@@ -48,10 +57,12 @@ class _Score:
 
 
 class SnesBot(bot.Bot):
-    def __init__(self, team=0, version=None, lane=False):
+    def __init__(self, team=0, version=None, lane=False, ot_aim=False):
         super().__init__(team, version or bot.DEFAULT_VERSION)
         self.held = {}                           # button -> frames held (>0) or released (<0)
         self.lane = lane
+        self.ot_aim = ot_aim
+        self.ot_hold = None                      # the one-timer's aim held: {"from": frame of the press, "d": 0-7}
         self.wind = None                         # frames of the lane wind-up so far (None: not winding)
 
     def offence(self, P, me, s, g):
@@ -97,7 +108,30 @@ class SnesBot(bot.Bot):
         return None
 
     def read(self, e):
-        return snes_view.read(e)
+        P, owner = snes_view.read(e)
+        self._P, self._owner = P, owner
+        return P, owner
+
+    def aim_one_timer(self, want, pressed, e):
+        """The d-pad in `want` replaced by the one-timer's aim from the press (`pressed`: bot.py has just set the
+        one-timer's C) until the strike (tmOneTimers rises; bot.py's own strike test never fires on the SNES), a
+        skater has the puck, or OT_HOLD frames."""
+        ots = e.w(TMOT + (2 if self.mine[0] else 0))
+        if pressed:
+            vx = self._P[bot.PUCK]["vx"]
+            self.ot_hold = None
+            if abs(vx) > OT_VX:
+                self.ot_hold = {"from": self.frame, "d": dir_to(vx, 0), "ots": ots}
+                self.note("ot aim", d=self.ot_hold["d"], vx=round(vx, 2))
+        h = self.ot_hold
+        if h is None:
+            return want
+        if ots != h["ots"] and "struck" not in h:
+            h["struck"] = self.frame                 # held through the strike frame and one more
+        if self.frame - h["from"] > OT_HOLD or self.frame > h.get("struck", 1e9) + 1 or self._owner is not None:
+            self.ot_hold = None
+            return want
+        return {b for b in want if b not in DIRS} | set(pad(h["d"]))
 
     def step(self, e):
         if self.phase == "lane":
@@ -110,7 +144,11 @@ class SnesBot(bot.Bot):
                     self.note("lane lost", t=self.t)
                     self.phase, self.t = "free", 0
                 self.wind = None
+        before = getattr(self, "c_left", 0)
+        logged = len(self.log)
         want = {GEN_TO_SNES.get(b, b) for b in bot.Bot.step(self, _Score(e))}
+        if self.ot_aim:
+            want = self.aim_one_timer(want, getattr(self, "c_left", 0) == 3 and before != 3, e)
         out = [b for b in want if b in DIRS]     # the d-pad as asked (held on, opposite directions would clash)
         for b in (set(self.held) | want) - DIRS:
             n = self.held.get(b, -MIN_HOLD)
@@ -118,4 +156,7 @@ class SnesBot(bot.Bot):
             self.held[b] = (n + 1 if n > 0 else 1) if on else (n - 1 if n < 0 else -1)
             if on:
                 out.append(b)
+        for x in self.log[logged:]:              # the d-pad held as each shot leaves or a one-timer strikes (NOSE4Web's
+            if x["ev"] in ("shot", "strike"):    # Up / Down study: the aim at each shot by end)
+                x["pad"] = "+".join(sorted(b for b in out if b in DIRS)) or "-"
         return out

@@ -8,7 +8,8 @@ attacked (2026-12-10, NOSE4Web's one-timer fix pair: `compare`). SA-1 builds wor
 The bot only presses while play is on (the clock running, or stopped under 600 frames: a whistle before the
 faceoff); in a long stop (a period's end) START every 900 frames, as the computer games do. Gentle mode, one process;
 resumable. NHL94_BOT_VERSION: bot.py's version (the default bot.DEFAULT_VERSION); NHL94_SNES_LANE=1 the lane slapshot
-(snes_bot.LANE; its games go to snes_lane_games.jsonl).
+(snes_bot.LANE; its games go to snes_lane_games.jsonl); NHL94_SNES_OTAIM=1 the one-timer aimed sideways (snes_bot's ot_aim:
+run it into its own RUN and `compare` with a run without).
 
 python snes_bot_run.py RUN GAMES [minutes] [cvc] [--part=i/k] [ROM]  -> paths.RUNS / RUN / snes_bot_games.jsonl (cvc:
     snes_cvc_games.jsonl; --part: games n % k == i, for several processes on one run)
@@ -32,6 +33,7 @@ from snes_onetimer_hold_trace import layout_of
 
 VERSION = int(os.environ.get("NHL94_BOT_VERSION") or __import__("bot").DEFAULT_VERSION)
 LANE_ON = os.environ.get("NHL94_SNES_LANE") == "1"   # snes_bot.LANE: the lane slapshot
+OT_AIM = os.environ.get("NHL94_SNES_OTAIM") == "1"   # snes_bot's ot_aim: the one-timer aimed sideways
 SFLAGS = 0x15D8
 # One-timer swings (2026-12-10, NOSE4Web's one-timer fix pair; snes_onetimer_hold_trace.py): SPA $11A3 one of the two
 # swings; at its end "struck" (the team's tmOneTimers $17D6 rose), "held" (he had the puck, puckc $0AD9 = object x 2, at
@@ -67,7 +69,7 @@ def game(rom, n, cvc=False):
     if cvc:
         computer_only(m)
     else:
-        b = SnesBot(team, VERSION, lane=LANE_ON)
+        b = SnesBot(team, VERSION, lane=LANE_ON, ot_aim=OT_AIM)
     frames, stopped, still, ms, steps = 0, 0, 0, 0.0, 0
     per = lambda base, t: sum(m.w(base + 4 * p + 2 * t) for p in range(3))
     score, goal_log = [per(GOALS_P, 0), per(GOALS_P, 1)], []
@@ -142,7 +144,7 @@ def game(rom, n, cvc=False):
     if bad:
         goals, shots = kept
     us = team
-    return dict(game=n, rom=Path(rom).name, cvc=cvc, version=None if cvc else VERSION, lane=None if cvc else LANE_ON, side=us, frames=frames,
+    return dict(game=n, rom=Path(rom).name, cvc=cvc, version=None if cvc else VERSION, lane=None if cvc else LANE_ON, ot_aim=None if cvc else OT_AIM, side=us, frames=frames,
                 done=m.w(GSP) >= 3, counts_from_play=bad, optpen_found=optpen, goals=goals, shots=shots,
                 gf=goals[us], ga=goals[1 - us], sf=shots[us], sa=shots[1 - us],
                 checks=[m.w(CHECKS), m.w(CHECKS + 2)], penalties=[m.w(PENS), m.w(PENS + 2)],

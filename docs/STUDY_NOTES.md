@@ -12794,3 +12794,41 @@ seeds with the computer on both sides.
   Found after the run (2026-12-10): bot.py reads the score from the Genesis words $C6DA / $CA3E, and on the SNES those
   read unrelated RAM, so the score-dependent choice (the corner press when behind, from version 94) followed noise in
   these games; SnesBot now answers those reads with the SNES's goals ($178E / $1790). A small effect, not re-run.
+
+### The SNES bot's one-timer aim (2026-12-10, `snes_bot.py` ot_aim, `snes_bot_run.py` NHL94_SNES_OTAIM)
+
+The user asked whether the SNES bot aims its one-timers (the SNES reads the d-pad through the swing; the Genesis aims
+them itself). It didn't: bot.py holds the pad straight at the net while the pass travels and at the strike. From the
+one-timer study's slot set-ups (`ot_run.py snes ratings`, 60 set-ups, both nets, nine aims; the full 824-set-up file is
+no longer on disk), in the net's frame: aiming sideways **away from the passer** (the way the pass is crossing) is the
+best aim in every pass class: 52-81% of struck one-timers from a pass 60 away (level, from nearer the goal line, or
+from farther out), straight at the net 19-61%, back toward the passer 4-15%. `ot_aim=True` holds that sideways aim
+from the A press until the strike (the game's tmOneTimers rising; bot.py's own strike test never fires on the SNES)
+or a skater taking the puck, at most 40 frames, for passes crossing at 0.3+ a frame.
+
+First chunk, 112 retail games each on the same seeds (110 clean pairs; games 20 and 75 had impossible end reads), with
+the hold then lasting the full 40 frames every time (the strike not yet seen): one-timer goals 0.74 to 1.08 a game
+(+0.35 +- 0.12), goals for +0.33 +- 0.20, swings connecting as often (59% / 57%), but shots against +1.76 +- 0.44
+(goals against +0.11 +- 0.16): likely the receiver skating sideways for 40 frames after every strike. The hold now
+ends at the strike; to be played again before ot_aim becomes the default. The SNES bot also logs the d-pad held at
+each shot and strike (`pad`), for NOSE4Web's Up / Down study.
+
+### The Genesis slapshot's aim at the bottom net (2026-12-10, bot.py versions 103 and 104)
+
+The user saw the bot's cross-crease slapshot caught in the goalie's gut after he stacked early. Looking at the aim:
+the Genesis d-pad aims in screen directions at both nets (GENESIS_SHOOTING 4.1), but versions 58-102 work the
+slapshot's side out as if it were the attacker's view (times the net's direction): at the top net that is right, at
+the bottom net the "far post" press is the near one, back the way he skates (the moving-shooter map: aimed back
+scores almost nothing). In the bot's own games (cmp_v96-99, vs_99_102, the aim in the shooter's frame) its slapshots
+were aimed the opposite way round at the two nets, and scored 21 of 238 at the top net (xG 52) and 7 of 223 at the
+bottom (xG 31). **Version 103** is 99 with the side in screen directions; **104** is 103 aiming again in the wind-up's
+last 3 frames, away from the goalie once he is 8+ off the shot's line (version 88's rule for wrist shots: the user's
+gut-save case). The SNES port had the same aim.
+
+`bot_scenario.py` had only ever played the attack at the top net (situations turned up the ice), which is how this
+went unseen; `NHL94_SCEN_DOWN=1` now plays it at the bottom net (the bot on pad 2 for Away, Home all the computer's).
+The 472 entry situations at each net, versions 99 / 103 / 104: at the top net 99 and 103 played every situation the
+same (the check); slapshots are too rare in entries to judge (7 situations at the top, 13 at the bottom: 103 scored 2
+there, 99 1; 104 aimed again 4 times). Still to do: a slapshot test (the bot's own slapshot from set spots, both nets),
+then games. 99 stays the default. Two latent bot.py crashes fixed on the way (a carry reaching people_carry past its
+first frame with its hold and shoot_ok unset).

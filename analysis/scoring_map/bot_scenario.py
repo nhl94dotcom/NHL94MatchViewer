@@ -6,6 +6,10 @@ plays on for up to FRAMES frames against the computer. Every version plays the s
 seed, so versions compare pair by pair.
 Per situation: the result (goal; held, the goalie keeping it 20 frames; lost, an opponent skater keeping it 20 frames;
 stoppage; time, none of these), shots on goal, the frames it took, the bot's plays (its log's shot kinds).
+NHL94_SCEN_DOWN=1 (2026-12-10): the attack turned down the ice instead, at the bottom net: the situation turned round,
+our side's records given to the Away team and the bot on pad 2 for it, Home all the computer's (pad 1 off); results
+as from the bot's side. (Every situation had been at the top net, where versions 58-102's mirrored slapshot aim never
+showed: bot.py SLAP103.)
 NHL94_SCEN_KIND picks the kind ("entry", the default; "pass": a moment before people's one-timer passes, the
 bot making the pass and the strike). python bot_scenario.py RUN VERSION[,VERSION...] [N] [minutes]   -> paths.RUNS / RUN / scen_<version>.jsonl"""
 import json
@@ -23,6 +27,7 @@ from paths import RUNS, WORK
 
 RETAIL = WORK / "nhl94_retail.bin"
 FRAMES = int(os.environ.get("NHL94_SCEN_FRAMES") or 360)
+DOWN = os.environ.get("NHL94_SCEN_DOWN") == "1"   # the attack at the bottom net, the bot on pad 2 for Away
 DEFEND = os.environ.get("NHL94_SCEN_DEFEND")   # the entries the other way round: the bot defends (2026-10-31); "bot":
 ATTACKER = int(os.environ.get("NHL94_SCEN_ATTACKER") or 16)
 DEFENDER = int(os.environ.get("NHL94_SCEN_DEFENDER") or 0)    # offence banks: the defence played by the bot (this
@@ -108,7 +113,7 @@ def place(e, base, s, seed):
     slot = {}
     for k in range(12):
         slot[("us" if k < 6 else "them", str(e.b(rec(k) + 0x35)))] = k
-    defend = bool(DEFEND)                        # the attackers are the computer's (Away), going down at our net
+    defend = bool(DEFEND) or DOWN                # the attackers are Away's, going down at Home's net
     r_ = -1 if defend else 1
     for side in ("us", "them"):
         for role, (x, y, vx, vy, face) in s[side].items():
@@ -137,6 +142,19 @@ def place(e, base, s, seed):
             if role in "012345":
                 reset_ai(e, k, role, k // 6 == carrier // 6, k == carrier)
     mine = carrier
+    if DOWN:                                     # the bot on pad 2 on the Away carrier, pad 1 off
+        e.setw(CONT_TEAMS[0], 0)
+        e.setw(CONT_TEAMS[1], 2)
+        for k in range(12):
+            e.setb(rec(k) + 0x62, e.b(rec(k) + 0x62) & ~8)
+        e.setb(rec(carrier) + 0x62, e.b(rec(carrier) + 0x62) | 8)
+        e.setw(C2PLAYER, carrier)
+        pr = rec(14)
+        e.setw(pr, round(px) & 0xFFFF)
+        e.setw(pr + 0x14, round(py) & 0xFFFF)
+        e.setw(pr + 0x18, 0)
+        e.setw(PUCKC, carrier)
+        return carrier
     if defend:                                   # pad 1 on our skater nearest the puck
         mine = min((k for k in range(6) if e.b(rec(k) + 0x35) != 0),
                    key=lambda k: math.hypot(e.sw(rec(k)) - px, e.sw(rec(k) + 0x14) - py))
@@ -169,29 +187,33 @@ def place(e, base, s, seed):
 def play(e, base, s, seed, version):
     if place(e, base, s, seed) is None:
         return None
-    bot = Bot(0, version)
+    bot = Bot(1 if DOWN else 0, version)
+    us = 1 if DOWN else 0                         # our side's index (score, shots)
     if s["kind"] == "pass":                       # the bot makes people's pass (B toward the receiver), then
-        slot = {str(e.b(rec(k) + 0x35)): k for k in range(6)}   # its one-timer
+        slot = {str(e.b(rec(k) + 0x35)): k for k in (range(6, 12) if DOWN else range(6))}   # its one-timer
         bot.phase, bot.t, bot.passer, bot.mate = "pass", 0, slot[s["passer"]], slot[s["receiver"]]
     s0, sh0 = [e.w(a) for a in SCORE], [e.w(a) for a in SHOTS]
     res, theirs = "time", 0
-    if DEFEND:
+    if DEFEND and not DOWN:
         return defend_play(e, bot, s0, sh0)
     dfn = Bot(1, DEFENDER) if DEFENDER else None
     for f in range(FRAMES):
-        e.run(1, hold=bot.step(e), hold2=dfn.step(e) if dfn else [])
+        if DOWN:
+            e.run(1, hold=[], hold2=bot.step(e))
+        else:
+            e.run(1, hold=bot.step(e), hold2=dfn.step(e) if dfn else [])
         sc = [e.w(a) for a in SCORE]
-        if sc[0] != s0[0]:
+        if sc[us] != s0[us]:
             res = "goal"
             break
-        if sc[1] != s0[1]:
+        if sc[1 - us] != s0[1 - us]:
             res = "against"
             break
         if e.b(0xFFF7) != 0:
             res = "stoppage"
             break
         own = e.w(PUCKC)
-        if 6 <= own < 12:
+        if (own < 6 if DOWN else 6 <= own < 12):
             theirs += 1
             if theirs >= 20:
                 res = "held" if e.b(rec(own) + 0x35) == 0 else "lost"
@@ -200,7 +222,7 @@ def play(e, base, s, seed, version):
             theirs = 0
         if f % 600 == 599:
             breathe()
-    return dict(res=res, frames=f + 1, shots=e.w(SHOTS[0]) - sh0[0],
+    return dict(res=res, frames=f + 1, shots=e.w(SHOTS[us]) - sh0[us], down=DOWN,
                 plays=dict(Counter(x["kind"] for x in bot.log if x["ev"] == "shot")),
                 ev=dict(Counter(x["ev"] for x in bot.log)),
                 lost=[x["phase"] for x in bot.log if x["ev"] == "lost"],
