@@ -6,7 +6,8 @@ $B03E moves) the bot decides the buttons to hold, and the keys bound to RetroArc
 match. Keys go only to RetroArch: whenever another window has the focus, or the game isn't in play (a menu, the pause
 menu, a replay), every key is let go and the bot waits. Ctrl+C stops it and lets every key go.
 
-The bot lets every key go while the clock reads 0 (the end of a period and the intermission menus: 2026-11-12).
+The bot lets every key go while the clock reads 0 (the end of a period: 2026-11-12), in the break's menu before a
+period's first faceoff and in other games' highlights (2026-12-09; in_play).
 
 Setup (once, in RetroArch): Settings > Input > Port 2 Controls, bind the keypad (NumLock on or off, either works):
 Up keypad 8, Down keypad 5, Left keypad 4, Right keypad 6, and the Genesis buttons A keypad 7, B keypad 9, C keypad 0
@@ -136,15 +137,40 @@ def word(emu, a):
     return v
 
 
+PERIOD_RUN = {"period": -1, "clock": -1, "ran": False}
+
+
 def in_play(emu):
+    """Play is on: not a screen, pause or replay, the clock not at 0 (the period's end), not another game's highlight
+    (gmode $C2EA bit 4, gmhl), and this period started. The break between periods (the user, 2026-11-12 and again
+    2026-12-09 on the web page: the bot held Down there) moves to the next period with its clock at the full length while
+    the menu waits for START, play flagged on and the skaters on the ice; so a period counts only once its clock has
+    counted down or its first faceoff has been set up (sflags2 $C2EE bit 0, sf2faceoff). As play_bot's inPlay."""
     try:
         v = GEN.View(emu)
-        # the clock at 0 is the period's end and the intermission (the user, 2026-11-12: the bot held Down there and
-        # moved the menu): the screen byte reads 0 and the players stay on the ice, so the clock tells it apart; the
-        # next period's clock is back at its length before its opening faceoff
-        return v.live and v.clock != 0
+        r = PERIOD_RUN
+        if v.period != r["period"]:
+            r.update(period=v.period, clock=v.clock, ran=False)
+        elif v.clock != r["clock"]:
+            if v.clock < r["clock"] and r["clock"] != 0:
+                r["ran"] = True
+            r["clock"] = v.clock
+        if not v.live or v.clock == 0:
+            return False
+        if byte(emu, 0xC2EA) & 0x10:
+            return False
+        if byte(emu, 0xC2EE) & 0x01:
+            r["ran"] = True
+        return r["ran"]
     except ConnectionError:
         raise
+
+
+def byte(emu, a):
+    v = emu.byte(a)
+    if v is None:
+        raise ConnectionError("RetroArch went away")
+    return v
 
 
 def attach():

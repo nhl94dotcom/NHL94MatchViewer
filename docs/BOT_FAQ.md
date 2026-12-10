@@ -29,7 +29,8 @@ Yes: under the game, a live box for both teams: the game's own counts (goals and
 taken, checks, passes, one-timers, breakaways, power play, penalties, attack-zone time) and a few the page counts itself:
 shot attempts (wide and blocked too, but not from the shooter's own half: clears and dump-ins), slot attempts (from
 within 20 feet of the net), and possession (time with the puck on a skater's stick, and in the other team's zone).
-Hover over a row's name for what it counts. xG and the full Match Viewer stats aren't on the page yet.
+Hover over a row's name for what it counts. xG and the full Match Viewer stats aren't on the page yet. The box follows
+the game while it's played and keeps the game's last numbers after it (Exit Game, the menus) until the next game starts.
 Penalties, line changes and period length are up to you.
 
 **What are the controls?**

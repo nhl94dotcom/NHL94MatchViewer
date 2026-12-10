@@ -172,9 +172,22 @@ const rb = a => heap()[ram + (a ^ 1)];                                // a byte 
 const ww = (a, v) => { const h = heap(); h[ram + a] = v & 0xFF; h[ram + a + 1] = (v >> 8) & 0xFF; };   // write a word
 const rw = a => { const h = heap(); return h[ram + a] | (h[ram + a + 1] << 8); };   // a word
 
+// The break between periods (2026-12-09, the user: version 102 held Down there): the game moves to the next period and
+// sets its clock to the full length while its menu waits for START, with play flagged on ($FFF7 = 0) and the skaters
+// on the ice; so a period is play only once its clock has run or its first faceoff has been set up (sflags2 $C2EE
+// bit 0, sf2faceoff: the puck held up before the drop). Other games' highlights in the break: gmode $C2EA bit 4 (gmhl).
+const periodRun = { period: -1, clock: -1, ran: false };
 function inPlay() {
   const period = rw(0xC466), clock = rw(0xC468);
+  if (period !== periodRun.period) Object.assign(periodRun, { period, clock, ran: false });
+  else if (clock !== periodRun.clock) {                               // counting down (the break sets it 0 -> full)
+    if (clock < periodRun.clock && periodRun.clock !== 0) periodRun.ran = true;
+    periodRun.clock = clock;
+  }
   if (rb(0xFFF7) !== 0 || clock === 0 || period >= 4) return false;   // menus, pause, replays; the clock at 0 between periods
+  if (rb(0xC2EA) & 0x10) return false;                                // another game's highlight (gmhl)
+  if (rb(0xC2EE) & 0x01) periodRun.ran = true;                       // this period's first faceoff: started (the drop
+  if (!periodRun.ran) return false;                                   // clears the flag a moment before the clock runs)
   if (period === 3 && rb(0xF082)) return false;                       // NOSE4Web's season shootout
   let home = false, away = false;
   for (let k = 0; k < 12; k++) if (rb(0xB04A + 0x80 * k + 0x66) !== 0xFF) { if (k < 6) home = true; else away = true; }
@@ -306,14 +319,19 @@ function press(buttons) {
   stats.held = [...held].join(" ");
 }
 
-let lastFrame = null, lastShown = 0, waiting = "", sawPlay = false, lastPeriod = null;
+let lastFrame = null, lastShown = 0, waiting = "", sawPlay = false, lastPeriod = null, statsLive = false;
 function tick() {
   if (!pyStep || ram === null) return;
   // let go of everything as soon as play stops, whether or not the frame counter moves: it stands still in the
   // intermission screens and the pause menu, and a d-pad press held over from play scrolled the menu (the user, 2026-12-09)
   if (held.size && !inPlay()) press([]);
   assignBot();
-  if (sawPlay) updateStats();
+  // the stats box follows the game only while play is on, with one last update as it stops: after the game (Exit Game,
+  // the menus) the same memory is cleared or reused, and the box showed that (the user, 2026-12-09). It keeps the
+  // game's last numbers until the next game's play starts.
+  const nowPlaying = inPlay();
+  if (sawPlay && (nowPlaying || statsLive)) updateStats(!nowPlaying);
+  statsLive = nowPlaying;
   const frame = rw(0xB03E);
   if (frame === lastFrame) return;
   if (lastFrame !== null) { const d = (frame - lastFrame) & 0xFFFF; if (d > 1 && d < 600) stats.missed += d - 1; }

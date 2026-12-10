@@ -150,6 +150,35 @@ try {
     (await import("node:fs")).writeFileSync(process.env.WEBBOT_SHOT, Buffer.from(shot.result.data, "base64"));
   }
 
+  // 3c. the break between periods (2026-12-09, the user: version 102 held Down there): the clock set to 2 s in our copy,
+  // the period runs out, and through the break's menu (next period, its clock at full length, play flagged on) and
+  // any highlights the bot must hold nothing
+  await js(`(() => { ${helpers} M.HEAPU8[r + 0xC468] = 2; M.HEAPU8[r + 0xC469] = 0; })()`);
+  const p0 = JSON.parse(await js(`(() => { ${helpers} return JSON.stringify(rw(0xC466)); })()`));
+  let breakSeen = 0, breakHeld = new Set(), breakPlay = 0;
+  for (let s = 0; s < 40; s += 0.25) {
+    await sleep(250);
+    const v = JSON.parse(await js(`(() => { ${helpers} return JSON.stringify({ p: rw(0xC466), c: rw(0xC468), held: window.webbotStats.held || "", live: window.webbotStats.live }); })()`));
+    if (v.p !== p0 && s > 0) {
+      breakSeen++;
+      for (const b of v.held.split(" ")) if (b) breakHeld.add(b);
+      if (v.live) breakPlay++;
+    }
+    if (breakSeen >= 40) break;
+  }
+  const breakOk = breakSeen >= 20 && breakHeld.size === 0 && breakPlay === 0;
+  console.log(`the break between periods: ${breakSeen} samples (0.25 s apart) in it, bot holding "${[...breakHeld].join(" ")}", play seen ${breakPlay}: ${breakOk ? "ok" : "WRONG"}`);
+  // 3d. out of play the stats box keeps the game's numbers (the user, 2026-12-09: after Exit Game the menus reuse the
+  // memory and the box showed it): Home's goals word set to 99 in our copy, the box must not change
+  const rowsNow = () => js(`JSON.stringify([...document.querySelectorAll('#stbody tr')].map(r => [...r.cells].map(c => c.textContent)))`);
+  const before = await rowsNow();
+  const goals0 = JSON.parse(await js(`(() => { ${helpers} const g = rw(0xC6DA); M.HEAPU8[r + 0xC6DA] = 99; M.HEAPU8[r + 0xC6DB] = 0; return JSON.stringify(g); })()`));
+  await sleep(1500);
+  const after = await rowsNow();
+  await js(`(() => { ${helpers} M.HEAPU8[r + 0xC6DA] = ${goals0} & 0xFF; M.HEAPU8[r + 0xC6DB] = ${goals0} >> 8; })()`);
+  const frozenOk = before === after;
+  console.log(`stats box out of play: ${frozenOk ? "kept the game's numbers" : "CHANGED with the memory"}: ${frozenOk ? "ok" : "WRONG"}`);
+
   // 4. Reset game: the console's reset, back out of play, the bot holding nothing
   await js(`window.confirm = () => true; document.getElementById('resetgame').click()`);
   await sleep(3000);
@@ -157,7 +186,7 @@ try {
     held: window.webbotStats.held || "", ram: window.webbotStats.ram, status: document.getElementById('status').textContent }); })()`));
   const resetOk = !rs.play && !rs.held.trim();
   console.log(`Reset game: in play after ${rs.play ? "YES" : "no"}, bot holding "${rs.held.trim()}": ${resetOk ? "ok" : "WRONG"} (${rs.status})`);
-  const ok = statsOk && resetOk && keysOk && padsOk && w.team === (AWAY ? 0 : 1) && w.steps > 0 && seen.size >= 3 && moved > 100 && w.missed < w.frames * 0.05;
+  const ok = statsOk && breakOk && frozenOk && resetOk && keysOk && padsOk && w.team === (AWAY ? 0 : 1) && w.steps > 0 && seen.size >= 3 && moved > 100 && w.missed < w.frames * 0.05;
   console.log(ok ? "PASS" : "FAIL");
   process.exitCode = ok ? 0 : 1;
 } catch (e) {

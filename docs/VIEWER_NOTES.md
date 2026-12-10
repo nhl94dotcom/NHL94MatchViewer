@@ -2795,4 +2795,15 @@ assignBot, inPlay) together so a second system can sit beside them, chosen from 
 - Static files only: GitHub Pages hosts it (the non-threaded core needs no COOP / COEP headers). Published
   2026-12-09 at https://nhl94dotcom.github.io/NHL94MatchViewer/play_bot/ (Pages from main, the root; `.nojekyll` so the
   files are served as they are; README links it). Licences: EmulatorJS GPL-3.0, Genesis Plus GX non-commercial: the page stays free.
-
+- The break between periods (2026-12-09, the user: version 102 held Down there; bot_live.py's 2026-11-12 fix had
+  the same hole): when a period ends the game moves to the next period and sets its clock to the full length while
+  the break's menu waits for START, play flagged on ($FFF7 = 0) and the skaters on the ice, so "the clock at 0" left
+  most of the break looking like play. `inPlay` (and bot_live's `in_play`) now counts a period only once its clock
+  has counted down or its first faceoff has been set up (sflags2 $C2EE bit 0, sf2faceoff: set from the puck held up
+  to the drop, so the draw itself is play), and other games' highlights in the break are out (gmode $C2EA bit 4,
+  gmhl). Checked headless through a break, its highlights, START and the next period's draw, and in the browser
+  (`tests/webbot_check.mjs`: the clock set to 2 s, nothing held through 10 s (real) of the break).
+- The stats box after the game (2026-12-09, the user: weird numbers after Exit Game): it read the game's memory every
+  15 frames from the first play on, and after the game the menus clear or reuse it. It now updates only while play is
+  on, once more as play stops, and keeps those numbers until the next game's play (webbot_check: Home's goals word
+  set to 99 out of play, the box unchanged).
