@@ -38,6 +38,7 @@ into the net).
 SnesBot(team, version, lane, ot_aim, careful): version is bot.py's (the default bot.DEFAULT_VERSION). step(e) -> the SNES
 buttons for pad 1."""
 import math
+import random
 
 import bot
 import snes_view
@@ -54,7 +55,12 @@ DIRS = {"UP", "DOWN", "LEFT", "RIGHT"}
 
 
 LANE = {"x": 10, "at": {1: 180, -1: 150}, "start": -40, "line": 4, "vx": 0.2, "glide": 22, "near": 35, "close": 14,
-        "give": 240, "cross": 1.0, "tau": 20, "band": 0.12, "reach": 0.5}
+        "give": 240, "cross": 1.0, "tau": 20, "band": 0.12, "reach": 0.5, "chance": 0.15, "shp": 12}
+# "chance" / "shp" (2026-12-10, the user: the slapshot rarely, even where it works): a possession may try the lane only
+# on a roll of "chance" (drawn once a possession, its own random stream so the bot's other draws stay paired) and only
+# with working Shot Power "shp"+ (roster step 5; SCORING_SNES: below step 4 nothing scores, step 5 opens the best spot);
+# a breakaway (bot.py 92's alone92) ends it for the deke. The first lane (every chance taken) scored 44 of 777 and took
+# the breakaway dekes' place (83 goals to 27).
 
 
 class _Score:
@@ -73,6 +79,7 @@ class SnesBot(bot.Bot):
         super().__init__(team, version or bot.DEFAULT_VERSION)
         self.held = {}                           # button -> frames held (>0) or released (<0)
         self.lane = lane
+        self.lane_rng, self.lane_ok = random.Random(4243 + team), False
         self.ot_aim = ot_aim
         self.careful = careful
         self.ot_hold = None                      # the one-timer's aim held: {"from": frame of the press, "d": 0-7}
@@ -99,7 +106,7 @@ class SnesBot(bot.Bot):
                 return ["C"] + pad(aim)            # held to the end: frame 4 of the wind-up shoots
             off = m["x"] - lx
             lined = abs(off) < LANE["line"] and abs(side) < LANE["vx"] and fwd > 0.3
-            if near < LANE["close"] or self.t > LANE["give"] or ay > at - 4:
+            if near < LANE["close"] or self.t > LANE["give"] or ay > at - 4 or (self.v92 and self.alone92(P, me, s, s * m["x"], ay)):
                 self.note("lane off", t=self.t, near=round(near), ay=round(ay), off=round(off), vx=round(side, 2))
                 self.phase, self.t = "carry", 0
                 return None
@@ -112,6 +119,12 @@ class SnesBot(bot.Bot):
                 return pad(ahead)
             right = side < want                     # push toward +x (screen right) or -x
             return pad((ahead + (1 if right == (s > 0) else -1)) % 8)
+        new = self.frame - getattr(self, "lane_seen", -99) > 1         # a new possession: roll for it once
+        self.lane_seen = self.frame
+        if new:
+            self.lane_ok = self.lane_rng.random() < LANE["chance"] and m["shp"] >= LANE["shp"]
+        if not self.lane_ok:
+            return None
         if self.phase in ("carry", "free", "shot") and LANE["start"] < ay < at - 50 and near > LANE["near"] \
                 and abs(m["x"] - lx) < LANE["reach"] * (at - ay) \
                 and not getattr(self, "bk92", False):

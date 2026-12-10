@@ -12907,3 +12907,12 @@ margin +0.06 +- 0.16, goals for in period 2 (the bottom net) +0.11 +- 0.09, slap
 its slapshots go on goal more often at the bottom net (gen_slap_aim_test): 103 the default (the page's GENS Bot 103;
 webbot_check passes). The SNES bot stays on 99's code (bot.SNES_VERSION): 103's screen-direction aim is untested on
 the SNES.
+
+**The lane, rarely (2026-12-10, the user: the slapshot only rarely, even where it works).** The SNES's worthwhile
+slapshot area is the lane alone (SNES_SHOOTING 4.8: 6-16 units to the shooter's left, 80-120 out, aimed that side;
+about 45% top / 20% bottom with line-ups, nothing with sideways speed; elsewhere at most about 1% against a set
+goalie, 5-10% against goalies as in games). SNES Bot 2 took 7 slapshots in 124 games (careful_on2), none scored.
+snes_bot's lane now tries only on a roll of LANE "chance" (0.15, once a possession, its own random stream) with
+working Shot Power 12+, and drops it for a breakaway. Two smoke games: 2-3 lane starts a game, 1 lane slapshot in all
+(the first lane: about 7 a game). Still the option `lane=True` (NHL94_SNES_LANE=1); a paired run against SNES Bot 2
+decides.
