@@ -73,6 +73,26 @@ the plan for taking it further (2026-10-31).
    are overwritten past 20 penalties a game. NOSE4Web offers trial ROMs with and without a fix (one-timer, goalie,
    collision) for paired runs on the same seeds; agreed: once the SNES bot plays full games, ask NOSE4Web for the
    retail pair with and without the one-timer fix.
+   The button table (2026-12-09, from the SNES disassembly: doinput, ShotMode, passmode, asspassrec, Gameloop).
+   Pads: PadRaw1 $0776 (+2 a pad) held, padnew1 $0AB8 new presses, padchange $0AAE changes; masks B $8000, Y $4000,
+   Select $2000, Start $1000, A $0080, X $0040, L $0020, R $0010. Gameloop reads the pads once a game step and doinput
+   runs once a step per pad (padinputdone), so a press or a release shorter than a step can be missed: hold every
+   press, and every release, across at least one step boundary (watch the step, not frames).
+   - With the puck: **B** sets pass mode, aimed where he faces (setpassmode); in pass mode a pad direction passes at
+     once that way, or letting B go passes (passmode). **A** starts the shot (SetShotMode: aimed at the goal); during
+     the wind-up the pad direction is the aim (passdir) and the power (passspeed, from $F) grows by the timestep each
+     step until animation frame 4; letting A go swings through at once; the shot leaves at frame 6 either way
+     (ShotMode). **Y** the dump-in / flip (assignment $14). A goalie with the puck: the goalie controls.
+   - Without the puck: **A** a burst (the check: speed along his facing, $CC energy with line changes on). **B**
+     changes to the skater nearest the puck (distance plus a facing penalty) or, already him, a sweep check (findpc,
+     Sweepcheck). **Y** hooks or holds the nearest opponent in front (Holdplayer). **X** takes the goalie (manual
+     goalies). **L / R** take the left / right defenceman. **Select** opens the line change box (clock running).
+   - One-timer: while a pass goes to a computer teammate, **A** from the passer's pad moves the pad to the receiver
+     and asks for a one-timer (onetimerreq); a receiver with a pad asks with A as the puck comes and cancels with B
+     (asspassrec). With no pad on the team, computer receivers one-time at random (half) in the attacking zone.
+   - Faceoff: the pad direction is the draw's direction (fodir), **B** starts the draw (faceoffinput). Start pauses.
+   So against the Genesis: B and A swap (pass B, shoot A; the check is A's burst), the shot is aimed by the pad through
+   the wind-up and powered by holding A (Genesis: C's hold), and the one-timer is A while the pass is moving.
 
 Along the way: GIFs of each new play, and each guide tip checked in play.
 
