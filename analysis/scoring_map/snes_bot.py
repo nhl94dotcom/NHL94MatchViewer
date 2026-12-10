@@ -25,7 +25,16 @@ the way the pass is crossing (away from the passer): in the one-timer study's sl
 set-ups, both nets) that aim scored 52-81% of struck one-timers from a pass 60 away, straight at the net 19-61%, and
 back toward the passer 4-15% (STUDY_NOTES "The SNES bot's one-timer aim").
 
-SnesBot(team, version, lane, ot_aim): version is bot.py's (the default bot.DEFAULT_VERSION). step(e) -> the SNES
+Careful, `careful=True` (2026-12-10, a player's notes after games against it on the web page: it runs into the
+goalie for interference, chases the puck into the net, and its goalie passes blindly): (1) with their goalie in his
+crease (SNES checkint's: within 40 of the middle, 228-259 from centre) and our skater within CAREFUL "keep" of him, a
+d-pad push toward him is turned to go round him (SNES_MECHANICS 8.2: any skater running into the goalie there falls and
+is called 15-40% of the time); (2) the goalie passes only through a clear lane (bot.py 63's lane_mate), else holds the
+puck, and after "hold" frames with no lane passes to the most open teammate as before; (3) the runner and the web page
+press nothing while the clock is stopped except at a faceoff (after a goal the clock stops and the bot chased the puck
+into the net).
+
+SnesBot(team, version, lane, ot_aim, careful): version is bot.py's (the default bot.DEFAULT_VERSION). step(e) -> the SNES
 buttons for pad 1."""
 import math
 
@@ -35,6 +44,8 @@ from bot import dir_to, pad
 
 MIN_HOLD = 3
 OT_HOLD, OT_VX = 40, 0.3         # the one-timer's aim: held at most 40 frames; only for a pass crossing at 0.3+ a frame
+CAREFUL = {"keep": 22, "crease_x": 40, "crease_y": (228, 259), "hold": 240}
+VEC = {"UP": (0, 1), "DOWN": (0, -1), "LEFT": (-1, 0), "RIGHT": (1, 0)}
 TMOT = 0x17D6                    # tmOneTimers, Home word then Away: the game's own count rises at the strike
 TMSCORE = 0x178E                 # goals, Home word then Away (bot.py reads the Genesis score words $C6DA / $CA3E)
 GEN_TO_SNES = {"C": "A", "B": "B", "A": "Y"}
@@ -57,11 +68,12 @@ class _Score:
 
 
 class SnesBot(bot.Bot):
-    def __init__(self, team=0, version=None, lane=False, ot_aim=False):
+    def __init__(self, team=0, version=None, lane=False, ot_aim=False, careful=False):
         super().__init__(team, version or bot.DEFAULT_VERSION)
         self.held = {}                           # button -> frames held (>0) or released (<0)
         self.lane = lane
         self.ot_aim = ot_aim
+        self.careful = careful
         self.ot_hold = None                      # the one-timer's aim held: {"from": frame of the press, "d": 0-7}
         self.wind = None                         # frames of the lane wind-up so far (None: not winding)
 
@@ -107,6 +119,41 @@ class SnesBot(bot.Bot):
             return pad(ahead)
         return None
 
+    def goalie_pass(self, P, me):
+        """careful: bot.py's goalie pass, but no pass with every lane covered (63 then passed to the most open
+        teammate) until CAREFUL "hold" frames have gone by."""
+        out = super().goalie_pass(P, me)
+        if self.careful and "B" in out and self.t < CAREFUL["hold"] and self.lane_mate(P, me) is None:
+            if self.t % 60 == 0:
+                self.note("goalie hold", t=self.t)
+            return []
+        return out
+
+    def keep_off(self, want):
+        """careful: the d-pad turned round their goalie in his crease when our skater is within "keep" of him."""
+        P = self._P
+        me = next((k for k in self.mine if P[k]["flags"] & 8), None)
+        g = next((k for k in self.theirs if P[k]["pos"] == 0), None)
+        if me is None or g is None or P[me]["pos"] == 0:
+            return want
+        q, m = P[g], P[me]
+        if not (abs(q["x"]) <= CAREFUL["crease_x"] and CAREFUL["crease_y"][0] <= abs(q["y"]) <= CAREFUL["crease_y"][1]):
+            return want
+        dx, dy = q["x"] - m["x"], q["y"] - m["y"]
+        if dx * dx + dy * dy >= CAREFUL["keep"] ** 2:
+            return want
+        vx = sum(VEC[b][0] for b in want if b in VEC)
+        vy = sum(VEC[b][1] for b in want if b in VEC)
+        if not vx and not vy:
+            vx, vy = m["vx"], m["vy"]                # gliding: his own motion
+        if vx * dx + vy * dy <= 0:
+            return want                              # not toward him
+        t1, t2 = (-dy, dx), (dy, -dx)                # round him, the side nearer the way he was going
+        tx, ty = t1 if t1[0] * vx + t1[1] * vy >= t2[0] * vx + t2[1] * vy else t2
+        if self.frame % 30 == 0:
+            self.note("keep off", d=round((dx * dx + dy * dy) ** 0.5))
+        return {b for b in want if b not in DIRS} | set(pad(dir_to(tx - 0.3 * dx, ty - 0.3 * dy)))
+
     def read(self, e):
         P, owner = snes_view.read(e)
         self._P, self._owner = P, owner
@@ -149,6 +196,8 @@ class SnesBot(bot.Bot):
         want = {GEN_TO_SNES.get(b, b) for b in bot.Bot.step(self, _Score(e))}
         if self.ot_aim:
             want = self.aim_one_timer(want, getattr(self, "c_left", 0) == 3 and before != 3, e)
+        if self.careful:
+            want = self.keep_off(want)
         out = [b for b in want if b in DIRS]     # the d-pad as asked (held on, opposite directions would clash)
         for b in (set(self.held) | want) - DIRS:
             n = self.held.get(b, -MIN_HOLD)

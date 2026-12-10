@@ -9,7 +9,9 @@ The bot only presses while play is on (the clock running, or stopped under 600 f
 faceoff); in a long stop (a period's end) START every 900 frames, as the computer games do. Gentle mode, one process;
 resumable. NHL94_BOT_VERSION: bot.py's version (the default bot.DEFAULT_VERSION); NHL94_SNES_LANE=1 the lane slapshot
 (snes_bot.LANE; its games go to snes_lane_games.jsonl); NHL94_SNES_OTAIM=1 the one-timer aimed sideways (snes_bot's ot_aim:
-run it into its own RUN and `compare` with a run without).
+run it into its own RUN and `compare` with a run without); NHL94_SNES_CAREFUL=1 snes_bot's careful (and no presses while
+the clock is stopped but at a faceoff). Every penalty call is logged (`calls`: the SNES penalty number, team, whether
+pad 1 had the player then, his distance from the goalie he attacks, the clock stopped or not; numbers below $14 are whistles such as icing, the penalties are $14-$2E: $26 Interference).
 
 python snes_bot_run.py RUN GAMES [minutes] [cvc] [--part=i/k] [ROM]  -> paths.RUNS / RUN / snes_bot_games.jsonl (cvc:
     snes_cvc_games.jsonl; --part: games n % k == i, for several processes on one run)
@@ -33,6 +35,8 @@ from snes_onetimer_hold_trace import layout_of
 
 VERSION = int(os.environ.get("NHL94_BOT_VERSION") or __import__("bot").DEFAULT_VERSION)
 LANE_ON = os.environ.get("NHL94_SNES_LANE") == "1"   # snes_bot.LANE: the lane slapshot
+CAREFUL = os.environ.get("NHL94_SNES_CAREFUL") == "1"   # snes_bot's careful
+PEN_BUFFER, OBJ_FLAGS, OBJ_POS, XPOS, YPOS = 0x15DE, 0x1283, 0x0F43, 0x0D55, 0x0DB7
 OT_AIM = os.environ.get("NHL94_SNES_OTAIM") == "1"   # snes_bot's ot_aim: the one-timer aimed sideways
 SFLAGS = 0x15D8
 # One-timer swings (2026-12-10, NOSE4Web's one-timer fix pair; snes_onetimer_hold_trace.py): SPA $11A3 one of the two
@@ -69,7 +73,7 @@ def game(rom, n, cvc=False):
     if cvc:
         computer_only(m)
     else:
-        b = SnesBot(team, VERSION, lane=LANE_ON, ot_aim=OT_AIM)
+        b = SnesBot(team, VERSION, lane=LANE_ON, ot_aim=OT_AIM, careful=CAREFUL)
     frames, stopped, still, ms, steps = 0, 0, 0, 0.0, 0
     per = lambda base, t: sum(m.w(base + 4 * p + 2 * t) for p in range(3))
     score, goal_log = [per(GOALS_P, 0), per(GOALS_P, 1)], []
@@ -81,9 +85,11 @@ def game(rom, n, cvc=False):
                         goals=[m.w(GOALS_P + 4 * gsp + 2 * t) for t in (0, 1)], shots=[m.w(SHOTS_P + 4 * gsp + 2 * t) for t in (0, 1)],
                         ot=[m.w(TMOT + 2 * t) for t in (0, 1)], otg=[m.w(TMOTG + 2 * t) for t in (0, 1)])
     last_snap = snap()
+    calls, open_calls = [], set()
+    s16 = lambda v: v - 0x10000 if v & 0x8000 else v
     while m.w(GSP) < 3 and frames < 200000:
         c = m.w(CLOCK)
-        play = not m.w(SFLAGS) & 0x0801 and (m.w(CLOCKSTOP) == 0 or stopped < 600)
+        play = not m.w(SFLAGS) & 0x0801 and (m.w(CLOCKSTOP) == 0 or (m.w(SFLAGS) & 0x0100 if CAREFUL else stopped < 600))
         hold = []
         if b and play:
             t0 = time.perf_counter()
@@ -108,6 +114,21 @@ def game(rom, n, cvc=False):
                     swings.append(dict(team=s_["team"], up=s_["up"], period=s_["period"], frames=frames - s_["f"],
                                        kind="struck" if struck else "held" if s_["had"] else "missed"))
                     del swing[k]
+        if frames % 2 == 0:                          # penalty calls: each new (slot, number, object) in the buffer
+            seen = set()
+            for slot in range(0, 64, 2):
+                pair = m.w(PEN_BUFFER + slot)            # (penalty number, object) bytes: one little-endian word
+                code, obj = pair & 0xFF, (pair >> 8) & 0x7F
+                if code and obj < 12:
+                    key = (slot, code, obj)
+                    seen.add(key)
+                    if key not in open_calls:
+                        gk = next((j for j in (range(6, 12) if obj < 6 else range(6)) if m.w(OBJ_POS + 2 * j) & 0xFF == 0), None)
+                        gd = None if gk is None else round(((s16(m.w(XPOS + 2 * obj)) - s16(m.w(XPOS + 2 * gk))) ** 2
+                                                            + (s16(m.w(YPOS + 2 * obj)) - s16(m.w(YPOS + 2 * gk))) ** 2) ** 0.5)
+                        calls.append(dict(f=frames, code=code, team=0 if obj < 6 else 1, pad=bool(m.w(OBJ_FLAGS + 2 * obj) & 8),
+                                          gdist=gd, stopped=bool(m.w(CLOCKSTOP)), period=m.w(GSP), clock=m.w(CLOCK)))
+            open_calls = seen
         if not m.w(CLOCKSTOP) and 0 < m.w(CLOCK) and m.w(GSP) not in dirs and not m.w(SFLAGS) & 0x0801:
             dirs[m.w(GSP)] = not m.w(GMODE) & 2
         if m.w(GSP) != gsp and m.w(GSP) < 4:
@@ -144,7 +165,7 @@ def game(rom, n, cvc=False):
     if bad:
         goals, shots = kept
     us = team
-    return dict(game=n, rom=Path(rom).name, cvc=cvc, version=None if cvc else VERSION, lane=None if cvc else LANE_ON, ot_aim=None if cvc else OT_AIM, side=us, frames=frames,
+    return dict(game=n, rom=Path(rom).name, cvc=cvc, version=None if cvc else VERSION, lane=None if cvc else LANE_ON, ot_aim=None if cvc else OT_AIM, careful=None if cvc else CAREFUL, calls=calls, side=us, frames=frames,
                 done=m.w(GSP) >= 3, counts_from_play=bad, optpen_found=optpen, goals=goals, shots=shots,
                 gf=goals[us], ga=goals[1 - us], sf=shots[us], sa=shots[1 - us],
                 checks=[m.w(CHECKS), m.w(CHECKS + 2)], penalties=[m.w(PENS), m.w(PENS + 2)],

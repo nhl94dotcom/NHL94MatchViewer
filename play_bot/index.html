@@ -370,6 +370,9 @@ function inPlaySnes() {
   if (sf & 0x0801 || clock === 0 || period >= 4) return false;
   if (rw(0x15D4) & 0x0010) return false;
   if (sf & 0x0100) run.ran = true;
+  // the clock stopped (a goal, a whistle) and no faceoff yet: nothing pressed (2026-12-10: after a goal the bot
+  // chased the puck into the net and ran into the goalie)
+  if (rw(0x15D6) && !(sf & 0x0100)) return false;
   return run.ran;
 }
 

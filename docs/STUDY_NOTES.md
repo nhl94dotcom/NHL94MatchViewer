@@ -12854,3 +12854,17 @@ Summary screen read beside it:
 - **Speed:** from the press, the Fights page settles in 12-13 frames with 59 summary entries, 5 with none; the other
   pages 5-6 (0.2 s real at most).
 Not seen: a fight the game itself logged (the entries were written; their format is the game's own).
+
+### A player's notes on the SNES bot, and its careful option (2026-12-10)
+
+After games against the SNES bot on the web page: it goes where the puck is, even into the net; it runs into the goalie
+for interference and hits a lot; some nice offensive-zone play and a good breakaway goal; its goalie passes blindly.
+Found: (1) the page (and snes_bot_run) pressed while the clock was stopped, so after a goal the bot chased the puck into
+the net; the page now presses nothing with the clock stopped except at a faceoff (webbot_check_snes passes); (2) bot.py
+keeps off the crease only for a loose puck the goalie is on (CREASE94), while the SNES calls interference on any skater
+running into the goalie in his crease (SNES_MECHANICS 8.2); (3) version 63's goalie, with every lane covered, passes to
+the most open teammate anyway. `snes_bot.py careful=True` (NHL94_SNES_CAREFUL=1) turns pushes toward their goalie in his
+crease within 22 round him, holds the puck with no clear lane (up to 240 frames), and presses nothing with the clock
+stopped but at a faceoff. snes_bot_run now logs every penalty call (number, team, pad 1's or not, distance from the
+goalie). Smoke game: 9 turns round the goalie, 3 holds. To be played paired against the plain bot before it is the
+page's default.
