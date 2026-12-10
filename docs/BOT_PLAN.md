@@ -93,6 +93,17 @@ the plan for taking it further (2026-10-31).
    - Faceoff: the pad direction is the draw's direction (fodir), **B** starts the draw (faceoffinput). Start pauses.
    So against the Genesis: B and A swap (pass B, shoot A; the check is A's burst), the shot is aimed by the pad through
    the wind-up and powered by holding A (Genesis: C's hold), and the one-timer is A while the pass is moving.
+   Played on the retail ROM (2026-12-09, `analysis/scoring_map/snes_press_check.py OUT`: pad 1's centre with the puck,
+   one wing placed, the rest parked, each trial the same moment with only the presses changed; STUDY_NOTES): the
+   game step is 1 or 2 frames in this play (60 frames: 41 of 1, 19 of 2), and a 1-frame press on the second frame of
+   a 2-frame step is never seen, so the bot holds each press 2+ frames (3 in busy play, steps up to 3). Carrying: a
+   direction held keeps the puck and turns him (45 degrees in about 8 frames). B passes to a wing about 45 degrees off
+   his facing, leading him (B with a direction: the puck leaves 1-3 frames after the press; B alone: on the release);
+   with no teammate that way it goes straight along the facing. A: the puck leaves 2 frames after A is let go, harder
+   the longer it was held (shot speed 17 at 1-2 frames, 23 at 8, 31 at 16, 37 from 24: the wind-up's frame 4 sends it
+   by itself 27 frames after the press). One-timer across the slot (130 out): A 2-18 frames after the pass leaves gives
+   a one-timer as the puck arrives (22 frames after it left); A on the frame it leaves, or within about 4 frames of its
+   arrival, gives none (the wing takes it, and a later A is a plain shot).
 
 Along the way: GIFs of each new play, and each guide tip checked in play.
 

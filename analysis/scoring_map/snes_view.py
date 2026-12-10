@@ -15,7 +15,7 @@ from pathlib import Path
 XPOS, YPOS, XVEL, YVEL = 0x0D55, 0x0DB7, 0x0EC3, 0x0EE3
 FRAME, ATTR, POSITION, FACING, ANIM, FLAGS = 0x0D97, 0x0E03, 0x0F43, 0x1163, 0x11A3, 0x1283
 SHOTSPD = 0x1363                     # working Shot Power (word array, setplayer)
-PUCK, PUCKZ, PUCKC, CARRIER = 14, 0x0DF9, 0x0AD9, 0x0AE7
+PUCK, PUCKZ, PUCKC = 14, 0x0DF9, 0x0AD9   # puckc: the carrier's object x 2, negative loose ($0AE7 is PadControlObj, not the carrier)
 TIMESTEP = 0x0ADB
 VSCALE = 1 / 4096                    # XVEL units -> units a frame: the Genesis scale (check: 1/2014 on a 2-frame step)
 
@@ -34,8 +34,8 @@ def read(e):
                     vx=sw(e, XVEL + i) * VSCALE, vy=sw(e, YVEL + i) * VSCALE,
                     pos=e.w(POSITION + i) & 0xFF, flags=e.w(FLAGS + i) & 0xFF, face=e.w(FACING + i) & 7,
                     left=0 if e.w(ATTR + i) & 0x0800 else 1, anim=e.w(ANIM + i), shp=e.w(SHOTSPD + i) & 0xFF)
-    c = e.w(CARRIER) & 0xFF
-    return P, (c if c < 12 else None)
+    c = e.w(PUCKC)
+    return P, (c // 2 if c < 24 else None)
 
 
 def check(rom, out):

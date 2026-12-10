@@ -12734,3 +12734,27 @@ one-timers -0.40 +/- 0.24 (its floaters take some of the chances 99 turns into o
 floater starts (2.3 a game, more than the heavy users' 1-2); 134 lost the puck before the shot, 25 became a pass or a
 wrist shot; of the 128 floaters matched to the match files 15 scored (12%, xG 30.7: 0.24 each), about the user's own
 library rate (13%) and below the sites' (24%). Not adopted as the default; kept as a version for variety.
+
+### The SNES bot's presses on the retail ROM (2026-12-09, `snes_press_check.py`)
+
+Pad 1's home centre with the puck in snes_harness's live state (attacking the top net), one wing placed, the other
+skaters parked, Montreal's goalie in net; every trial the same moment, only the presses changed (BOT_PLAN item 8).
+Times in frames (60 a second: 24 frames = 0.4 s (real)).
+
+- Game steps of 1 or 2 frames (41 and 19 in 60 frames). A 1-frame press of A or B was seen on 3 of 4 phases: the one on
+  a 2-frame step's second frame is lost (padnew1 never set). Hold 2+ frames.
+- Carrying: up, right, down, left each held 60 frames, the puck kept every time; facing follows (one 45-degree step in
+  4-8 frames).
+- Passes (wing 140 out at 45 degrees off his facing): B with the direction, the puck left 1-3 frames after the press;
+  B held 4 or 12 frames with no direction, on the release; the wing took it 22-27 frames after it left. B held 30
+  frames: released at 41, nobody took it (the wing had moved on). With the "receiver" the home goalie (object 5:
+  position 0; my first runs), the pass went straight along the facing. passReceiverPlayerNum ($0D07) stayed -1 for
+  pad passes.
+- Shots from the high slot by A's hold (frames): 1-2 -> left 2 frames after the press, shot speed (lastshotspeed) 17;
+  3 -> 4, 18; 4 -> 5, 20; 6 -> 7, 21; 8 -> 8, 23; 12 -> 12, 27; 16 -> 18, 31; 24, 32, 48 -> 27, 37 (the wind-up reaches
+  SPAnum 16, frame 4, and goes on its own). No goals (one shooter, one spot: not a scoring test).
+- One-timer across the slot (130 left of the passer): the pass left at frame 32 and reached the wing at 54. A for 3
+  frames at 2-18 frames after it left: onetimerreq at once, the swing at 52-54, a shot on goal each time; at 0 frames
+  (A while the puck was still leaving) or 20+: no one-timer, the wing carried it (a later A shot normally).
+- `snes_view.read` took the carrier from $0AE7, which is PadControlObj (the pad markers), not the carrier: it reads
+  puckc $0AD9 now (object x 2, negative loose).
