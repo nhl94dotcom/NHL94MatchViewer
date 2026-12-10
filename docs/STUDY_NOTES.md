@@ -12832,3 +12832,25 @@ same (the check); slapshots are too rare in entries to judge (7 situations at th
 there, 99 1; 104 aimed again 4 times). Still to do: a slapshot test (the bot's own slapshot from set spots, both nets),
 then games. 99 stays the default. Two latent bot.py crashes fixed on the way (a carry reaching people_carry past its
 first frame with its hold and shoot_ok unset).
+
+### NOSE4Web's Genesis Fights page, looked at (2026-12-10, `gen_fights_page_check.py`)
+
+Player Stats sort column "Fights" (FGT): each player's Fighting ($26) and Fighting * ($28) entries in the Penalty
+Summary, counted when the page is shown. fights_base.bin (6E4568FA), fights_page.bin (2A5C1793: page 5, after
+Penalty Minutes), fights_page_all_pages.bin (BD79E42A: Giveaways, Takeaways, Blocked Shots, Fights, Time On Ice). A
+paused computer game (Montreal at home, Los Angeles away) with the summary replaced by 18 written entries ("mix"), then
+"goalie" (mix plus a fight for each team's roster place 0), every page RIGHT, A, back LEFT; the game's own Penalty
+Summary screen read beside it:
+- **Counts:** Carbonneau (Fighting, Fighting *, Roughing, Fighting) 3, Loach (a draw, then a loss) 2, Dionne (a win) 1,
+  Conacher 1, Sandstrom (Fight Instigator and his fight) 1; Leclair (Misconduct, Instigator) 0, Rychel (Roughing,
+  Misconduct, Game Misconduct, a penalty-shot code $2E) 0; the starting goalies Hrudey and Roy 1 each with a fight,
+  the backup 0. Home and away right ($80 = Away).
+- **The page:** sorted by FGT, FGT in the sorted column's yellow, no PIM heading, "Fights" with the right arrow only
+  when a page follows (all-pages: yes; page-only: it is the last). Order Goals ... Penalty Minutes, Giveaways,
+  Takeaways, Blocked Shots, Fights, Time On Ice; RIGHT stays on the last page, LEFT back to Goalie Saves. Goals to
+  Shots On Goal pixel-identical to fights_base; Penalty Minutes the same but for its title's new arrow (one 8x8 cell).
+- **Playoff Stats** (the playoff pre-game menu's item, StartGameTextPO): Goals to Penalty Minutes and no further, all
+  21 screens pixel-identical to fights_base on both builds.
+- **Speed:** from the press, the Fights page settles in 12-13 frames with 59 summary entries, 5 with none; the other
+  pages 5-6 (0.2 s real at most).
+Not seen: a fight the game itself logged (the entries were written; their format is the game's own).
