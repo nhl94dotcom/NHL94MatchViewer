@@ -13049,3 +13049,15 @@ games, both sides people.
   22% (16%), attacking 30% (26%); failed (to nobody) 7.6%, 5.6%, 6.7% against 2.9%, 1.9%, 2.9%. A lane measure (the
   nearest opponent to the line to the teammate the pass headed for) doesn't separate people's picked-off passes from the
   rest: no simple lane rule from it. Opponents differ (the bot plays the computer, people play people).
+- **Why its passes are lost** (the recorded games' pad words, people's 78 games alongside): the bot aims as people do
+  (a teammate within 22 degrees of the d-pad at B in 96% of its passes). The computer's passes in the same games are
+  lost 21%, the bot's 33%: the bot, not the opponent. Lost more at every pressure on the passer, cover on the receiver,
+  length, zone and direction (own zone 30-33% against people's 17-22%; the goalie's passes 31% against 19%, at every
+  hold and pressure; attacking-zone passes forward to the net twice as often as people, 44-52% lost against 28-30%).
+  One difference in how: people hold the d-pad on the receiver until the pass leaves (5-6 samples after B); the bot let
+  go after 3, often turning the d-pad away. **PASS_HOLD** (snes_bot option, off): the d-pad held 10 frames from any B
+  press made with the puck (held through 97% of passes): 12 games lost 35 -> 31.5%; **paired 124 full games against SNES
+  Bot 4** (passhold_2026-12-11): passes completed +0.9 +- 0.6 a game, goals for -0.14 +- 0.20, against +0.01 +- 0.13,
+  margin -0.15 +- 0.25: no gain; kept off. Not the cause either: B held or released before the pass (people 20.9% and
+  23.5% lost), the d-pad while the pass travels (no difference for either). What remains is judgement finer than these
+  measures (where defenders are heading, lanes about to close).

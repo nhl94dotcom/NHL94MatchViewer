@@ -117,6 +117,18 @@ HOME = {"zone": 180, "slot_x": 35, "slot_out": 100, "hold": 55, "gap": 25, "near
         "every": 30, "there": 8}
 
 
+# PASS_HOLD (2026-12-11): the d-pad held from a pass's B press until the puck has left. The bot's passes were lost 33%
+# of the time (25 recorded games; the computer's in the same games 21%, people's 20%), in every situation of pressure,
+# coverage and length; picked off in the first quarter of the pass 29% of interceptions (people 18%); to nobody 7%
+# (people 3%). Its pad words: B with the d-pad at the receiver for 3 samples, then the d-pad let go or turned away
+# (bot.py moving on) while the pass was still to leave (5-6 samples after B); people hold the d-pad through the pass. As
+# the wrist shot's aim (AIM_HOLD): the SNES takes the direction as the pass goes. Held "frames" from any B press made
+# with the puck on his stick the frame before (the first form ended 2 frames after the puck left him, but the pass's
+# wind-up makes the puck loose at once, and it waited for bot.py's "pass" phase: 12 games, lost 35 -> 32.5%, the hold
+# often gone a sample after B).
+PASS_HOLD = {"frames": 10}
+
+
 def deke_templates():
     global _TEMPLATES
     if _TEMPLATES is None:
@@ -154,7 +166,7 @@ class _Score:
 
 class SnesBot(bot.Bot):
     def __init__(self, team=0, version=None, lane=True, ot_aim=True, careful=True, sdeke=True, patient=False, aim_hold=True,
-                 home=False):
+                 home=False, pass_hold=False):
         # SNES Bot 4 (2026-12-11, the user): the gated deke (SDEKE) and the aim held through the release (AIM_HOLD) on
         super().__init__(team, version or bot.DEFAULT_VERSION)
         self.held = {}                           # button -> frames held (>0) or released (<0)
@@ -166,6 +178,7 @@ class SnesBot(bot.Bot):
         self.ot_aim = ot_aim
         self.careful = careful
         self.home = home
+        self.pass_hold_on, self.pass_hold = pass_hold, None
         self.ot_hold = None                      # the one-timer's aim held: {"from": frame of the press, "d": 0-7}
         self.wind = None                         # frames of the lane wind-up so far (None: not winding)
 
@@ -469,6 +482,19 @@ class SnesBot(bot.Bot):
                 x["pad"] = "+".join(sorted(b for b in out if b in DIRS)) or "-"
                 if self.aim_hold_on and x["ev"] == "shot" and x.get("kind") in AIM_HOLD["kinds"]:
                     self.aim_hold = {"until": self.frame + AIM_HOLD["frames"], "dirs": [b for b in out if b in DIRS]}
+        if self.pass_hold_on:
+            ph = self.pass_hold
+            if ph is None and self.held.get("B") == 1 and getattr(self, "had_puck", False):
+                dirs = [b for b in out if b in DIRS]
+                if dirs:
+                    self.pass_hold = ph = {"until": self.frame + PASS_HOLD["frames"], "dirs": dirs}
+            if ph is not None:
+                if self.frame > ph["until"]:
+                    self.pass_hold = None
+                else:
+                    out = [b for b in out if b not in DIRS] + ph["dirs"]
+            P_, owner_ = self.read(e)
+            self.had_puck = owner_ is not None and owner_ in self.mine and bool(P_[owner_]["flags"] & 8)
         h = getattr(self, "aim_hold", None)
         if h is not None:
             if self.frame > h["until"]:
