@@ -104,6 +104,19 @@ SDEKE = {"out": (88, 135), "room": 30, "lane": 25, "vin": 0.3, "scale": {"out": 
 _TEMPLATES = None
 
 
+# HOME (2026-12-11, the user: goals against down, never by stalling): people's SNES defence in their own zone. With the
+# other team carrying there (25 of SNES Bot 4's games against 78 people's games, analysis/defence_decisions.py C):
+# the bot's skater behind the carrier 40% of the time, people's 16%; in the slot 12% against 36%; with the carrier in
+# the slot the bot out of the play 60% against 20%. bot.py's defence chases a spot just ahead of the carrier, and on
+# the SNES the carrier gets past. HOME: the carrier within "zone" of our goal line and outside the slot, and not within
+# "near" of him: hold the slot on the line from the net to him, "hold" out (less "gap" short of him); beaten ("behind"
+# farther from the net than he is, "far" from him) with a teammate goal-side of him: B (SNES findpc: the skater
+# nearest the puck, goal-side preferred, takes control), at most every "every" frames. Otherwise bot.py's defence
+# (at him in the slot, pokes and bursts near him).
+HOME = {"zone": 180, "slot_x": 35, "slot_out": 100, "hold": 55, "gap": 25, "near": 30, "behind": 15, "far": 50,
+        "every": 30, "there": 8}
+
+
 def deke_templates():
     global _TEMPLATES
     if _TEMPLATES is None:
@@ -140,7 +153,8 @@ class _Score:
 
 
 class SnesBot(bot.Bot):
-    def __init__(self, team=0, version=None, lane=True, ot_aim=True, careful=True, sdeke=True, patient=False, aim_hold=True):
+    def __init__(self, team=0, version=None, lane=True, ot_aim=True, careful=True, sdeke=True, patient=False, aim_hold=True,
+                 home=False):
         # SNES Bot 4 (2026-12-11, the user): the gated deke (SDEKE) and the aim held through the release (AIM_HOLD) on
         super().__init__(team, version or bot.DEFAULT_VERSION)
         self.held = {}                           # button -> frames held (>0) or released (<0)
@@ -151,8 +165,40 @@ class SnesBot(bot.Bot):
         self.lane_rng, self.lane_ok = random.Random(4243 + team), False
         self.ot_aim = ot_aim
         self.careful = careful
+        self.home = home
         self.ot_hold = None                      # the one-timer's aim held: {"from": frame of the press, "d": 0-7}
         self.wind = None                         # frames of the lane wind-up so far (None: not winding)
+
+    def defence(self, P, me, owner, s):
+        if not self.home or owner is None or owner in self.mine or me is None or P[me]["pos"] == 0:
+            return super().defence(P, me, owner, s)
+        H, m, c = HOME, P[me], P[owner]
+        ny = -s * 268.0                                       # our net's middle
+        out_c = 264 - (-s) * c["y"]                           # the carrier's distance out from our goal line
+        if out_c > H["zone"] or out_c < 0:
+            return super().defence(P, me, owner, s)
+        if abs(c["x"]) <= H["slot_x"] and out_c <= H["slot_out"]:
+            return super().defence(P, me, owner, s)           # in the slot: at him
+        d = math.hypot(c["x"] - m["x"], c["y"] - m["y"])
+        if d < H["near"]:
+            return super().defence(P, me, owner, s)           # on him: pokes and bursts as before
+        dn = lambda q: math.hypot(q["x"], ny - q["y"])
+        if dn(m) > dn(c) + H["behind"] and d > H["far"]:
+            mates = [k for k in self.mine if k != me and P[k]["pos"] != 0 and dn(P[k]) < dn(c)]
+            if mates and self.frame - getattr(self, "home_b", -999) >= H["every"]:
+                self.home_b = self.frame
+                self.note("home switch", d=round(d))
+                return ["B"]
+        L = dn(c) or 1
+        r = min(H["hold"], max(10.0, L - H["gap"]))
+        tx, ty = c["x"] * r / L, ny + (c["y"] - ny) * r / L
+        tx = max(-H["slot_x"] + 5, min(H["slot_x"] - 5, tx))
+        if self.frame - getattr(self, "home_f", -999) > 120:
+            self.note("home", out=round(out_c))
+        self.home_f = self.frame
+        if math.hypot(tx - m["x"], ty - m["y"]) < H["there"]:
+            return []
+        return pad(dir_to(tx - m["x"], ty - m["y"]))
 
     def sdeke(self, P, me, s, g):
         """People's SNES deke played back (SDEKE, snes_deke_templates.json): Genesis buttons (SnesBot.step maps them),

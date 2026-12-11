@@ -13027,3 +13027,25 @@ each time (`deke_trace`, scratch). The played-back deke (template match 1.5, aim
 **Paired, 124 full games against SNES Bot 3** (sdeke_gate_2026-12-11, the gated deke and aim hold): goals for +0.59
 +- 0.22 (2.65 -> 3.24), against +0.16 +- 0.15, margin +0.43 +- 0.25, wins 60 -> 65% (+- 6), shots for -0.4. The deke
 53 goals of 358 shots (15%), given up 462 times; wrist-shot goals 90 -> 110 and pass goals 132 -> 146 with the aim held.
+
+### SNES Bot 4's defence against people's (2026-12-11, the user: goals against down, never by stalling)
+
+`analysis/scoring_map/snes_bot_record.py OUT GAMES [FIRST]`: snes_bot_run's games recorded and converted as people's
+are (25 SNES Bot 4 games against the computer, games 0-24), so the people's analyses run on the bot. People: 78 SNES
+games, both sides people.
+- **Where his skater stands** (defence_decisions.py C, the other team carrying in his zone, the carrier outside the
+  slot): behind the carrier the bot 40% of the time, people 16%; in the slot 12% and 36%; goal-side 17% and 20%; on
+  the carrier 24% and 16%. With the carrier in the slot the bot's skater out of the play 60%, people's 20%. bot.py's
+  defence chases a spot just ahead of the carrier, and the SNES carrier gets past.
+- **HOME** (snes_bot option, off): in our zone, the carrier outside the slot and not within 30, hold the slot on the
+  line from the net to him (55 out); beaten with a teammate goal-side of the carrier, B (findpc hands control to the
+  skater nearest the puck, goal-side preferred). 12 recorded games: behind 40 -> 28%, slot 12 -> 19%, goal-side 17 ->
+  23%. **Paired, 124 full games against SNES Bot 4** (home_2026-12-11): goals against -0.12 +- 0.16, goals for -0.35
+  +- 0.23, margin -0.23 +- 0.26, shots against +1.07 +- 0.42. Standing off lets the computer shoot more and wins the puck
+  back less; kept off.
+- **Where the goals against come from:** 39 of the 45 in the 25 games on the rush (people 79%), and 37 of the 45 within
+  8 s (real) of a bot turnover. The bot's own losses, not its zone defence, let them in.
+- **Its passes** (the converter's pass list, the person's side): picked off in the own zone 24% (people 18%), neutral
+  22% (16%), attacking 30% (26%); failed (to nobody) 7.6%, 5.6%, 6.7% against 2.9%, 1.9%, 2.9%. A lane measure (the
+  nearest opponent to the line to the teammate the pass headed for) doesn't separate people's picked-off passes from the
+  rest: no simple lane rule from it. Opponents differ (the bot plays the computer, people play people).

@@ -37,6 +37,7 @@ VERSION = int(os.environ.get("NHL94_BOT_VERSION") or __import__("bot").SNES_VERS
 LANE_ON = os.environ.get("NHL94_SNES_LANE") != "0"   # snes_bot.LANE: the lane slapshot, rarely (the default since SNES Bot 3)
 PATIENT_ON = os.environ.get("NHL94_SNES_PATIENT") == "1"
 AIMHOLD_ON = os.environ.get("NHL94_SNES_AIMHOLD") != "0"   # snes_bot's aim_hold (AIM_HOLD)   # snes_bot's patient (PATIENT)
+HOME_ON = os.environ.get("NHL94_SNES_HOME") == "1"      # snes_bot's HOME: the slot held in our end (2026-12-11, on trial)
 SDEKE_ON = os.environ.get("NHL94_SNES_SDEKE") != "0"   # snes_bot's SNES deke (SDEKE)
 CAREFUL = os.environ.get("NHL94_SNES_CAREFUL") != "0"   # snes_bot's careful (the default: SNES Bot 2)
 PEN_BUFFER, OBJ_FLAGS, OBJ_POS, XPOS, YPOS = 0x15DE, 0x1283, 0x0F43, 0x0D55, 0x0DB7
@@ -78,7 +79,7 @@ def game(rom, n, cvc=False):
     if cvc:
         computer_only(m)
     else:
-        b = SnesBot(team, VERSION, lane=LANE_ON, ot_aim=OT_AIM, careful=CAREFUL, sdeke=SDEKE_ON, patient=PATIENT_ON, aim_hold=AIMHOLD_ON)
+        b = SnesBot(team, VERSION, lane=LANE_ON, ot_aim=OT_AIM, careful=CAREFUL, sdeke=SDEKE_ON, patient=PATIENT_ON, aim_hold=AIMHOLD_ON, home=HOME_ON)
     frames, stopped, still, ms, steps = 0, 0, 0, 0.0, 0
     per = lambda base, t: sum(m.w(base + 4 * p + 2 * t) for p in range(3))
     score, goal_log = [per(GOALS_P, 0), per(GOALS_P, 1)], []
@@ -170,7 +171,7 @@ def game(rom, n, cvc=False):
     if bad:
         goals, shots = kept
     us = team
-    return dict(game=n, rom=Path(rom).name, cvc=cvc, version=None if cvc else VERSION, lane=None if cvc else LANE_ON, ot_aim=None if cvc else OT_AIM, careful=None if cvc else CAREFUL, sdeke=None if cvc else SDEKE_ON, patient=None if cvc else PATIENT_ON, aim_hold=None if cvc else AIMHOLD_ON, calls=calls, side=us, frames=frames,
+    return dict(game=n, rom=Path(rom).name, cvc=cvc, version=None if cvc else VERSION, lane=None if cvc else LANE_ON, ot_aim=None if cvc else OT_AIM, careful=None if cvc else CAREFUL, sdeke=None if cvc else SDEKE_ON, patient=None if cvc else PATIENT_ON, aim_hold=None if cvc else AIMHOLD_ON, home=None if cvc else HOME_ON, calls=calls, side=us, frames=frames,
                 done=m.w(GSP) >= 3, counts_from_play=bad, optpen_found=optpen, goals=goals, shots=shots,
                 gf=goals[us], ga=goals[1 - us], sf=shots[us], sa=shots[1 - us],
                 checks=[m.w(CHECKS), m.w(CHECKS + 2)], penalties=[m.w(PENS), m.w(PENS + 2)],
