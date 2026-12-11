@@ -405,7 +405,13 @@ class SnesBot(bot.Bot):
         return True
 
     def goalie_pass(self, P, me):
-        if self.safe:
+        to = getattr(self, "goalie_to", None)         # snes_rollout.py: the pass forced to the teammate at position "to"
+        if to is not None:
+            k = next((k for k in self.mine if k != me and P[k]["pos"] == to), None)
+            if k is None or self.t < 10 or self.t % 16 >= 3:
+                return []
+            return ["B"] + pad(dir_to(P[k]["x"] - P[me]["x"], P[k]["y"] - P[me]["y"]))
+        if self.safe in (True, "goalie"):             # safe "goalie" / "skater": one half only (snes_rollout.py)
             m = P[me]
             ok = []
             for k in self.mine:
@@ -535,7 +541,7 @@ class SnesBot(bot.Bot):
             want = self.aim_one_timer(want, getattr(self, "c_left", 0) == 3 and before != 3, e)
         if self.careful:
             want = self.keep_off(want)
-        if self.safe and "B" in want and self.held.get("B", -9) <= 0:
+        if self.safe in (True, "skater") and "B" in want and self.held.get("B", -9) <= 0:
             P_, owner_ = self.read(e)
             me_ = next((k for k in self.mine if P_[k]["flags"] & 8), None)
             if me_ is not None and owner_ == me_ and P_[me_]["pos"] != 0:

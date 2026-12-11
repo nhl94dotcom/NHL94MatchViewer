@@ -13067,3 +13067,29 @@ games, both sides people.
   passes lost 32 -> 26%, the skaters' in our zone 30 -> 22%. **Paired, 124 full games against SNES Bot 4** (safe_2026-12-11):
   goals against -0.21 +- 0.15, but goals for -0.66 +- 0.21, margin -0.45 +- 0.26, wins 65 -> 59%. The goalie's long
   pass up the ice loses the puck more often but makes the bot's rushes: against the computer it pays. Kept off.
+
+### Decisions played out from the same moment: the rollout method (2026-12-11, the user: both bots at a wall)
+
+Whole paired games (124, 2.5 hours) tell a change of half a goal a game from none, most real changes are smaller, and
+they never say which decision cost the goals. `scoring_map/snes_rollout.py` measures one decision at a time: the SNES
+bot plays the computer, and at each moment of a kind the emulator's state and the bot are kept in memory (never on
+disk), each option is played out 600 frames (25 s) under 2 seeds, the options meeting the same luck in pairs, and the
+game then goes on as it was. Checked first: a restored state with the same seed replays exactly, a new seed diverges.
+One hour on 6 gentle workers gave 40 games' moments (rollout_2026-12-11, r1_*.jsonl).
+
+- **The goalie's pass** (404 moments, 10.1 a game): the bot's own choice against the pass forced to each of the five
+  teammates from the same moment. Net goals a game, forced less own: LD -0.19 +- 0.17, RD -0.15 +- 0.16, LW -0.09 +-
+  0.16, C -0.04 +- 0.16, RW -0.19 +- 0.15. No teammate beats the bot's choice. `targets` sorts the 1,930 forced passes
+  by where the receiver stood (length, how far up the ice, room, lane, whether the game gives him that d-pad): no group
+  beats it either; the nearest to a gain is passes of 220 or longer, net shots +0.08 +- 0.05 a moment, net goals
+  +0.005 +- 0.025. Passes to the teammate the bot chose itself come out at 0.00 (a check of the method). So the
+  goalie's pass is not where goals are to be had; with SAFE's loss in full games, that is twice.
+- **Their carrier into our zone** (1,032 moments, 25.8 a game): HOME (hold the slot) less the bot's chasing: goals
+  against +0.03 +- 0.17 a game, goals for -0.06 +- 0.12, shots against +0.88 +- 0.44. The same answer as the 124
+  paired games (shots against +1.07 +- 0.42, no goals saved), in under half the time and beside five other options.
+- A skater's pass in our zone with SAFE's rule (one game's trial): the rule changed nothing in 31 moments; dropped.
+- Where the goals are by kind of moment (the bot's own play, the 25 s after): a goalie's puck is worth +0.019 net goals
+  (+0.059 for, 0.041 against); their carrier coming into our zone -0.058 (0.040 for, 0.098 against).
+
+Next by this method: the decisions with the puck in the attacking zone (pass or keep, shoot now or carry on), where
+the bot loses 44-52% of its forward passes and from whose turnovers most goals against begin.
