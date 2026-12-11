@@ -13107,7 +13107,11 @@ One hour on 6 gentle workers gave 40 games' moments (rollout_2026-12-11, r1_*.js
   skater's passes in the neutral zone and in our zone do not: keeping the puck is worth about +0.3 goals a game in
   each (the two together +0.031 +- 0.014 a moment), the neutral zone's also in the first 10 s (net shots +0.11 +- 0.03).
   **KEEP** (snes_bot option, off; NHL94_SNES_KEEP=neu,def in snes_bot_run): the skater never passes in those zones.
-  To be confirmed in paired full games.
+  **Paired, 124 full games against SNES Bot 4** (keep_2026-12-11, neu,def): goals for +0.02 +- 0.22, against -0.02 +-
+  0.16, margin +0.04 +- 0.28, wins 81 -> 84; shots for +0.80 +- 0.38, against -0.32 +- 0.43. The shots moved as the
+  play-outs said, the goals did not (the play-outs' +0.3 a zone was the generous reading, 1.5 standard errors each).
+  No harm, no gain: kept off. For the method: a decision-level result needs about 3 standard errors on goals, or
+  more moments, before a full-game run is worth its 2.5 hours; net shots alone did not carry over to goals here.
 
 ### NOSE4Web's Even-up calls, the roll (2026-12-11, v2: retail CBD4DD10, CDL Season 12 FD2D5873)
 

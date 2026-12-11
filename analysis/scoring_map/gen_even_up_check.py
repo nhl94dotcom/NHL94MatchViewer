@@ -25,6 +25,7 @@ one call), their split between the teams, runs, and how often the next call goes
 
 python gen_even_up_check.py d0 ROM OUT.jsonl GAMES [pad]   |   variant ROM OUT.bin ...   |   report OUT.jsonl ...   |   games OFF.jsonl ON.jsonl ..."""
 import json
+import os
 import random
 import sys
 from collections import Counter, defaultdict
@@ -182,7 +183,14 @@ def d0(rom, out, games, pad):
         e.setl(SEED, (0x2545F491 * (n + 1)) & 0xFFFFFFFF or 1)
         frame, still, last, tally = 0, 0, None, Counter()
         with open(out, "a") as f:
-            while e.w(GSP) < 3 and frame < 60 * 60 * 40:
+            trace = os.environ.get("NHL94_EVEN_TRACE")       # FRAMES: a line every 300 frames, screenshots and a state near the end
+            while e.w(GSP) < 3 and frame < (int(trace) if trace else 60 * 60 * 40):
+                if trace and (frame % 300 == 0 or frame >= int(trace) - 3):
+                    print(json.dumps(dict(f=frame, period=e.w(GSP), clock=e.w(CLOCK), screen=e.b(0xFFF7), still=still,
+                                          cont=[e.w(CONT1), e.w(CONT2)], calls=e.w(PENS) // 4)), flush=True)
+                    if frame % 3000 == 0 or frame >= int(trace) - 1:
+                        e.screenshot(Path(out).parent / f"trace_{frame}.png")
+                        (Path(out).parent / f"trace_{frame}.state").write_bytes(e.serialize())
                 if frame % 60 == 0:
                     if not pad:
                         e.setw(CONT1, 0)
