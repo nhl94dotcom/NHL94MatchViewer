@@ -13008,3 +13008,22 @@ and goalies on the ice, the clock and the penalty buffer.
 - A penalty shot: the shooter and the goalie, the rest off, then back to 1-on-1.
 - Not checked yet: the Player Stats and three stars screens, overtime, two penalties to one team, a person pulling the
   goalie. The bot lost both its games, 1-6 and 2-7: it is built for five teammates.
+
+### The SNES deke on the 1-on-1 build, and gated (2026-12-11)
+
+On NOSE4Web's 1-on-1 build the bot tries about 20 dekes a game (5 in a full game): 32 games a try, the same games
+each time (`deke_trace`, scratch). The played-back deke (template match 1.5, aim hold on): 51 goals of 622 (8%).
+- **What decided it was where he stood against the goalie at the A press**, not the start: his across offset from
+  the goalie within 5 of the person's at the person's press 26 of 100 scored, 5-10 19 of 113, 10-20 5 of 235, 20+ 1 of
+  156; the goalie within 3 of the person's goalie 27 of 93. The bot's own skater (his ratings, his drift at the start)
+  carries him elsewhere under the same presses.
+- **Steering back onto the person's path** (6 units off): 33 of 627 (5%). It kept the path's shape but the changed
+  d-pad changed the stick's swing (the puck 16+ off the person's at the press in 282).
+- **The gate** (snes_bot SDEKE "gate"): the person's presses unchanged, A only when, from 4 frames before the person's
+  press to 8 after, his offset from the goalie is within 8 of the person's and the goalie within 6 of the person's
+  goalie; never, and the deke is given up with the puck. 236 shots of 683 dekes, 43 goals (18%); with the
+  possessions kept after a give-up (24 goals within the trace) 67 goals against 51 from the same chances.
+
+**Paired, 124 full games against SNES Bot 3** (sdeke_gate_2026-12-11, the gated deke and aim hold): goals for +0.59
++- 0.22 (2.65 -> 3.24), against +0.16 +- 0.15, margin +0.43 +- 0.25, wins 60 -> 65% (+- 6), shots for -0.4. The deke
+53 goals of 358 shots (15%), given up 462 times; wrist-shot goals 90 -> 110 and pass goals 132 -> 146 with the aim held.

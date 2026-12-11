@@ -88,7 +88,17 @@ LANE = {"x": 10, "at": {1: 180, -1: 150}, "start": -40, "line": 4, "vx": 0.2, "g
 # from there to 6 after. With room and "out" out, the nearest template by "scale" within "near" is played back frame
 # by frame, mirrored to his motion; a defender within "abort" ends it.
 SDEKE = {"out": (88, 135), "room": 30, "lane": 25, "vin": 0.3, "scale": {"out": 15, "ax": 20, "vx": 0.4, "vin": 0.5, "puck": 10},
-         "near": 1.5, "abort": 16}
+         "near": 1.5, "abort": 16, "track": 0, "ahead": 4, "gate": 8, "gate_g": 6, "early": 4, "late": 8}
+# (2026-12-11, 622 dekes on NOSE4Web's 1-on-1 build: the bot strayed from the person's path, and that decided it: at
+# the A press within 5 across of it 21 of 57 scored (37%), 5-10 24%, 10-20 5%, 20+ 1%. With "track", once he is
+# "track"+ off the person's path (both relative to where each began) the d-pad steers at the path "ahead" frames on;
+# on it, the person's presses. Played on the same 32 games: 33 of 627 (5.3%): kept on the path's shape (196 within 5)
+# but the changed d-pad changed the stick's swing (the puck 16+ off the person's in 282); "track" 0. What the 622
+# showed instead: where he stood against the goalie at the press. His across offset from the goalie within 5 of the
+# person's at the person's press: 26 of 100 scored; 5-10 19 of 113; 10-20 5 of 235; 20+ 1 of 156; the goalie's own place
+# within 3 of the person's goalie 27 of 93. So the GATE: A only when, from "early" frames before the person's press to
+# "late" after, his offset from the goalie is within "gate" of the person's and the goalie within "gate_g" of the
+# person's goalie (the template then played on from the person's press); never, and the deke is given up with the puck)
 # (2026-12-11, 304 traced dekes at "near" 2.5: under 1.5 from the template 25 of 180 scored (14%), 1.5 or farther 6 of
 # 124 (5%); 222 began at 120-136 out, the first chance, with whatever template was nearest)
 _TEMPLATES = None
@@ -152,17 +162,45 @@ class SnesBot(bot.Bot):
                     if P[k]["pos"] not in (0, 0xFF)), default=999)
         if self.phase == "sdeke":
             st = self.sd
-            i = self.t
+            i = st["idx"]
+            st["idx"] += 1
             self.t += 1
             if i >= len(st["press"]):
                 self.phase, self.t = "carry", 0
                 return None
+            ta = st["ta"]
+            if not st["a"] and D.get("gate") and i >= ta - D["early"]:
+                path = st["path"]
+                k = min(ta, len(path) - 1)
+                rel, trel = st["mir"] * (m["x"] - P[g]["x"]) * s, path[k][1] - path[k][4]
+                gdiff = abs(st["mir"] * s * P[g]["x"] - path[k][4])
+                if abs(rel - trel) < D["gate"] and gdiff < D["gate_g"]:
+                    i = ta                                        # on: the person's press from here
+                    st["idx"] = ta + 1
+                elif i >= ta + D["late"]:
+                    self.note("sdeke no shot", out=round(out), rel=round(rel - trel), gd=round(gdiff))
+                    self.phase, self.t = "carry", 0
+                    return None
+                else:
+                    i = min(i, ta - 1)                            # wait: the presses just before the person's A
+                    st["idx"] = i + 1 if i < ta - 1 else st["idx"]
             if near < D["abort"] and not st["a"]:
                 self.note("sdeke off", near=round(near), out=round(out), t=i)
                 self.phase, self.t = "carry", 0
                 return None
             side, din, a = st["press"][i]
             dx, dy = s * st["mir"] * side, s * din
+            if D.get("track") and "path" in st:
+                path, o0, a0 = st["path"], st["o0"], st["a0"]
+                j = min(i + D["ahead"], len(path) - 1)
+                k = min(i, len(path) - 1)
+                # his place and the person's, each from where it began (out, across mirrored to the move)
+                here_o, here_a = out - o0, st["mir"] * ax - a0
+                want_o, want_a = path[k][0] - path[0][0], path[k][1] - path[0][1]
+                if math.hypot(here_a - want_a, here_o - want_o) >= D["track"]:
+                    to_o, to_a = path[j][0] - path[0][0] - here_o, path[j][1] - path[0][1] - here_a
+                    dx, dy = s * st["mir"] * to_a, -s * to_o     # out shrinking = toward the net = s on the screen
+                    st["steered"] = st.get("steered", 0) + 1
             out_ = (pad(dir_to(dx, dy)) if dx or dy else [])
             if a:
                 if not st["a"]:
@@ -171,7 +209,7 @@ class SnesBot(bot.Bot):
                               goff=round(self.goalie_off(P, me, g, s), 1))
                     # note("shot") sets bot.py's "shot" phase, which presses nothing for 15 frames while the puck is on
                     # the stick (bot.py's step): the deke goes on
-                    self.phase, self.t = "sdeke", i + 1
+                    self.phase, self.t = "sdeke", self.t
                 out_ = ["C"] + out_
             return out_
         if self.phase not in ("carry", "free", "shot") or not (D["out"][0] <= out <= D["out"][1]) \
@@ -193,7 +231,8 @@ class SnesBot(bot.Bot):
             return None
         t = deke_templates()[best[1]]
         self.phase, self.t = "sdeke", 0
-        self.sd = {"mir": mir, "press": t["press"], "a": False, "k": best[1], "s": s}
+        self.sd = {"mir": mir, "press": t["press"], "a": False, "k": best[1], "s": s, "path": t["path"], "o0": out,
+                   "a0": mir * ax, "idx": 0, "ta": next((j for j, p in enumerate(t["press"]) if p[2]), len(t["press"]))}
         self.note("sdeke start", out=round(out), ax=round(ax), vx=round(vx, 2), d=round(best[0], 2), tmpl=best[1])
         return self.sdeke(P, me, s, g)
 
@@ -341,7 +380,8 @@ class SnesBot(bot.Bot):
                 # frames and of the d-pad: people hold A 6-10 and the d-pad across through the wind-up). The template
                 # is played to its end here, past bot.py
                 self.frame += 1
-                i = self.t
+                i = self.sd["idx"]
+                self.sd["idx"] += 1
                 self.t += 1
                 if i < len(self.sd["press"]):
                     s = self.sd["s"]
