@@ -129,6 +129,18 @@ HOME = {"zone": 180, "slot_x": 35, "slot_out": 100, "hold": 55, "gap": 25, "near
 PASS_HOLD = {"frames": 10}
 
 
+# SAFE (2026-12-11, the user's option 1 of two: pass less where it costs most). The bot's goals against: 39 of 45 on the
+# rush, 37 within 8 s (real) of its own turnover, mostly passes; its goalie's passes lost 31% (people 19%), its
+# skaters' passes in our zone 33% (people 22%). bot.py's goalie passes to the teammate farthest up the ice; people's
+# goalie passes under 20 ft up the ice are lost 9%, 60 ft or more 38% (decision_study.py). And the SNES gives a pass to
+# the nearest teammate within 45 degrees of the d-pad (dist^2 / 4, +4096 a step off), not always the one meant.
+# - The goalie: the nearest teammate (the game's pick for that d-pad) with nobody within "room" of him and the lane
+#   clear by "lane"; none: wait, up to "goalie_wait" frames, then bot.py's pass (a pass beats a faceoff in our end).
+# - A skater in our zone (the puck "zone"+ from the middle toward our net): B only when the game's pick for the
+#   d-pad is open by "room" with the lane clear by "lane"; else the press is dropped and he carries on.
+SAFE = {"room": 40, "lane": 22, "goalie_wait": 120, "zone": 89}
+
+
 def deke_templates():
     global _TEMPLATES
     if _TEMPLATES is None:
@@ -166,7 +178,7 @@ class _Score:
 
 class SnesBot(bot.Bot):
     def __init__(self, team=0, version=None, lane=True, ot_aim=True, careful=True, sdeke=True, patient=False, aim_hold=True,
-                 home=False, pass_hold=False):
+                 home=False, pass_hold=False, safe=False):
         # SNES Bot 4 (2026-12-11, the user): the gated deke (SDEKE) and the aim held through the release (AIM_HOLD) on
         super().__init__(team, version or bot.DEFAULT_VERSION)
         self.held = {}                           # button -> frames held (>0) or released (<0)
@@ -178,6 +190,7 @@ class SnesBot(bot.Bot):
         self.ot_aim = ot_aim
         self.careful = careful
         self.home = home
+        self.safe = safe
         self.pass_hold_on, self.pass_hold = pass_hold, None
         self.ot_hold = None                      # the one-timer's aim held: {"from": frame of the press, "d": 0-7}
         self.wind = None                         # frames of the lane wind-up so far (None: not winding)
@@ -360,7 +373,59 @@ class SnesBot(bot.Bot):
             return pad(ahead)
         return None
 
+    def receiver(self, P, me, d):
+        """The teammate the SNES gives a pass along screen direction d (0-7) to (SNES_MECHANICS 6.1), or None."""
+        m, best = P[me], None
+        for k in self.mine:
+            if k == me or P[k]["pos"] in (0, 0xFF):
+                continue
+            dx, dy = P[k]["x"] - m["x"], P[k]["y"] - m["y"]
+            step = (dir_to(dx, dy) - d) % 8
+            if step not in (0, 1, 7):
+                continue
+            sc = (dx * dx + dy * dy) / 4 + (4096 if step else 0)
+            if best is None or sc < best[0]:
+                best = (sc, k)
+        return best[1] if best else None
+
+    def open_for(self, P, me, k):
+        """Is teammate k open: nobody within SAFE "room" of him, nobody within "lane" of the line to him."""
+        m, q = P[me], P[k]
+        dx, dy = q["x"] - m["x"], q["y"] - m["y"]
+        L2 = dx * dx + dy * dy or 1
+        for o in self.theirs:
+            a = P[o]
+            if a["pos"] in (0, 0xFF):
+                continue
+            if math.hypot(a["x"] - q["x"], a["y"] - q["y"]) < SAFE["room"]:
+                return False
+            u = max(0.0, min(1.0, ((a["x"] - m["x"]) * dx + (a["y"] - m["y"]) * dy) / L2))
+            if math.hypot(a["x"] - (m["x"] + u * dx), a["y"] - (m["y"] + u * dy)) < SAFE["lane"]:
+                return False
+        return True
+
     def goalie_pass(self, P, me):
+        if self.safe:
+            m = P[me]
+            ok = []
+            for k in self.mine:
+                if k == me or P[k]["pos"] in (0, 0xFF):
+                    continue
+                d = dir_to(P[k]["x"] - m["x"], P[k]["y"] - m["y"])
+                if self.receiver(P, me, d) == k and self.open_for(P, me, k):
+                    ok.append((math.hypot(P[k]["x"] - m["x"], P[k]["y"] - m["y"]), k, d))
+            if ok and self.t >= 10:
+                L, k, d = min(ok)
+                if self.t % 16 < 3:
+                    if self.t % 16 == 0:
+                        self.note("safe goalie pass", to=k, L=round(L))
+                    return ["B"] + pad(d)
+                return []
+            if self.t < SAFE["goalie_wait"]:
+                return []
+        return self.goalie_pass_careful(P, me)
+
+    def goalie_pass_careful(self, P, me):
         """careful: bot.py's goalie pass, but no pass with every lane covered (63 then passed to the most open
         teammate) until CAREFUL "hold" frames have gone by."""
         out = super().goalie_pass(P, me)
@@ -470,6 +535,21 @@ class SnesBot(bot.Bot):
             want = self.aim_one_timer(want, getattr(self, "c_left", 0) == 3 and before != 3, e)
         if self.careful:
             want = self.keep_off(want)
+        if self.safe and "B" in want and self.held.get("B", -9) <= 0:
+            P_, owner_ = self.read(e)
+            me_ = next((k for k in self.mine if P_[k]["flags"] & 8), None)
+            if me_ is not None and owner_ == me_ and P_[me_]["pos"] != 0:
+                g_ = next((k for k in self.mine if P_[k]["pos"] == 0), None)
+                ours = 1 if g_ is not None and P_[g_]["y"] > 0 else -1          # the end of our net
+                if ours * P_[me_]["y"] > SAFE["zone"]:
+                    dirs = [b for b in want if b in DIRS]
+                    d = next((i for i in range(8) if sorted(pad(i)) == sorted(dirs)), None)
+                    k = self.receiver(P_, me_, d) if d is not None else None
+                    if k is None or not self.open_for(P_, me_, k):
+                        want = want - {"B"}
+                        if self.frame - getattr(self, "safe_f", -999) > 30:
+                            self.note("safe keep", to=k)
+                        self.safe_f = self.frame
         out = [b for b in want if b in DIRS]     # the d-pad as asked (held on, opposite directions would clash)
         for b in (set(self.held) | want) - DIRS:
             n = self.held.get(b, -MIN_HOLD)

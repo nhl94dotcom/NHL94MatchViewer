@@ -13061,3 +13061,9 @@ games, both sides people.
   margin -0.15 +- 0.25: no gain; kept off. Not the cause either: B held or released before the pass (people 20.9% and
   23.5% lost), the d-pad while the pass travels (no difference for either). What remains is judgement finer than these
   measures (where defenders are heading, lanes about to close).
+- **SAFE** (snes_bot option, off; the user's choice of two, pass less where it costs most): the goalie passes to the
+  nearest open teammate (the one the SNES gives that d-pad to, nobody within 40, the lane clear by 22), waiting up to
+  2 s (real) for one; a skater's pass in our zone only to an open teammate, else he carries on. 12 games: the goalie's
+  passes lost 32 -> 26%, the skaters' in our zone 30 -> 22%. **Paired, 124 full games against SNES Bot 4** (safe_2026-12-11):
+  goals against -0.21 +- 0.15, but goals for -0.66 +- 0.21, margin -0.45 +- 0.26, wins 65 -> 59%. The goalie's long
+  pass up the ice loses the puck more often but makes the bot's rushes: against the computer it pays. Kept off.
