@@ -46,8 +46,8 @@ Yes. On the Genesis the Bot menu offers the current version and recent ones ("GE
 and a version number to the page's address (for example `?v=97`). Newer versions aren't always stronger: each tries one idea.
 GENS Bot 102, marked "floater" in the menu, plays like the default but often skates across the crease for a
 backside floater: about as strong, a different style to face.
-On the SNES there is one bot, "SNES Bot 3": built on GENS Bot 99 with SNES additions (2 keeps clear of the goalie,
-3 now and then takes the one slapshot that scores on the SNES;
+On the SNES there is one bot, "SNES Bot 4": built on GENS Bot 99 with SNES additions (2 keeps clear of the goalie,
+3 now and then takes the one slapshot that scores on the SNES, 4 dekes the way people do;
 its own version numbers from here on: a GENS Bot and a SNES Bot with the same number are different bots).
 
 **How good is the SNES bot?**
@@ -62,6 +62,12 @@ the same. SNES Bot 3 adds the SNES's one good slapshot, "the lane" (just to the 
 25-40 ft out, aimed that side), but only now and then and only with a strong shooter: slapshots from anywhere
 else almost never score on the SNES, so it doesn't take them. On the SNES page the stats box shows the
 game's own counts only (no shot attempts or possession yet).
+SNES Bot 4 (2026-12-11) dekes the way people do on the SNES: it plays back the presses of one of 91 goals people
+scored by deking the computer's goalie in recorded games (drift one way, snap the stick back across, shoot as the
+puck crosses the body), and shoots only when it stands against the goalie as that person did; otherwise it keeps
+the puck. It also keeps its aim held until a wrist shot has left (it used to let go a frame early, and the shot went
+at the goalie). In 124 paired games against SNES Bot 3 it scored 0.6 goals a game more (+- 0.2) and won 65% of them
+against 60%; its dekes score about one shot in seven.
 
 **Will it mess with the menus?**
 No. It only presses buttons while play is running. It lets go in menus, the pause menu, replays and between periods.

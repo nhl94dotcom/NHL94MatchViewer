@@ -34,10 +34,10 @@ from snes_bot import SnesBot
 from snes_onetimer_hold_trace import layout_of
 
 VERSION = int(os.environ.get("NHL94_BOT_VERSION") or __import__("bot").SNES_VERSION)
-LANE_ON = os.environ.get("NHL94_SNES_LANE") != "0"   # snes_bot.LANE: the lane slapshot, rarely (the default: SNES Bot 3)
+LANE_ON = os.environ.get("NHL94_SNES_LANE") != "0"   # snes_bot.LANE: the lane slapshot, rarely (the default since SNES Bot 3)
 PATIENT_ON = os.environ.get("NHL94_SNES_PATIENT") == "1"
-AIMHOLD_ON = os.environ.get("NHL94_SNES_AIMHOLD") == "1"   # snes_bot's aim_hold (AIM_HOLD)   # snes_bot's patient (PATIENT)
-SDEKE_ON = os.environ.get("NHL94_SNES_SDEKE") == "1"   # snes_bot's SNES deke (SDEKE)
+AIMHOLD_ON = os.environ.get("NHL94_SNES_AIMHOLD") != "0"   # snes_bot's aim_hold (AIM_HOLD)   # snes_bot's patient (PATIENT)
+SDEKE_ON = os.environ.get("NHL94_SNES_SDEKE") != "0"   # snes_bot's SNES deke (SDEKE)
 CAREFUL = os.environ.get("NHL94_SNES_CAREFUL") != "0"   # snes_bot's careful (the default: SNES Bot 2)
 PEN_BUFFER, OBJ_FLAGS, OBJ_POS, XPOS, YPOS = 0x15DE, 0x1283, 0x0F43, 0x0D55, 0x0DB7
 OT_AIM = os.environ.get("NHL94_SNES_OTAIM") != "0"   # snes_bot's ot_aim (the default): the one-timer aimed sideways
