@@ -10,6 +10,10 @@ same moment and seed are the decision's worth, in goals, with nothing else varyi
 Kinds: goalie (our goalie gets the puck: base | the pass forced to each teammate by position, with a "moment" row of
 where each stood), ownzone (the bot's skater gets the puck in our
 zone: base | safe skater passes), defend (their carrier comes into our zone: base | HOME).
+Kind "act" takes the bot's own presses instead: each new B (pass) or A (shot) press by its skater with the puck is a
+moment, caught before the frame runs: base (the press made) | keep (that button swallowed for VETO frames, the bot
+otherwise as it is). Rows are named by the press and where: pass_def / pass_neu / pass_att, shot_<the bot's phase>;
+each also has the counts after SHORT frames (gf2 ...). A press that loses goals against its own absence is one to drop.
 
 python snes_rollout.py play OUT.jsonl FIRST GAMES [KIND,KIND...] [MINUTES]     python snes_rollout.py report OUT.jsonl ...
 python snes_rollout.py targets OUT.jsonl ...     (the goalie's pass to each teammate less the bot's own, by where he stood)"""
@@ -23,6 +27,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 WINDOW, SEEDS = 600, 2
+SHORT = 240                           # the act kinds' near counts
+VETO = {"B": 48, "A": 24}             # frames a swallowed button stays swallowed
 KINDS = {"goalie": {"base": {}, "to1": {"goalie_to": 1}, "to2": {"goalie_to": 2}, "to3": {"goalie_to": 3},
                     "to4": {"goalie_to": 4}, "to5": {"goalie_to": 5}},
          "ownzone": {"base": {}, "safe": {"safe": "skater"}},
@@ -69,13 +75,18 @@ def play(out, first, games, kinds, minutes=1e9):
 
         st = {"still": 0, "last": None, "n": 0}
 
-        def run(bot, frames):
+        def playing():
+            return not m.w(R.SFLAGS) & 0x0801 and (m.w(R.CLOCKSTOP) == 0 or m.w(R.SFLAGS) & 0x0100)
+
+        def run(bot, frames, first=None, veto=None):
             for i in range(frames):
                 if m.w(R.GSP) >= 3:
                     return False
                 c = m.w(R.CLOCK)
-                on = not m.w(R.SFLAGS) & 0x0801 and (m.w(R.CLOCKSTOP) == 0 or m.w(R.SFLAGS) & 0x0100)
-                e.run(1, hold=bot.step(m) if on else [])
+                hold = first if first is not None and i == 0 else (bot.step(m) if playing() else [])
+                if veto and i < VETO[veto]:
+                    hold = [x for x in hold if x != veto]
+                e.run(1, hold=hold)
                 if m.w(R.CLOCK) > 300:
                     m.setw(R.CLOCK, 300)
                 st["still"] = st["still"] + 1 if c == st["last"] else 0
@@ -91,7 +102,35 @@ def play(out, first, games, kinds, minutes=1e9):
         armed = {k: True for k in kinds}
         frame, rows = 0, 0
         with open(out, "a") as f:
-            while frame < 200000 and run(b, 1) and time.time() < t_end:
+            while frame < 200000 and time.time() < t_end:
+                hold = b.step(m) if playing() else []
+                if "act" in kinds and hold:
+                    P, owner = getattr(b, "_P", None), getattr(b, "_owner", None)
+                    me = None if P is None else next((k for k in b.mine if P[k]["flags"] & 8), None)
+                    btn = next((x for x in ("B", "A") if x in hold and b.held.get(x) == 1), None)
+                    if btn and me is not None and owner == me and P[me]["pos"] != 0 and not m.w(R.CLOCKSTOP):
+                        g = next((k for k in b.mine if P[k]["pos"] == 0), None)
+                        y = (1 if g is not None and P[g]["y"] > 0 else -1) * P[me]["y"]
+                        kind = ("pass_" + ("def" if y > 89 else "att" if y < -89 else "neu")) if btn == "B" else "shot_" + str(b.phase)
+                        raw, c0 = e.serialize(), counts()
+                        for j in range(SEEDS):
+                            for name in ("base", "keep"):
+                                e.unserialize(raw)
+                                bot = copy.deepcopy(b)
+                                m.setw(R.SEED, (0x51D3 * (j + 1) + 0x0101 * frame) & 0xFFFF or 1)
+                                m.setw(R.SEED + 2, (0x2F4B * (j + 3) + 0x0033 * n) & 0xFFFF or 1)
+                                run(bot, SHORT, first=hold, veto=btn if name == "keep" else None)
+                                d2 = [x - y_ for x, y_ in zip(counts(), c0)]
+                                run(bot, WINDOW - SHORT)
+                                d = [x - y_ for x, y_ in zip(counts(), c0)]
+                                f.write(json.dumps(dict(game=n, f=frame, kind=kind, opt=name, seed=j,
+                                                        ok=all(0 <= x <= 20 for x in d), gf=d[0], ga=d[1], sf=d[2], sa=d[3],
+                                                        gf2=d2[0], ga2=d2[1], sf2=d2[2], sa2=d2[3], y=round(y))) + "\n")
+                                rows += 1
+                        e.unserialize(raw)
+                        f.flush()
+                if not run(b, 1, first=hold):
+                    break
                 frame += 1
                 P, owner = getattr(b, "_P", None), getattr(b, "_owner", None)
                 if P is None or m.w(R.CLOCKSTOP) or m.w(R.SFLAGS) & 0x0801:
@@ -103,7 +142,7 @@ def play(out, first, games, kinds, minutes=1e9):
                 now = {"goalie": owner is not None and owner == me and P[owner]["pos"] == 0,
                        "ownzone": owner is not None and owner == me and P[owner]["pos"] != 0 and ours * P[owner]["y"] > 89,
                        "defend": owner is not None and owner not in mine and P[owner]["pos"] != 0 and ours * P[owner]["y"] > 89}
-                for kind in kinds:
+                for kind in [k for k in kinds if k in now]:
                     if not now[kind]:
                         armed[kind] = True
                         continue
@@ -145,8 +184,11 @@ def report(files):
         if r.get("ok"):
             by[(r["kind"], r["game"], r["f"], r["seed"])][r["opt"]] = r
     import statistics as S
-    for kind, opts in KINDS.items():
-      for alt in [o for o in opts if o != "base"]:
+    seen = defaultdict(set)
+    for (kind, _, _, _), v in by.items():
+        seen[kind] |= set(v)
+    for kind in sorted(seen):
+      for alt in sorted(o for o in seen[kind] if o not in ("base", "moment")):
           pairs = [(v["base"], v[alt], k) for k, v in by.items() if k[0] == kind and "base" in v and alt in v]
           if not pairs:
               continue
@@ -154,15 +196,20 @@ def report(files):
           games = len({k[1] for _, _, k in pairs})
           print(f"{kind}: {moments} moments in {games} games ({moments / games:.1f} a game), {len(pairs)} paired play-outs of {WINDOW} frames; '{alt}' less base")
           for label, fn in (("goals for", lambda r: r["gf"]), ("goals against", lambda r: r["ga"]), ("net goals", lambda r: r["gf"] - r["ga"]),
-                            ("shots for", lambda r: r["sf"]), ("shots against", lambda r: r["sa"])):
+                            ("shots for", lambda r: r["sf"]), ("shots against", lambda r: r["sa"]),
+                            ("net shots", lambda r: r["sf"] - r["sa"]),
+                            ("net goals, near", lambda r: r.get("gf2", 0) - r.get("ga2", 0)),
+                            ("net shots, near", lambda r: r.get("sf2", 0) - r.get("sa2", 0))):
+              if "near" in label and "gf2" not in pairs[0][0]:
+                  continue
               # per moment: the mean over its seeds (moments are the independent units)
               pm = defaultdict(list)
               for a, c, k in pairs:
                   pm[(k[1], k[2])].append(fn(c) - fn(a))
               d = [S.mean(v) for v in pm.values()]
-              mean, se = S.mean(d), S.stdev(d) / len(d) ** 0.5
+              mean, se = S.mean(d), (S.stdev(d) / len(d) ** 0.5 if len(d) > 1 else 0.0)
               base = S.mean(fn(a) for a, _, _ in pairs)
-              print(f"   {label:14s} base {base:6.3f} a moment; difference {mean:+.4f} +- {se:.4f} a moment = {mean * moments / games:+.3f} +- {se * moments / games:.3f} a game")
+              print(f"   {label:16s} base {base:6.3f} a moment; difference {mean:+.4f} +- {se:.4f} a moment = {mean * moments / games:+.3f} +- {se * moments / games:.3f} a game")
 
 
 def targets(paths):
