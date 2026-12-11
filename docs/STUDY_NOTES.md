@@ -13108,3 +13108,17 @@ One hour on 6 gentle workers gave 40 games' moments (rollout_2026-12-11, r1_*.js
   each (the two together +0.031 +- 0.014 a moment), the neutral zone's also in the first 10 s (net shots +0.11 +- 0.03).
   **KEEP** (snes_bot option, off; NHL94_SNES_KEEP=neu,def in snes_bot_run): the skater never passes in those zones.
   To be confirmed in paired full games.
+
+### NOSE4Web's Even-up calls, the roll (2026-12-11, v2: retail CBD4DD10, CDL Season 12 FD2D5873)
+
+After two or more calls in a row against one team, checkagr's range x 3/2 for that team's players and x 2/3 for the
+other's, until the other team is called: a jsr at $13E34 (after the referee multiplier's mulu) to 168 bytes reading
+the Penalty Summary from its end and DelayedPen (a call is logged only at the whistle, so the first form missed the
+pending one). `scoring_map/gen_even_up_check.py d0`: loggers in free RAM note d0 before the option and at the roll;
+every frame with a roll is played again from its state with 27 set logs and pending bits (outcomes given by hand:
+runs, a minor with its misconduct, a fight and matching minors in both orders, the same second in two periods, a full
+log, one or both teams pending) and 8 random ones, then as it was. One game each, the computer alone and with a pad
+chasing the puck, both ROMs: 14,597 rolls, every d0 as the rule gives (the game's own log 406 rolls, 15 of them with
+a call pending; a person's players 4,121 rolls, doubled after the option as in the original); 72 more left out
+(checkagr run across two video frames). The CDL game with the pad did not end inside the frame limit (not looked into).
+Whole games on against off, and beside referee strictness and calls during a delayed penalty: to be run.
