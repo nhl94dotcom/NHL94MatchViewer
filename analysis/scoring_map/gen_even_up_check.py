@@ -206,7 +206,7 @@ def d0(rom, out, games, pad):
                 for k in range(12):
                     e.setb(BASE + SZ * k + 0x73, 4 + 2 * k)             # working Aggression: ranges 18 x mul down to 7 x mul
                 hold = ["START"] if still >= 8 and frame % 60 < 2 else []
-                if pad and not hold:
+                if pad and not hold and e.b(0xFFF7) == 0:        # in play only: on the pause menu its presses once opened Edit Lines
                     me = next((k for k in range(6) if e.b(BASE + SZ * k + 0x62) & 8), None)
                     if me is not None:
                         dx = e.sw(BASE + SZ * 14) - e.sw(BASE + SZ * me)

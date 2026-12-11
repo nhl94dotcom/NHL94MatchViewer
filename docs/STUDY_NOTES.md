@@ -13125,4 +13125,20 @@ log, one or both teams pending) and 8 random ones, then as it was. One game each
 chasing the puck, both ROMs: 14,597 rolls, every d0 as the rule gives (the game's own log 406 rolls, 15 of them with
 a call pending; a person's players 4,121 rolls, doubled after the option as in the original); 72 more left out
 (checkagr run across two video frames). The CDL game with the pad did not end inside the frame limit (not looked into).
-Whole games on against off, and beside referee strictness and calls during a delayed penalty: to be run.
+The unfinished CDL pad game was the test's: its START on a still clock paused the game and the pad's presses opened
+Edit Lines; with the pad pressing in play only the game ended, 6,300 more rolls all right (13 in play with a call
+pending). The same seed plays a different game on and off (the code's cycles move the frame timing).
+
+**Whole games, on against off** (`games`; the computer against itself, 5-minute periods, gen_ref_cvc.py; entries of one
+team at the same second are one call; very strict = multiplier 6, goalie interference 10):
+
+| ROM, setting | Games each | Calls a game off / on | Difference between the teams | Runs of 3+ a game | After two in a row, the next against the same team |
+|---|---|---|---|---|---|
+| Retail | 28 | 3.14 / 2.82 (+- 0.35) | 1.14 / 1.32 (+- 0.18) | 0.18 / 0.14 | 7 of 18 / 4 of 13 |
+| CDL Season 12 | 27 | 3.63 / 3.63 (+- 0.36) | 1.63 / 1.11 (+- 0.25, 0.16) | 0.37 / 0.07 | 15 of 30 / 2 of 18 |
+| Retail, very strict | 55 | 6.60 / 6.53 (+- 0.33) | 2.27 / 1.44 (+- 0.21) | 0.80 / 0.58 | 75 of 141 / 44 of 116 |
+| Retail, very strict, calls during a delayed penalty | 55 | 6.93 / 6.53 (+- 0.36) | 2.09 / 1.44 (+- 0.28, 0.17) | 0.73 / 0.53 | 72 of 142 / 35 of 114 |
+
+All 330 games ended. Together: after two in a row the next call went against the same team 169 of 331 times off
+(51%) and 85 of 261 on (33%; the two weights alone give 2/3 : 3/2 = 31%); calls in all 930 off, 895 on (-4%, within
+the noise). No penalty type stands out on against off (very strict: all types 98% +- 7%).
