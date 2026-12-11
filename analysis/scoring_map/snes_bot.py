@@ -88,7 +88,9 @@ LANE = {"x": 10, "at": {1: 180, -1: 150}, "start": -40, "line": 4, "vx": 0.2, "g
 # from there to 6 after. With room and "out" out, the nearest template by "scale" within "near" is played back frame
 # by frame, mirrored to his motion; a defender within "abort" ends it.
 SDEKE = {"out": (88, 135), "room": 30, "lane": 25, "vin": 0.3, "scale": {"out": 15, "ax": 20, "vx": 0.4, "vin": 0.5, "puck": 10},
-         "near": 2.5, "abort": 16}
+         "near": 1.5, "abort": 16}
+# (2026-12-11, 304 traced dekes at "near" 2.5: under 1.5 from the template 25 of 180 scored (14%), 1.5 or farther 6 of
+# 124 (5%); 222 began at 120-136 out, the first chance, with whatever template was nearest)
 _TEMPLATES = None
 
 

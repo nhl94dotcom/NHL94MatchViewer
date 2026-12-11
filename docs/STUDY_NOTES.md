@@ -12991,3 +12991,20 @@ target). Both builds from the source (retail layout MATCH), 40 computer games ea
 games`, seeds 31-70): 37 of 40 ended identically; goals 2.50 +- 0.26 against 2.42 +- 0.25, shots 38.1 / 38.0, save %
 93.4 / 93.6, save moves on pucks moving left 95 / 95%, right 93 / 93%, release speed 16,630 / 16,605. No effect in
 play that 40 games can see; it does not explain the SA-1 builds' slower shots of 2026-12-03.
+
+### NOSE4Web's SNES 1-on-1 build in play (2026-12-11, EEEC2638 from retail 42212A77)
+
+Line data only (LD, RD, LW and RW empty in all 8 line sets of all 28 teams; 900 bytes differ from retail: the header
+checksum and $E2000-$E6BA1). `analysis/scoring_map/snes_1on1_check.py play`: two computer games and two with the SNES
+bot on pad 1 (snes_bot_run's setup: line changes as the menus leave them, penalties on), every 30 frames the skaters
+and goalies on the ice, the clock and the penalty buffer.
+- All four games played to the end; one skater and a goalie a side through play, faceoffs and stoppages as usual; a
+  goalie pulled for a delayed penalty brings the extra attacker (position 6) on.
+- **A penalty gives no power play.** The penalized centre goes to the box and at once a centre of another line set
+  comes on (three of three minors): 1-on-1 goes on.
+- **When the penalty ends, the penalized team plays 2-on-1.** The released player comes back on (as a right wing,
+  position 5) and the stand-in centre stays: in a bot game, from 0:59 to the next whistle at 0:04 of the first period
+  (55 game seconds). The other two minors came late in the third period and were never released.
+- A penalty shot: the shooter and the goalie, the rest off, then back to 1-on-1.
+- Not checked yet: the Player Stats and three stars screens, overtime, two penalties to one team, a person pulling the
+  goalie. The bot lost both its games, 1-6 and 2-7: it is built for five teammates.
