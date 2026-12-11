@@ -12938,3 +12938,56 @@ games, and paired over 124 games against SNES Bot 3 (sdeke4_2026-12-10) goals fo
 harness's speed and from every angle. The 60-game traces' totals (31 goals against 39-52 with it) were noise.
 `patient` (no wrist shot over 40 out with the goalie square) changed nothing in a trace (29 against 31). Both stay
 options, off.
+
+### People's SNES dekes press by press, and two SNES bot bugs (2026-12-10/11, the user: "study the humans carefully")
+
+`analysis/snes_deke_inputs.py` follows each deke by a person over its last 1.5 s (real), sample by sample, with the
+shooter's own controller words (the match file's padSnes): 627 dekes in the library and the Site Games folder, 196
+goals; against the computer's goalie all through 214, 91 goals (43%); a person's goalie 284, 91; taken over 129, 14.
+
+Against the computer's goalie:
+- **The goalie is square (about 2 units off the line from the puck to the net) until 18 frames before the release**,
+  then pulled off: goals 2 -> 5 -> 8 -> 11 at -18 / -12 / -6 / 0, misses 2 -> 3.5 -> 5 -> 5.5.
+- **The move is a cut back.** Drifting one way with the puck on that side (40 frames out, ~100 out, the puck 9-12 to
+  that side), the d-pad snapped straight across the other way ~24 frames before the release (~79 out). The skater
+  drifts on (15 units by the release) while the stick swings the puck across his body (-11 -> +13). A goes down as it
+  crosses his middle (A down 5% at -12, 66-74% at -8 to -4), the puck away about 8 frames later at 35-55 out.
+  The goalie follows the skater (3 units), not the puck.
+- Goals close faster (66 -> 43 out in the last 16 frames; misses 71 -> 53). The sideways press begun 60-90 out 51-54%
+  (later 14%, earlier 26-39%); straight across 53% (with in 29-42%); A with the goalie already 6+ off 58-65%, under 6
+  26-28%. Not the SA-1 goalie fault: on retail-layout ROMs 72 of 173 (42%), pucks moving left or right alike.
+- Wrist shots (not dekes, 619): A held a median 7 samples, 4-8 for 53% of them (speed 11,500, 25% scored); longer
+  holds are harder (16,700-21,700) but come from far out and score less (6% at 18+). Shot strength is not what
+  separates people's wrist shots from the bot's.
+
+**The bot.** Built from these numbers (A on the goalie's place; drift, snap, A on the crossing; drift with his motion)
+the deke scored 1 of 18, 7 of 95 and 7 of 85 in traced games; played back from people's 91 goals as press templates
+(`--templates=`, `snes_bot.py` SDEKE: the nearest template by the state 45 samples before the release, mirrored),
+15 of 239, though its path matched the person's to within a few units for 30 frames. Two bugs:
+- `note("shot")` sets bot.py's "shot" phase, which presses nothing for 15 frames while the puck is on the stick (and
+  on the SNES the wind-up leaves it loose at once, so bot.py chases it): every deke lost A and its d-pad at the
+  press. Fixed for the deke (its phase kept to the template's end): 24 of 243.
+- **Every SNES wrist shot**: C (A) held 4 frames with the aim, the shot logged on the 5th with the aim, then nothing
+  held or the d-pad turned while the puck was still leaving (it leaves about 5 frames after a 4-frame press; the aim
+  is read as it leaves). `aim_hold` keeps the d-pad held at the note 8 frames more. Alone: wrist shots 21 of 300
+  against 18 of 291, goals 80 against 86 in 30 traced games; with the deke 103 against 86 (deke 27 of 244, wrist 26 of
+  235).
+
+**Paired, 124 games against SNES Bot 3** (sdeke_aim_2026-12-11, both options on): goals for +0.27 +- 0.21 (2.65 ->
+2.92), against -0.08 +- 0.14, margin +0.35 +- 0.26, shots for +2.1 +- 0.4, wins 60 -> 65% (+- 6). The deke 102 goals of
+1,109 (9%; people's 43%), in place of passes (132 -> 99 goals) and wrist shots (90 -> 77). In the right direction,
+about 1.3 standard errors: not yet a new default. Next: fewer, better dekes (a closer template match), and the two
+options apart.
+
+**The runner's title wait** (`snes_bot_run.setup`: 1500 + 53 n frames) ran into the attract demo past about game 190:
+the menu presses went astray and the computer played both sides (no person flag). The 60-game traces of games 200-259
+that evening were partly such games, hence their noise; the paired runs use games 0-123. The wait now wraps at 150.
+
+### NHL94SNES-SA1's maths fix played (2026-12-11, b1a97c63 against 7afcd305)
+
+McMarkis's commit 89fd64cb makes every SA-1 maths routine leave A, X, carry, N and Z as the SNES CPU's (A after
+Mul16S / Mul16x8 / Div32U, X after the multiplies, the dividers' carry: assgoalie adds Div32S's carry to the goalie's
+target). Both builds from the source (retail layout MATCH), 40 computer games each (`snes_goalie_cross_check.py
+games`, seeds 31-70): 37 of 40 ended identically; goals 2.50 +- 0.26 against 2.42 +- 0.25, shots 38.1 / 38.0, save %
+93.4 / 93.6, save moves on pucks moving left 95 / 95%, right 93 / 93%, release speed 16,630 / 16,605. No effect in
+play that 40 games can see; it does not explain the SA-1 builds' slower shots of 2026-12-03.

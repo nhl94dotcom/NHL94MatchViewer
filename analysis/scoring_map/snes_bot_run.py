@@ -35,7 +35,8 @@ from snes_onetimer_hold_trace import layout_of
 
 VERSION = int(os.environ.get("NHL94_BOT_VERSION") or __import__("bot").SNES_VERSION)
 LANE_ON = os.environ.get("NHL94_SNES_LANE") != "0"   # snes_bot.LANE: the lane slapshot, rarely (the default: SNES Bot 3)
-PATIENT_ON = os.environ.get("NHL94_SNES_PATIENT") == "1"   # snes_bot's patient (PATIENT)
+PATIENT_ON = os.environ.get("NHL94_SNES_PATIENT") == "1"
+AIMHOLD_ON = os.environ.get("NHL94_SNES_AIMHOLD") == "1"   # snes_bot's aim_hold (AIM_HOLD)   # snes_bot's patient (PATIENT)
 SDEKE_ON = os.environ.get("NHL94_SNES_SDEKE") == "1"   # snes_bot's SNES deke (SDEKE)
 CAREFUL = os.environ.get("NHL94_SNES_CAREFUL") != "0"   # snes_bot's careful (the default: SNES Bot 2)
 PEN_BUFFER, OBJ_FLAGS, OBJ_POS, XPOS, YPOS = 0x15DE, 0x1283, 0x0F43, 0x0D55, 0x0DB7
@@ -52,7 +53,9 @@ def setup(rom, n):
     e = M.emulator(rom)
     m = Mem(e, rom)
     tmp = RUNS / "x_tmp_snes_bot"
-    M.play(e, f"w{1500 + 53 * n} START w240 START w240 DOWN*3 RIGHT*2 DOWN RIGHT*2 w30", tmp)
+    # the title wait varies the game by n; past about 190 (1500 + 53 n frames) it ran into the attract demo, the menu
+    # presses went astray and the computer played both sides (2026-12-10: games 200+ had no person flag): wrapped at 150
+    M.play(e, f"w{1500 + 53 * (n % 150)} START w240 START w240 DOWN*3 RIGHT*2 DOWN RIGHT*2 w30", tmp)
     M.play(e, "START w240 START w200 w2400", tmp)
     for _ in range(12):
         c = m.w(CLOCK)
@@ -75,7 +78,7 @@ def game(rom, n, cvc=False):
     if cvc:
         computer_only(m)
     else:
-        b = SnesBot(team, VERSION, lane=LANE_ON, ot_aim=OT_AIM, careful=CAREFUL, sdeke=SDEKE_ON, patient=PATIENT_ON)
+        b = SnesBot(team, VERSION, lane=LANE_ON, ot_aim=OT_AIM, careful=CAREFUL, sdeke=SDEKE_ON, patient=PATIENT_ON, aim_hold=AIMHOLD_ON)
     frames, stopped, still, ms, steps = 0, 0, 0, 0.0, 0
     per = lambda base, t: sum(m.w(base + 4 * p + 2 * t) for p in range(3))
     score, goal_log = [per(GOALS_P, 0), per(GOALS_P, 1)], []
@@ -167,7 +170,7 @@ def game(rom, n, cvc=False):
     if bad:
         goals, shots = kept
     us = team
-    return dict(game=n, rom=Path(rom).name, cvc=cvc, version=None if cvc else VERSION, lane=None if cvc else LANE_ON, ot_aim=None if cvc else OT_AIM, careful=None if cvc else CAREFUL, sdeke=None if cvc else SDEKE_ON, patient=None if cvc else PATIENT_ON, calls=calls, side=us, frames=frames,
+    return dict(game=n, rom=Path(rom).name, cvc=cvc, version=None if cvc else VERSION, lane=None if cvc else LANE_ON, ot_aim=None if cvc else OT_AIM, careful=None if cvc else CAREFUL, sdeke=None if cvc else SDEKE_ON, patient=None if cvc else PATIENT_ON, aim_hold=None if cvc else AIMHOLD_ON, calls=calls, side=us, frames=frames,
                 done=m.w(GSP) >= 3, counts_from_play=bad, optpen_found=optpen, goals=goals, shots=shots,
                 gf=goals[us], ga=goals[1 - us], sf=shots[us], sa=shots[1 - us],
                 checks=[m.w(CHECKS), m.w(CHECKS + 2)], penalties=[m.w(PENS), m.w(PENS + 2)],
