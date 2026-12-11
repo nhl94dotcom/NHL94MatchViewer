@@ -13091,5 +13091,20 @@ One hour on 6 gentle workers gave 40 games' moments (rollout_2026-12-11, r1_*.js
 - Where the goals are by kind of moment (the bot's own play, the 25 s after): a goalie's puck is worth +0.019 net goals
   (+0.059 for, 0.041 against); their carrier coming into our zone -0.058 (0.040 for, 0.098 against).
 
-Next by this method: the decisions with the puck in the attacking zone (pass or keep, shoot now or carry on), where
-the bot loses 44-52% of its forward passes and from whose turnovers most goals against begin.
+- **The bot's own presses** (kind `act`, 33 games in an hour, a1_*.jsonl): each new B or A press by its skater with the
+  puck against that button swallowed (B 48 frames, A 24), from the same moment. Keeping less pressing, a moment:
+
+  | Press | Moments (a game) | Net goals | Net shots |
+  |---|---|---|---|
+  | pass, attacking zone | 788 (23.9) | -0.016 +- 0.012 | +0.060 +- 0.028 |
+  | pass, neutral zone | 264 (8.8) | +0.034 +- 0.020 | +0.155 +- 0.048 |
+  | pass, our zone | 303 (9.5) | +0.028 +- 0.019 | +0.083 +- 0.046 |
+  | wrist shot | 301 (9.1) | -0.035 +- 0.023 | -0.374 +- 0.047 |
+  | one-timer swing | 65 (2.4) | -0.169 +- 0.065 | -0.754 +- 0.098 |
+  | deke's presses | 469 (16.8, several a deke) | -0.076 +- 0.019 | -0.155 +- 0.037 |
+
+  The shots and the attacking-zone passes earn their goals (those passes are lost most often and still pay). The
+  skater's passes in the neutral zone and in our zone do not: keeping the puck is worth about +0.3 goals a game in
+  each (the two together +0.031 +- 0.014 a moment), the neutral zone's also in the first 10 s (net shots +0.11 +- 0.03).
+  **KEEP** (snes_bot option, off; NHL94_SNES_KEEP=neu,def in snes_bot_run): the skater never passes in those zones.
+  To be confirmed in paired full games.

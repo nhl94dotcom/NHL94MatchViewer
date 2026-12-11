@@ -178,7 +178,7 @@ class _Score:
 
 class SnesBot(bot.Bot):
     def __init__(self, team=0, version=None, lane=True, ot_aim=True, careful=True, sdeke=True, patient=False, aim_hold=True,
-                 home=False, pass_hold=False, safe=False):
+                 home=False, pass_hold=False, safe=False, keep=()):
         # SNES Bot 4 (2026-12-11, the user): the gated deke (SDEKE) and the aim held through the release (AIM_HOLD) on
         super().__init__(team, version or bot.DEFAULT_VERSION)
         self.held = {}                           # button -> frames held (>0) or released (<0)
@@ -191,6 +191,7 @@ class SnesBot(bot.Bot):
         self.careful = careful
         self.home = home
         self.safe = safe
+        self.keep = tuple(keep)                  # zones ("def", "neu", "att") where a skater with the puck never passes: KEEP
         self.pass_hold_on, self.pass_hold = pass_hold, None
         self.ot_hold = None                      # the one-timer's aim held: {"from": frame of the press, "d": 0-7}
         self.wind = None                         # frames of the lane wind-up so far (None: not winding)
@@ -556,6 +557,14 @@ class SnesBot(bot.Bot):
                         if self.frame - getattr(self, "safe_f", -999) > 30:
                             self.note("safe keep", to=k)
                         self.safe_f = self.frame
+        if self.keep and "B" in want:
+            P_, owner_ = self.read(e)
+            me_ = next((k for k in self.mine if P_[k]["flags"] & 8), None)
+            if me_ is not None and owner_ == me_ and P_[me_]["pos"] != 0:
+                g_ = next((k for k in self.mine if P_[k]["pos"] == 0), None)
+                y_ = (1 if g_ is not None and P_[g_]["y"] > 0 else -1) * P_[me_]["y"]
+                if ("def" if y_ > SAFE["zone"] else "att" if y_ < -SAFE["zone"] else "neu") in self.keep:
+                    want = want - {"B"}
         out = [b for b in want if b in DIRS]     # the d-pad as asked (held on, opposite directions would clash)
         for b in (set(self.held) | want) - DIRS:
             n = self.held.get(b, -MIN_HOLD)
