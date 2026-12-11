@@ -42,7 +42,7 @@ import random
 
 import bot
 import snes_view
-from bot import dir_to, pad
+from bot import NET_Y, dir_to, pad
 
 MIN_HOLD = 3
 OT_HOLD, OT_VX = 40, 0.3         # the one-timer's aim: held at most 40 frames; only for a pass crossing at 0.3+ a frame
@@ -63,6 +63,29 @@ LANE = {"x": 10, "at": {1: 180, -1: 150}, "start": -40, "line": 4, "vx": 0.2, "g
 # the breakaway dekes' place (83 goals to 27).
 
 
+# The SNES deke (2026-12-10, the user after an SA-1 game: in on goal it "would just flip a weak wrist shot at the
+# goalie"). People's SNES finishing (analysis/snes_openings.py, 60 games): with an opening they carry in to about 48 out
+# and deke (37% of those openings scored); wrist shots from 120+ out score 2%. The bot's own (60 traced games): wrist
+# shots 8 of 144, 0 of 51 with the goalie square, 0 of 19 on breakaways (bot.py 92's gate fallback). The move, tuned in
+# snes_deke_run.py "grid2" (sdeke_grid_2026-12-10: 256 settings x 96 shots, skater and goalie only): in up the ice on
+# HIS RIGHT about 30 across, the d-pad back to his right (straight across) at "swing" out, A tapped "delay" frames on,
+# the sideways d-pad held: 59-70% either hand, either net (75-90 out, 8-14 frames); from his left 3-11%, from 60 across
+# 0-2%. So: with room ("room": no skater of theirs that near, none goal-side within "lane" of the line to the net), from
+# "out" out within "mid" of the middle and skating in, steer to "x" across on his right by the swing; a defender within
+# "abort" ends it (bot.py's play then).
+# (first try in games, 60 traced: entered anywhere and steered across, 76 of 94 never got to his right: 1 goal; now
+# entered only already on his right, "side" across)
+SDEKE = {"out": (95, 175), "side": (12, 45), "room": 30, "lane": 25, "vin": 0.3, "inward": 40, "swing": 82, "delay": 10,
+         "abort": 16, "after": 20, "give": 300}
+
+
+# Patience (2026-12-10, the same 60 traced games): the bot's wrist shots with the goalie square (under 5 off the line
+# from the shooter to the net) scored 0 of 51, its breakaway's fallback wrist shot from the gate 0 of 19; people carry
+# in (snes_openings.py). With `patient`, a wrist shot about to start with the goalie under "square" off the line and
+# the shooter more than "close" out is dropped: he skates on at the net, and shoots when the goalie is off or he is in.
+PATIENT = {"square": 5, "close": 40}
+
+
 class _Score:
     """bot.py's score reads (Genesis $C6DA Home, $CA3E Away) answered from the SNES's goals; everything else as e."""
     def __init__(self, e):
@@ -75,17 +98,80 @@ class _Score:
 
 
 class SnesBot(bot.Bot):
-    def __init__(self, team=0, version=None, lane=True, ot_aim=True, careful=True):
+    def __init__(self, team=0, version=None, lane=True, ot_aim=True, careful=True, sdeke=False, patient=False):
         super().__init__(team, version or bot.DEFAULT_VERSION)
         self.held = {}                           # button -> frames held (>0) or released (<0)
         self.lane = lane
+        self.sdeke_on = sdeke
+        self.patient = patient
         self.lane_rng, self.lane_ok = random.Random(4243 + team), False
         self.ot_aim = ot_aim
         self.careful = careful
         self.ot_hold = None                      # the one-timer's aim held: {"from": frame of the press, "d": 0-7}
         self.wind = None                         # frames of the lane wind-up so far (None: not winding)
 
+    def sdeke(self, P, me, s, g):
+        """The SNES deke (SDEKE): Genesis buttons (SnesBot.step maps them), or None for bot.py's play."""
+        D, m = SDEKE, P[me]
+        ax, out, vin = s * m["x"], NET_Y - s * m["y"], s * m["vy"]
+        near = min((math.hypot(P[k]["x"] - m["x"], P[k]["y"] - m["y"]) for k in self.theirs
+                    if P[k]["pos"] not in (0, 0xFF)), default=999)
+        right = 2 if s > 0 else 6                      # his right, on the screen
+        if self.phase == "sdeke":
+            self.t += 1
+            st = self.sd
+            if st["tap"] is not None:                  # A tapped: the sideways d-pad held until the puck goes
+                return pad(right) if self.t - st["tap"] < D["after"] else []
+            if near < D["abort"] or self.t > D["give"] or out < 12:
+                self.note("sdeke off", near=round(near), out=round(out), t=self.t, swung=st["sw"] is not None)
+                self.phase, self.t = "carry", 0
+                return None
+            if st["sw"] is None and out <= D["swing"]:
+                st["sw"] = self.t
+                self.note("sdeke swing", out=round(out), ax=round(ax))
+            if st["sw"] is not None:
+                if self.t - st["sw"] >= D["delay"]:
+                    st["tap"] = self.t
+                    self.note("shot", kind="sdeke", out=round(out), ax=round(ax), goff=round(self.goalie_off(P, me, g, s), 1))
+                    return ["C"] + pad(right)
+                return pad(right)
+            # as the tuned move (snes_deke_run "deke"): straight up the ice, then for the last "inward" out before the
+            # swing up and in toward the middle (from his right: toward his left)
+            if out > D["swing"] + D["inward"]:
+                return pad(0 if s > 0 else 4)
+            return pad(7 if s > 0 else 3)
+        if self.phase not in ("carry", "free", "shot") or not (D["out"][0] <= out <= D["out"][1]) or not (D["side"][0] <= ax <= D["side"][1]) \
+                or vin < D["vin"] or near < D["room"]:
+            return None
+        Lx, Ly = 0 - m["x"], s * NET_Y - m["y"]
+        L = math.hypot(Lx, Ly) or 1
+        for k in self.theirs:
+            if P[k]["pos"] in (0, 0xFF):
+                continue
+            ko = NET_Y - s * P[k]["y"]
+            if ko < out and abs((P[k]["x"] - m["x"]) * Ly - (P[k]["y"] - m["y"]) * Lx) / L < D["lane"]:
+                return None                            # someone between him and the net
+        self.phase, self.t, self.sd = "sdeke", 0, {"sw": None, "tap": None}
+        self.note("sdeke start", out=round(out), ax=round(ax), near=round(near))
+        return self.sdeke(P, me, s, g)
+
     def offence(self, P, me, s, g):
+        was = self.phase
+        out_ = self._offence(P, me, s, g)
+        if self.patient and self.phase == "wrist" and was != "wrist" and getattr(self, "cross_aim", None) is None:
+            m = P[me]
+            if NET_Y - s * m["y"] > PATIENT["close"] and self.goalie_off(P, me, g, s) < PATIENT["square"]:
+                if self.frame % 20 == 0:
+                    self.note("patient", out=round(NET_Y - s * m["y"]))
+                self.phase, self.t = "carry", 0
+                return pad(0 if s > 0 else 4)
+        return out_
+
+    def _offence(self, P, me, s, g):
+        if self.sdeke_on:
+            out = self.sdeke(P, me, s, g)
+            if out is not None:
+                return out
         if self.lane:
             out = self.lane_shot(P, me, s)
             if out is not None:
@@ -204,6 +290,13 @@ class SnesBot(bot.Bot):
         return {b for b in want if b not in DIRS} | set(pad(h["d"]))
 
     def step(self, e):
+        if self.phase == "sdeke":
+            P, owner = snes_view.read(e)
+            me = next((k for k in self.mine if P[k]["flags"] & 8), None)
+            if owner != me or me is None:                    # the shot has gone (or the puck was lost)
+                if self.sd["tap"] is None:
+                    self.note("sdeke lost", t=self.t)
+                self.phase, self.t = ("shot", 15) if self.sd["tap"] is not None else ("free", 0)
         if self.phase == "lane":
             P, owner = snes_view.read(e)
             me = next((k for k in self.mine if P[k]["flags"] & 8), None)

@@ -12916,3 +12916,25 @@ snes_bot's lane now tries only on a roll of LANE "chance" (0.15, once a possessi
 working Shot Power 12+, and drops it for a breakaway. Two smoke games: 2-3 lane starts a game, 1 lane slapshot in all
 (the first lane: about 7 a game). Made the default the same day by the user (SNES Bot 3; nobody would pick a bot taking useless
 slapshots), without a paired run: NHL94_SNES_LANE=0 plays SNES Bot 2 for one.
+
+### The SNES bot's finishing against people's (2026-12-10, the user after an SA-1 game: in on goal it "would just flip a weak wrist shot at the goalie")
+
+**People** (`analysis/snes_openings.py`, 60 recorded SNES games with a person): dekes 147 of 459 (32%), one-timers
+123 of 516 (24%), wrist shots by distance out 0-40 38%, 40-80 25%, 80-120 15%, 120+ 2%, slapshots 7 of 88. With an
+opening (1,847: a person's carrier 50-150 out, no defender within 35 nor between him and the net) they pass 40%, lose
+it 27%, deke 17% (37% of those openings scored), wrist 8%; they carry in to about 48 out before shooting. People's
+cross-crease shots (125, 31 goals): released a median 48 out, 21 past the middle, 1.4 a frame across and 1.3 in;
+under 2 a frame across 27%, faster 8%; almost none inside 25 out.
+
+**The bot** (60 traced games of SNES Bot 3's play): wrist shots 8 of 144, with the goalie square (under 5 off the
+line) 0 of 51, its breakaway's fallback wrist shot from bot.py 92's gate 0 of 19; Genesis-style dekes 9 of 36.
+
+**The SNES deke, tuned** (`snes_deke_run.py grid2`, sdeke_grid_2026-12-10: 256 settings x 96 shots, skater and
+goalie only): straight up the ice on HIS RIGHT about 30 across, up and in for the last 40, the d-pad back to his right
+at 75-90 out, A tapped 8-14 frames on: 59-70% either hand at either net; from his left 3-11%, from 60 across 0-2%.
+**In games it failed:** snes_bot `sdeke` (four forms, entered with room on his right) scored 1-2 of 14-94 in 60 traced
+games, and paired over 124 games against SNES Bot 3 (sdeke4_2026-12-10) goals for -0.24 +- 0.16, against +0.03 +-
+0.10, wins -7 points +- 5 (its 167 dekes 7 goals; fewer Genesis dekes and one-timers). Game skaters come at twice the
+harness's speed and from every angle. The 60-game traces' totals (31 goals against 39-52 with it) were noise.
+`patient` (no wrist shot over 40 out with the goalie square) changed nothing in a trace (29 against 31). Both stay
+options, off.

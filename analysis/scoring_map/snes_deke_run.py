@@ -60,6 +60,9 @@ def plan_jobs(plan):
     if plan == "test":
         return [("cut", "top", 1, "L", x0, turn, oa, "high") for x0 in (60, 80) for turn in (85, 100, 115)
                 for oa in (45, 55, 65)]
+    if plan == "grid2":                    # 2026-12-10, the SNES bot's deke: the swing's depth and the tap's delay
+        return list(itertools.product(("deke",), ("top", "bottom"), (1, -1), ("L", "R"), (30, 60), (60, 75, 90, 105),
+                                      (8, 14, 20, 26), ("mid",)))
     if plan == "replay":
         return [("replay", net, side, hand, k, move, 0, aim) for k, move, side in TRIES for net in ("top", "bottom")
                 for hand in ("L", "R") for aim in ("played", "high", "mid")]
