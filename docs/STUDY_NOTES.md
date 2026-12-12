@@ -13233,6 +13233,12 @@ The user's three goals frame by frame: A with the skater facing straight up, the
 across (0 of 16 wider: now given up past 36 across); the goalie 1-5 off the line (the user's 6-9). 13 goals by the bot
 in the 6 games against 14, 18 and 11 in 12 on the earlier traces: not a measure. Still off; next a paired run.
 
+### SNES bot: forehand-only against SNES Bot 4 (2026-12-12)
+
+`snes_bot_vs.py vs_forehand_2026-12-12 "forehand" ""`: 68 pairs (140 games; the run was cut off near its hour): goals
++0.05 +- 0.16 a game (2.57 against 2.52), shots -0.88 +- 0.39, won 62, lost 57, tied 21. No gain from only refusing
+the long backhand: the shot it takes instead is no better. Stays off; the gain, if any, is in getting to the forehand.
+
 ### Even-up calls on NHL '95 and the SNES: whole games, and the SNES's second build (2026-12-11)
 
 Computer against computer, 5-minute periods, nothing held or overwritten, an hour of six gentle workers per system
