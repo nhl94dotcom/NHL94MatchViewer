@@ -225,6 +225,24 @@ def play_frames():
     return _FRAMES
 
 
+BIN = 4
+_BINS = None
+
+
+def frame_bins():
+    """play_frames() up to each goal's A press as rows (goal, frame, is the A press, the six measures), binned by
+    distance out (BIN wide) for nnplay; and the goals."""
+    global _BINS
+    if _BINS is None:
+        T, bins = play_frames(), {}
+        for k, t in enumerate(T):
+            for i in range(t["ta"] + 1):
+                r = t["fr"][i]
+                bins.setdefault(int(r[0] // BIN), []).append((k, i, i == t["ta"], r[0], r[1], r[2], r[3], r[4], r[5]))
+        _BINS = (bins, T)
+    return _BINS
+
+
 def play_value():
     """snes_play_value.json: {template: [[out, ax, vx, vin, gx, hand, goal], ...]} from the rollouts ({} without it)."""
     global _VALUE
@@ -277,7 +295,7 @@ class _Score:
 
 class SnesBot(bot.Bot):
     def __init__(self, team=0, version=None, lane=True, ot_aim=True, careful=True, sdeke=True, patient=False, aim_hold=True,
-                 home=False, pass_hold=False, safe=False, keep=(), cutin=False, forehand=True, plays=False, nn=False, nn_cfg=None):       # forehand: SNES Bot 5 (2026-12-12)
+                 home=False, pass_hold=False, safe=False, keep=(), cutin=False, forehand=True, plays=False, nn=True, nn_cfg=None):       # forehand: SNES Bot 5; nn: SNES Bot 6 (2026-12-12)
         # SNES Bot 4 (2026-12-11, the user): the gated deke (SDEKE) and the aim held through the release (AIM_HOLD) on
         super().__init__(team, version or bot.DEFAULT_VERSION)
         self.held = {}                           # button -> frames held (>0) or released (<0)
@@ -459,25 +477,37 @@ class SnesBot(bot.Bot):
         x = (out, hm * s * m["x"], hm * s * m["vx"], s * m["vy"], hm * s * P[g]["x"], hm * s * (P[PUCK]["x"] - m["x"]))
         sc, band, fire, stick, ahead = D["scale"], D["band"], D["fire"], D["stick"], D["ahead"]
         lk, li = self.nn_at if on else (-1, -1)
+        # only frames that could still be chosen are measured (the same choice as measuring all of them): within
+        # the limit plus "stick" of its own, binned by distance out, each sum given up once past the limit
+        lim = (D["drop"] + stick) if on else D["start"]
+        lim2 = (lim * 1.0001) ** 2
+        reach = min(band, lim * 1.0001 * sc[0])
+        x0, x1, x2, x3, x4, x5 = x
+        s0, s1, s2, s3, s4, s5 = sc
+        bins, T = frame_bins()
         best = (1e9, -1, -1)
-        for k, t in enumerate(play_frames()):
-            fr, ta = t["fr"], t["ta"]
-            for i in range(ta + 1):
-                r = fr[i]
-                if abs(r[0] - out) > band:
+        for b in range(int((out - reach) // BIN), int((out + reach) // BIN) + 1):
+            for k, i, last, r0, r1, r2, r3, r4, r5 in bins.get(b, ()):
+                if abs(r0 - out) > band:
                     continue
-                d = (((r[0] - x[0]) / sc[0]) ** 2 + ((r[1] - x[1]) / sc[1]) ** 2 + ((r[2] - x[2]) / sc[2]) ** 2
-                     + ((r[3] - x[3]) / sc[3]) ** 2 + ((r[4] - x[4]) / sc[4]) ** 2 + ((r[5] - x[5]) / sc[5]) ** 2) ** 0.5
-                if i == ta and d > fire:
+                q = ((r4 - x4) / s4) ** 2 + ((r0 - x0) / s0) ** 2
+                if q > lim2:
+                    continue
+                q += ((r1 - x1) / s1) ** 2 + ((r5 - x5) / s5) ** 2
+                if q > lim2:
+                    continue
+                d = (((r0 - x0) / s0) ** 2 + ((r1 - x1) / s1) ** 2 + ((r2 - x2) / s2) ** 2
+                     + ((r3 - x3) / s3) ** 2 + ((r4 - x4) / s4) ** 2 + ((r5 - x5) / s5) ** 2) ** 0.5
+                if last and d > fire:
                     continue                                   # the A press only from where a person pressed it
                 if k == lk and li < i <= li + ahead:
                     d -= stick
-                if d < best[0]:
+                if (d, k, i) < best:
                     best = (d, k, i)
         d, k, i = best
         if k < 0 or d > (D["drop"] if on else D["start"]):
             if on:
-                self.note("nn drop", d=round(d, 2), out=round(out))
+                self.note("nn drop", d=round(d, 2) if k >= 0 else None, out=round(out))
                 self.phase, self.t = "carry", 0
             return None
         t = play_frames()[k]

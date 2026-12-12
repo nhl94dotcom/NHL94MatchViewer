@@ -660,8 +660,48 @@ def use_sweep1(sw=None):
         PEOPLE41["shoot"] = sw["shoot"]
 
 
+# version 105 (2026-12-12, the user: mimic how people score, from the recordings): 103 following people's goals frame by
+# frame, as SNES Bot 6 does (snes_bot NNPLAY: 4.4 goals a game against SNES Bot 5's 2.6). gen_play_frames.json
+# (analysis/gen_play_frames.py) holds the goals people scored on the computer's goalie with a shot of their own after
+# carrying the puck in: each of the last 70 samples as out, across, speed across and in, the goalie across, the puck
+# beside him, and the d-pad and C that person held, mirrored by hand. Each frame the bot finds the recorded frame most
+# like its own and presses that person's d-pad; the frames after the one it last followed are favoured by "stick". C
+# goes down only on a frame where a person pressed it, within "fire" of its own; from there that goal's presses are
+# played to their end (a wrist shot's tap, a slapshot's hold). Begun within "start", dropped past "drop" or with a
+# skater of theirs within "abort".
+NN105 = {"out": (40, 170), "room": 22, "scale": (10.0, 10.0, 0.5, 0.5, 4.0, 8.0), "start": 2.0, "drop": 3.2, "fire": 2.2,
+         "stick": 0.6, "abort": 16, "band": 28, "ahead": 3, "bin": 4}
+_NN105 = None
+
+
+def nn105_frames():
+    """gen_play_frames.json's goals, and their frames up to the C press as rows (goal, frame, is the C press, the six
+    measures) binned by distance out."""
+    global _NN105
+    if _NN105 is None:
+        import json
+        from pathlib import Path
+        T = json.loads(Path(__file__).with_name("gen_play_frames.json").read_text())
+        for t in T:
+            fr = t["fr"]
+            t["ta"] = next((i for i in range(1, len(fr)) if fr[i][8] and not fr[i - 1][8]), None)
+        T = [t for t in T if t["ta"] is not None]
+        bins = {}
+        for k, t in enumerate(T):
+            for i in range(t["ta"] + 1):
+                r = t["fr"][i]
+                bins.setdefault(int(r[0] // NN105["bin"]), []).append((k, i, i == t["ta"], r[0], r[1], r[2], r[3], r[4], r[5]))
+        _NN105 = (bins, T)
+    return _NN105
+
+
 class Bot:
     def __init__(self, team=0, version=32):
+        self.nn105 = version == 105                 # 105: 103 following people's goals frame by frame (NN105)
+        self.nn105_cfg = dict(NN105)
+        self.nn_at = (-1, -1)
+        if version == 105:
+            version = 103
         self.rng = __import__("random").Random(7919 * team + (51 if version in (52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104) else version))   # version 40's draws
         self.v52 = version == 52
         self.v53 = version in (53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104)
@@ -818,6 +858,12 @@ class Bot:
         if owner == me and self.phase == "shot" and self.t < 15:
             self.t += 1                                     # the shot hasn't left the stick yet
             return []
+        if self.nn105 and owner != me and self.phase in ("nn", "nnp"):
+            if self.phase == "nnp":
+                self.phase, self.t = "shot", 16         # the imitated shot has left (NN105)
+            else:
+                self.note("nn lost", t=self.t)
+                self.phase, self.t = "free", 0
         if owner != me:
             self.deep_carry = None
         if owner == me:
@@ -881,8 +927,87 @@ class Bot:
         if what == "pass start" and kw.get("ay", 0) > 89:
             self.zpass = getattr(self, "zpass", 0) + 1   # passes on this visit to the attacking zone (73)
 
+    def nnplay105(self, P, me, s, g):
+        """People's goals followed frame by frame (NN105): the buttons, or None for the rest of the play."""
+        D, m = self.nn105_cfg, P[me]
+        if self.phase == "nnp":                         # after the C press: that goal's presses to their end
+            st = self.np
+            if st["i"] >= len(st["press"]):
+                return None
+            side, din, c = st["press"][st["i"]]
+            st["i"] += 1
+            self.t += 1
+            dx, dy = st["s"] * st["hm"] * side, st["s"] * din
+            return (["C"] if c else []) + (pad(dir_to(dx, dy)) if dx or dy else [])
+        if g is None:
+            return None
+        hm = 1 if m["left"] else -1
+        out = NET_Y - s * m["y"]
+        near = min((math.hypot(P[k]["x"] - m["x"], P[k]["y"] - m["y"]) for k in self.theirs
+                    if k != g and P[k]["pos"] not in (0, 0xFF)), default=999)
+        on = self.phase == "nn"
+        if on:
+            self.t += 1
+            if near < D["abort"]:
+                self.note("nn off", near=round(near), out=round(out))
+                return None
+        elif self.phase not in ("carry", "free", "shot") or not (D["out"][0] <= out <= D["out"][1]) or near < D["room"] \
+                or s * m["vy"] < 0.3:
+            return None
+        x0, x1, x2, x3 = out, hm * s * m["x"], hm * s * m["vx"], s * m["vy"]
+        x4, x5 = hm * s * P[g]["x"], hm * s * (P[PUCK]["x"] - m["x"])
+        s0, s1, s2, s3, s4, s5 = D["scale"]
+        band, fire, stick, ahead = D["band"], D["fire"], D["stick"], D["ahead"]
+        lk, li = self.nn_at if on else (-1, -1)
+        lim = (D["drop"] + stick) if on else D["start"]
+        lim2 = (lim * 1.0001) ** 2
+        reach = min(band, lim * 1.0001 * s0)
+        bins, T = nn105_frames()
+        best = (1e9, -1, -1)
+        for b in range(int((out - reach) // D["bin"]), int((out + reach) // D["bin"]) + 1):
+            for k, i, last, r0, r1, r2, r3, r4, r5 in bins.get(b, ()):
+                if abs(r0 - out) > band:
+                    continue
+                q = ((r4 - x4) / s4) ** 2 + ((r0 - x0) / s0) ** 2
+                if q > lim2:
+                    continue
+                q += ((r1 - x1) / s1) ** 2 + ((r5 - x5) / s5) ** 2
+                if q > lim2:
+                    continue
+                d = (q + ((r2 - x2) / s2) ** 2 + ((r3 - x3) / s3) ** 2) ** 0.5
+                if last and d > fire:
+                    continue                            # the C press only from where a person pressed it
+                if k == lk and li < i <= li + ahead:
+                    d -= stick
+                if (d, k, i) < best:
+                    best = (d, k, i)
+        d, k, i = best
+        if k < 0 or d > (D["drop"] if on else D["start"]):
+            if on:
+                self.note("nn drop", d=round(d, 2) if k >= 0 else None, out=round(out))
+            return None
+        t = T[k]
+        if not on:
+            self.note("nn start", out=round(out), ax=round(s * m["x"]), d=round(d, 2), goal=k, move=t.get("move"))
+            self.phase, self.t = "nn", 0
+        self.nn_at = (k, i)
+        if i == t["ta"]:
+            self.np = {"press": [r[6:9] for r in t["fr"][i:]] + t["post"], "i": 1, "hm": hm, "s": s}
+            self.note("shot", kind="nn", out=round(out), ax=round(s * m["x"]), d=round(d, 2), goal=k, move=t.get("move"),
+                      hold=sum(1 for r in self.np["press"] if r[2]))
+            self.phase, self.t = "nnp", 0
+        side, din, c = t["fr"][i][6:9]
+        dx, dy = s * hm * side, s * din
+        return (["C"] if c else []) + (pad(dir_to(dx, dy)) if dx or dy else [])
+
     def offence(self, P, me, s, g):
         m = P[me]
+        if self.nn105:
+            out = self.nnplay105(P, me, s, g)
+            if out is not None:
+                return out
+            if self.phase in ("nn", "nnp"):
+                self.phase, self.t = "carry", 0
         ax, ay = s * m["x"], s * m["y"]
         gx, gy = P[g]["x"], P[g]["y"]
         hand = "L" if m["left"] else "R"

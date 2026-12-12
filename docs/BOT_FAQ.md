@@ -46,8 +46,8 @@ Yes. On the Genesis the Bot menu offers the current version and recent ones ("GE
 and a version number to the page's address (for example `?v=97`). Newer versions aren't always stronger: each tries one idea.
 GENS Bot 102, marked "floater" in the menu, plays like the default but often skates across the crease for a
 backside floater: about as strong, a different style to face.
-On the SNES there is one bot, "SNES Bot 5": built on GENS Bot 99 with SNES additions (2 keeps clear of the goalie,
-3 now and then takes the one slapshot that scores on the SNES, 4 dekes the way people do, 5 doesn't shoot long backhands;
+On the SNES there is one bot, "SNES Bot 6": built on GENS Bot 99 with SNES additions (2 keeps clear of the goalie,
+3 now and then takes the one slapshot that scores on the SNES, 4 dekes the way people do, 5 doesn't shoot long backhands, 6 follows people's goals frame by frame;
 its own version numbers from here on: a GENS Bot and a SNES Bot with the same number are different bots).
 
 **How good is the SNES bot?**
@@ -71,6 +71,12 @@ against 60%; its dekes score about one shot in seven.
 SNES Bot 5 (2026-12-12) doesn't press shoot when the shot would be a backhand from more than 40 out (backhands only
 work from very close on the SNES): its long backhands fell by about 60%. In 68 paired games against SNES Bot 4 it
 scored the same (+0.05 goals a game, +- 0.16).
+SNES Bot 6 (2026-12-12) scores the way people do. It carries a library of 137 goals people scored on the computer's
+goalie after carrying the puck in, frame by frame (where the shooter and the goalie were, how fast he was moving, what
+that person held on the d-pad). With the puck and room in the attacking zone it finds, every frame, the recorded
+moment most like its own and presses what that person pressed; it shoots only where a person shot, and answers the
+goalie as it goes instead of replaying one fixed move. Against SNES Bot 5 on swapped sides (40 pairs of games) it
+scored 4.2 goals a game to 2.5 and won 53 games to 17.
 
 **Will it mess with the menus?**
 No. It only presses buttons while play is running. It lets go in menus, the pause menu, replays and between periods.

@@ -13297,3 +13297,35 @@ games()). The very strict NHL '95 pair are scratch copies (multiplier word $8997
   build's set cases as before but the full log (now no run); new cases (a goal or whistle entry on a player, hooking on
   the puck, a penalty after a goal entry) as intended. With a full log the option is in effect off: pending calls
   alone make one call at most.
+
+### SNES Bot 6: the frame-by-frame imitation in whole games (2026-12-12)
+
+- `snes_bot_vs.py vs_nn_2026-12-12 "nn" ""` (fire 2.2; B was SNES Bot 5), 40 pairs on swapped sides: goals +1.73 +- 0.29
+  a game (4.22 +- 0.22 against 2.50 +- 0.16), shots +2.98 +- 0.52, won 53, lost 17, tied 10. `nn` is the default:
+  SNES Bot 6 (snes_bot nn=True; "nn=0" / NHL94_SNES_NN=0 is SNES Bot 5; the web page loads snes_play_frames.json).
+- The search measures only frames that could still be chosen (within the limit plus "stick", binned by distance out,
+  each sum given up once past the limit): the same choice as measuring all of them on 4,000 made-up moments (following,
+  starting, shooting, two settings), about 1 ms a call.
+- Genesis: `analysis/gen_play_frames.py` -> gen_play_frames.json: 86 goals people scored on the computer's goalie with a
+  shot of their own after carrying the puck in, in 58 games with presses (slot 31, deke 21, in close 16, cross-crease
+  15, farther 3; another 75 on a person's goalie and 24 on a goalie taken over are left out, 35 not carried in).
+  bot.py version 105 is 103 following them the same way (NN105; C goes down where a person pressed it, then that
+  goal's presses to their end: a tap or a slapshot's hold). Its first game against the computer: 13-1, 24 imitated
+  shots (slot 9, deke 7, in close 6, cross-crease 2), 8 of the goals from them. Paired games against 103 next
+  (`NHL94_BOT_VS=105,103`; bot_run.py's NHL94_BOT_FIRST for several processes).
+
+### Even-up calls on the SNES: three more hours of whole games (2026-12-12)
+
+| ROM | Games | Calls a game | Runs of 3+ a game | After two in a row, the same team next |
+|---|---|---|---|---|
+| SNES retail off | 207 | 2.54 +- 0.11 | 0.145 | 36 of 84 (42.9%) |
+| SNES retail on | 208 | 2.29 +- 0.10 | 0.087 | 22 of 67 (32.8%) |
+| SNES SA-1 off | 126 | 3.58 +- 0.16 | 0.294 | 63 of 117 (53.8%) |
+| SNES SA-1 on | 126 | 3.61 +- 0.16 | 0.262 | 43 of 110 (39.1%) |
+| SNES World Cup off | 35 | 4.63 +- 0.27 | 0.257 | 9 of 32 (28.1%) |
+| SNES World Cup on | 35 | 4.74 +- 0.28 | 0.229 | 8 of 33 (24.2%) |
+
+- The three builds together: off 108 of 233 (46.4%), on 73 of 210 (34.8%): 11.6 +- 4.6 points fewer third calls in a
+  row against the same team (retail 10 +- 8, SA-1 15 +- 7; World Cup only its first hour, 35 games a side). NHL '95's
+  pairs fell 12-16 points.
+- Calls a game: SA-1 and World Cup level; retail 0.25 +- 0.15 fewer with the option on. No game failed to end.

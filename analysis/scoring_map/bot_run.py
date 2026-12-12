@@ -4,7 +4,7 @@ game: the score, shots on goal, each goal (whose, the period and clock, and for 
 deke or slapshot released within 120 frames before, else "other"), and the bot's plays (deke starts, swings, shots,
 slapshots, pucks lost and where). Gentle mode, one process; resumable.
 NHL94_BOT_VS="A,B" plays the bot against itself (version A against B on pad 2, the
-sides swapped every other game, each seed twice). Counts penalties, PIM and power plays. NHL94_BOT_VERSION=1 for the first version; NHL94_BOT_LOG=1 keeps the bot's whole log (each game's "log"). python bot_run.py RUN GAMES [minutes]   -> paths.RUNS / RUN / bot_games.jsonl"""
+sides swapped every other game, each seed twice). Counts penalties, PIM and power plays. NHL94_BOT_VERSION=1 for the first version; NHL94_BOT_LOG=1 keeps the bot's whole log (each game's "log"). NHL94_BOT_FIRST=N starts at game N (several processes, a RUN each). python bot_run.py RUN GAMES [minutes]   -> paths.RUNS / RUN / bot_games.jsonl"""
 import json
 import os
 import sys
@@ -141,7 +141,7 @@ def main():
     start = (WORK / "bot_start.state").read_bytes()
     t0 = time.time()
     vs = os.environ.get("NHL94_BOT_VS")        # "A,B": the bot against itself, version A against B, the sides
-    for g in range(games):                     # swapped every other game (the same seed twice)
+    for g in range(int(os.environ.get("NHL94_BOT_FIRST") or 0), games):   # swapped every other game (the same seed twice); NHL94_BOT_FIRST: a second process's first game, its own RUN
         seed = 0x9E3779B1 * (g // 2 + 1 if vs else g + 1) & 0xFFFFFFFF
         home = away = None
         if vs:

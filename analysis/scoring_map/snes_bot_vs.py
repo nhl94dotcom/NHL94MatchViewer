@@ -1,7 +1,7 @@
 """The SNES bot against itself (2026-12-11, the user: both bots at a wall; today's three ideas from people's games each
 failed against the computer, which may be the opponent's doing). snes_bot_run's setup, with pad 2 given the other team
 before the game starts (cont2team $1C86), and a SnesBot on each pad: A and B, each a list of snes_bot options
-("" = SNES Bot 5 as it is; "forehand=0" SNES Bot 4; "home", "keep=neu+def", "sdeke=0", "safe=goalie" ...). Games come in pairs on one seed,
+("" = SNES Bot 6 as it is; "nn=0" SNES Bot 5; "nn=0,forehand=0" SNES Bot 4; "home", "keep=neu+def", "sdeke=0", "safe=goalie" ...). Games come in pairs on one seed,
 A on pad 1 then B on pad 1 (pad 1 is Home), so the home side and the seed cancel: a pair's result is A's goal
 difference over its two games. Per game: goals and shots by team, each bot's log counted by event. Gentle, resumable.
 
