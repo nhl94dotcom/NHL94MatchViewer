@@ -41,13 +41,16 @@ def words_of(m, which):
     return out
 
 
+SOLO = False                                  # --solo: every carried shot (kind "shot"), not only those marked deke
+
+
 def deke_rows(m, name):
     N = len(m["t"])
     pos, puck, role, ros = m["pos"], m["puck"], m["role"], m["roster"]
     teams = {m.get("padTeam", -1): 0, m.get("pad2Team", -1): 1}
     W = {}
     for s in m["shotList"]:
-        if s.get("move") != "deke" or not s.get("human") or s["team"] not in teams:
+        if (s.get("kind") != "shot" if SOLO else s.get("move") != "deke") or not s.get("human") or s["team"] not in teams:
             continue
         team, f = s["team"], s["f"]
         if f < BACK + 2:
@@ -87,7 +90,9 @@ def deke_rows(m, name):
             post.append([sg * ((1 if word & RIGHT else 0) - (1 if word & LEFT else 0)),
                          sg * ((1 if word & UP else 0) - (1 if word & DOWN else 0)), int(bool(word & A_BIT))])
         gkind = "taken over" if "gTake" in s else ("person" if s.get("gctl") == "human" else "computer")
-        yield dict(game=name, goal=s["result"] == "goal", gk=gkind, left=m["mirror"][f * K + k] != "1", xg=s.get("xg", 0), tl=tl, post=post, aim=(s.get("aim") or {}).get("d"))
+        if SOLO and any(m["owner"][q] != k for q in range(f - 50, f - 8)):
+            continue                                   # he carried it all the way in (the owner lapses in the wind-up)
+        yield dict(game=name, move=str(s.get("move") or s.get("type") or "shot"), goal=s["result"] == "goal", gk=gkind, left=m["mirror"][f * K + k] != "1", xg=s.get("xg", 0), tl=tl, post=post, aim=(s.get("aim") or {}).get("d"))
 
 
 def smooth(tl, i, key, n=3):
@@ -173,7 +178,7 @@ def templates(rows_with_tl, out_path):
         vx = (st["ax"] - tl[i0 - 6]["ax"]) / 6
         vin = -(st["out"] - tl[i0 - 6]["out"]) / 6
         mir = 1 if vx >= 0 else -1
-        T.append(dict(left=d["left"] == (mir == 1), out=st["out"], ax=mir * st["ax"], vx=mir * vx, vin=vin, puck=mir * (st["pax"] - st["ax"]),
+        T.append(dict(move=d.get("move"), left=d["left"] == (mir == 1), out=st["out"], ax=mir * st["ax"], vx=mir * vx, vin=vin, puck=mir * (st["pax"] - st["ax"]),
                       gax=mir * st["gax"], press=[[mir * r["side"], r["din"], int(r["a"])] for r in tl[i0:]]
                       + [[mir * x, y, z] for x, y, z in d["post"]],
                       path=[[r["out"], mir * r["ax"], round(r["goff"], 1), mir * (r["pax"] - r["ax"]), mir * r["gax"]] for r in tl[i0:]]))
@@ -182,6 +187,8 @@ def templates(rows_with_tl, out_path):
 
 
 def main(args):
+    global SOLO
+    SOLO = "--solo" in args
     lst = "--list" in args
     tout = next((a.split("=", 1)[1] for a in args if a.startswith("--templates=")), None)
     args = [a for a in args if not a.startswith("--")]

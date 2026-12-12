@@ -175,13 +175,51 @@ def backhand(m, net_y):
     return rel < -FOREHAND["turn"] if m["left"] else rel > FOREHAND["turn"]
 
 
-def deke_templates():
+def deke_templates(name="snes_deke_templates.json"):
     global _TEMPLATES
     if _TEMPLATES is None:
+        _TEMPLATES = {}
+    if name not in _TEMPLATES:
         import json
         from pathlib import Path
-        _TEMPLATES = json.loads((Path(__file__).with_name("snes_deke_templates.json")).read_text())
-    return _TEMPLATES
+        _TEMPLATES[name] = json.loads((Path(__file__).with_name(name)).read_text())
+    return _TEMPLATES[name]
+
+
+# THE PLAY LIBRARY (2026-12-12, the user: "mimic" how people score, from the recordings): snes_plays.json
+# (`snes_deke_inputs.py --solo --templates=`) is every goal a person scored on the computer's goalie carrying the puck
+# in himself (137: dekes 88, in close 24, cross-crease 14, slot 9, farther 2), in the deke templates' form, with the
+# shooter's hand. `plays=True` plays from it. Which play from where is measured, not guessed: snes_play_rollout.py
+# stops the bot's games at each chance, plays each of the nearest plays out from that same moment and keeps what
+# scored; snes_play_value.json holds those tries, and with `plays` the bot starts the play whose tries from the most
+# similar moments scored most often (PLAYS), or none when none is likely.
+PLAYS = {"out": (70, 150), "room": 25, "scale": {"out": 12, "ax": 15, "vx": 0.4, "vin": 0.5, "gx": 6, "hand": 0.6},
+         "k": 12, "prior": (0.5, 6.0), "min": 0.18, "cands": 16}
+_VALUE = None
+
+
+def play_value():
+    """snes_play_value.json: {template: [[out, ax, vx, vin, gx, hand, goal], ...]} from the rollouts ({} without it)."""
+    global _VALUE
+    if _VALUE is None:
+        import json
+        from pathlib import Path
+        p = Path(__file__).with_name("snes_play_value.json")
+        _VALUE = {int(k): v for k, v in json.loads(p.read_text()).items()} if p.exists() else {}
+    return _VALUE
+
+
+def play_chance(k, x):
+    """A play's chance from this moment: its tries from the PLAYS["k"] most similar moments, shrunk to the prior."""
+    D = PLAYS
+    rows = play_value().get(k)
+    if not rows:
+        return None
+    sc = [D["scale"][q] for q in ("out", "ax", "vx", "vin", "gx", "hand")]
+    near = sorted((sum(((r[i] - x[i]) / sc[i]) ** 2 for i in range(6)), r[6]) for r in rows)[:D["k"]]
+    w = [(1 / (1 + d), g) for d, g in near]                  # nearer tries count more
+    a, b = D["prior"]
+    return (a + sum(wi * g for wi, g in w)) / (a + b + sum(wi for wi, _ in w))
 
 
 # The aim held through the release (2026-12-11): bot.py's wrist shot holds C (SNES A) 4 frames with the aim, logs the
@@ -212,7 +250,7 @@ class _Score:
 
 class SnesBot(bot.Bot):
     def __init__(self, team=0, version=None, lane=True, ot_aim=True, careful=True, sdeke=True, patient=False, aim_hold=True,
-                 home=False, pass_hold=False, safe=False, keep=(), cutin=False, forehand=True):       # forehand: SNES Bot 5 (2026-12-12)
+                 home=False, pass_hold=False, safe=False, keep=(), cutin=False, forehand=True, plays=False):       # forehand: SNES Bot 5 (2026-12-12)
         # SNES Bot 4 (2026-12-11, the user): the gated deke (SDEKE) and the aim held through the release (AIM_HOLD) on
         super().__init__(team, version or bot.DEFAULT_VERSION)
         self.held = {}                           # button -> frames held (>0) or released (<0)
@@ -220,6 +258,8 @@ class SnesBot(bot.Bot):
         self.sdeke_on = sdeke
         self.cutin_on = cutin
         self.fh_only = forehand
+        self.plays_on = plays                 # the play library, chosen by the rollouts' tries (PLAYS)
+        self.force_tmpl = None                # snes_play_rollout.py: start this play at the next chance, whatever the fit
         self.patient = patient
         self.aim_hold_on, self.aim_hold = aim_hold, None
         self.lane_rng, self.lane_ok = random.Random(4243 + team), False
@@ -322,29 +362,58 @@ class SnesBot(bot.Bot):
                     self.phase, self.t = "sdeke", self.t
                 out_ = ["C"] + out_
             return out_
-        if self.phase not in ("carry", "free", "shot") or not (D["out"][0] <= out <= D["out"][1]) \
-                or vin < D["vin"] or near < D["room"]:
-            return None
-        Lx, Ly = 0 - m["x"], s * NET_Y - m["y"]
-        L = math.hypot(Lx, Ly) or 1
-        for k in self.theirs:
-            if P[k]["pos"] in (0, 0xFF):
-                continue
-            ko = NET_Y - s * P[k]["y"]
-            if ko < out and abs((P[k]["x"] - m["x"]) * Ly - (P[k]["y"] - m["y"]) * Lx) / L < D["lane"]:
-                return None                            # someone between him and the net
+        lib = deke_templates("snes_plays.json") if (self.plays_on or self.force_tmpl is not None) else deke_templates()
         mir = (1 if vx >= 0 else -1) if abs(vx) >= 0.2 else (-1 if ax > 0 else 1)
         state = dict(out=out, ax=mir * ax, vx=mir * vx, vin=vin, puck=mir * s * (P[PUCK]["x"] - m["x"]))
         sc = D["scale"]
-        best = min(((sum(((state[q] - t[q]) / sc[q]) ** 2 for q in sc) ** 0.5, k) for k, t in enumerate(deke_templates())))
-        if best[0] > D["near"]:
-            return None
-        t = deke_templates()[best[1]]
+        fit = lambda t: sum(((state[q] - t[q]) / sc[q]) ** 2 for q in sc) ** 0.5
+        if self.force_tmpl is not None:
+            if self.phase not in ("carry", "free", "shot"):
+                return None
+            best = (fit(lib[self.force_tmpl]), self.force_tmpl)
+            self.force_tmpl = None
+        else:
+            lo, hi = PLAYS["out"] if self.plays_on else D["out"]
+            if self.phase not in ("carry", "free", "shot") or not (lo <= out <= hi) \
+                    or vin < D["vin"] or near < (PLAYS["room"] if self.plays_on else D["room"]):
+                return None
+            Lx, Ly = 0 - m["x"], s * NET_Y - m["y"]
+            L = math.hypot(Lx, Ly) or 1
+            for k in self.theirs:
+                if P[k]["pos"] in (0, 0xFF):
+                    continue
+                ko = NET_Y - s * P[k]["y"]
+                if ko < out and abs((P[k]["x"] - m["x"]) * Ly - (P[k]["y"] - m["y"]) * Lx) / L < D["lane"]:
+                    return None                            # someone between him and the net
+            if self.plays_on:
+                x = self.play_state(P, me, s, g, mir)
+                cands = sorted((fit(t), k) for k, t in enumerate(lib))[:PLAYS["cands"]]
+                scored = [(play_chance(k, x), d, k) for d, k in cands]
+                scored = [c for c in scored if c[0] is not None]
+                if not scored:
+                    return None
+                p, d, k = max(scored)
+                if p < PLAYS["min"]:
+                    return None
+                best = (d, k)
+                self.note("play pick", p=round(p, 2), tmpl=k)
+            else:
+                best = min((fit(t), k) for k, t in enumerate(lib))
+                if best[0] > D["near"]:
+                    return None
+        t = lib[best[1]]
         self.phase, self.t = "sdeke", 0
         self.sd = {"mir": mir, "press": t["press"], "a": False, "k": best[1], "s": s, "path": t["path"], "o0": out,
                    "a0": mir * ax, "idx": 0, "ta": next((j for j, p in enumerate(t["press"]) if p[2]), len(t["press"]))}
         self.note("sdeke start", out=round(out), ax=round(ax), vx=round(vx, 2), d=round(best[0], 2), tmpl=best[1])
         return self.sdeke(P, me, s, g)
+
+    def play_state(self, P, me, s, g, mir):
+        """The moment as the rollouts keep it: out, across, speed across and in (mirrored to his motion), the goalie
+        across, and his hand in that frame (1 = a left-hander moving to his right)."""
+        m = P[me]
+        return [NET_Y - s * m["y"], mir * s * m["x"], mir * s * m["vx"], s * m["vy"],
+                mir * s * P[g]["x"] if g is not None else 0.0, float((m["left"] == 1) == (mir == 1))]
 
     def offence(self, P, me, s, g):
         was = self.phase
