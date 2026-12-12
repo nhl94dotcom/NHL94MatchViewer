@@ -13142,3 +13142,12 @@ team at the same second are one call; very strict = multiplier 6, goalie interfe
 All 330 games ended. Together: after two in a row the next call went against the same team 169 of 331 times off
 (51%) and 85 of 261 on (33%; the two weights alone give 2/3 : 3/2 = 31%); calls in all 930 off, 895 on (-4%, within
 the noise). No penalty type stands out on against off (very strict: all types 98% +- 7%).
+
+### The SNES bot against itself (2026-12-11)
+
+`scoring_map/snes_bot_vs.py`: snes_bot_run's setup with pad 2 on the other team, a SnesBot with its own options on each
+pad, each seed played twice with the sides swapped. Pad 2's team (cont2team $1C86) must be written after the menu's
+first START: that press gives pad 1 its team and clears the other pads' (written before it, pad 2 never joined:
+teampads and padside come from the cont words in StartGame). One trial pair, SNES Bot 4 on both pads: a person's
+skater on both teams throughout, Home 4-1, shots 9-11 (against the computer the bot has about 14 a side); the same
+bots on the same seed play the same game whichever is called A.
