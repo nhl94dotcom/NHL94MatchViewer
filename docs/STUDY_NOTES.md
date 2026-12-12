@@ -13354,3 +13354,5 @@ games()). The very strict NHL '95 pair are scratch copies (multiplier word $8997
   pass. 47 pairs against 105: -0.37 +- 0.27 goals a game (5.09 against 5.46); one-timer goals 1.28 against 0.91 a game
   as Home, imitated goals 2.87 against 3.55. Not kept (on trial in the code). Version 107: 105 with room 15 / abort
   11, in paired games against 105.
+- Version 107 against 105, 80 pairs: +0.06 +- 0.25 goals a game (5.14 against 5.08), won 88, lost 69, tied 3: the nearer
+  setting gives the Genesis bot nothing. 105 stays the default.
