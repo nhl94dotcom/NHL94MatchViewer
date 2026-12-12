@@ -305,6 +305,8 @@ class SnesBot(bot.Bot):
         self.fh_only = forehand
         self.plays_on = plays                 # the play library, chosen by the rollouts' tries (PLAYS)
         self.nn_on = nn                       # people's goals followed frame by frame (NNPLAY)
+        if isinstance(nn_cfg, str):                     # "room:15+abort:11" (snes_bot_vs's options)
+            nn_cfg = {k: float(v) for k, v in (p.split(":") for p in nn_cfg.split("+"))}
         self.nn_cfg = dict(NNPLAY, **(nn_cfg or {}))
         self.force_tmpl = None                # snes_play_rollout.py: start this play at the next chance, whatever the fit
         self.patient = patient

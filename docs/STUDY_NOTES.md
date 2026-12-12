@@ -13329,3 +13329,18 @@ games()). The very strict NHL '95 pair are scratch copies (multiplier word $8997
   row against the same team (retail 10 +- 8, SA-1 15 +- 7; World Cup only its first hour, 35 games a side). NHL '95's
   pairs fell 12-16 points.
 - Calls a game: SA-1 and World Cup level; retail 0.25 +- 0.15 fewer with the option on. No game failed to end.
+
+### GENS Bot 105 the default; SNES imitation settings, second round (2026-12-12)
+
+- `NHL94_BOT_VS=105,103` (bot_run.py, four processes by NHL94_BOT_FIRST), 116 pairs on swapped sides: 105 less 103
+  +0.96 +- 0.17 goals a game (5.53 +- 0.14 against 4.57 +- 0.14), won 141, lost 86, tied 5; penalties 2.41 against
+  2.55. 105's goals a game by play (first 114 pairs, as Home): imitated 3.75, one-timer 1.03, wrist 0.90; 103's:
+  one-timer 1.62, deke 1.62, wrist 1.34. Shots a game by kind: 105 imitated 14.5, one-timer passes 5.7, wrist 5.4;
+  103 passes 10.2, wrist 9.4, dekes 4.1. So the imitation takes over most carries and passes for a one-timer about
+  half as often. DEFAULT_VERSION 105; the page loads gen_play_frames.json (GEN_PY); tests/webbot_check.mjs passes.
+  A name clash found by the SNES page check before the push: Bot's switch is nn105 (SnesBot's is nn_on).
+- SNES settings at the same moments (snes_play_rollout variants, base SNES Bot 5, 897 moments in 28 games; scored
+  within 200 frames): the bot 6.13%; fire 2.2 14.38%, fire 3.0 14.49%, fire 4.0 14.49% (the firing limit past 2.2
+  changes nothing); from 35 out 14.60%; to 190 out 14.38%; room 15 / abort 11 (begun and kept nearer their skaters)
+  16.83% (+10.70 +- 1.40 against the bot; fire 2.2 +8.25 +- 1.30). The last is in paired whole games against SNES
+  Bot 6 (`snes_bot_vs.py vs_nnclose_2026-12-12 "nn_cfg=room:15+abort:11" ""`).

@@ -42,7 +42,7 @@ Q / E = L / R; on a gamepad the buttons sit in the SNES's places. The Controls b
 browser remembers it.
 
 **Can I choose how the bot plays?**
-Yes. On the Genesis the Bot menu offers the current version and recent ones ("GENS Bot 103" and so on); or add `?v=`
+Yes. On the Genesis the Bot menu offers the current version and recent ones ("GENS Bot 105" and so on); or add `?v=`
 and a version number to the page's address (for example `?v=97`). Newer versions aren't always stronger: each tries one idea.
 GENS Bot 102, marked "floater" in the menu, plays like the default but often skates across the crease for a
 backside floater: about as strong, a different style to face.
@@ -84,7 +84,8 @@ No. It only presses buttons while play is running. It lets go in menus, the paus
 ## How the bot decides
 
 **Is it AI or machine learning?**
-No. It's a set of hand-written rules (a Python program). Each rule comes from studying how people play the game:
+No network and no training. It's a set of hand-written rules (a Python program), plus a library of goals people scored
+in recorded games that it follows with the puck (see below). Each rule comes from studying how people play the game:
 how good players score, where they shoot from, how they defend. Each version was then tested in thousands of games
 played automatically.
 
@@ -99,6 +100,10 @@ It decides on every frame, so in principle yes. In practice it mostly plays set 
 than out-reacting you.
 
 **What does it do with the puck?**
+- With the puck and room in the attacking zone it follows people's goals (GENS Bot 105, SNES Bot 6): every frame it
+  finds the moment most like its own among goals people scored on the computer's goalie after carrying the puck in
+  (86 on the Genesis, 137 on the SNES), presses what that person pressed, and shoots only where a person shot. On
+  the Genesis that beat GENS Bot 103 by about a goal a game in 116 pairs of games (5.5 to 4.6).
 - On a breakaway, it skates to a set spot and dekes the goalie.
 - It passes across the slot to an open teammate for a one-timer.
 - It aims its wrist shots away from the goalie when he is off the line to the net.
