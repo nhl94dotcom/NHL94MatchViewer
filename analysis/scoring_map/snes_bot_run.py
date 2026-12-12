@@ -38,7 +38,7 @@ LANE_ON = os.environ.get("NHL94_SNES_LANE") != "0"   # snes_bot.LANE: the lane s
 PATIENT_ON = os.environ.get("NHL94_SNES_PATIENT") == "1"
 AIMHOLD_ON = os.environ.get("NHL94_SNES_AIMHOLD") != "0"   # snes_bot's aim_hold (AIM_HOLD)   # snes_bot's patient (PATIENT)
 SAFE_ON = os.environ.get("NHL94_SNES_SAFE") == "1"   # snes_bot's SAFE (2026-12-11, on trial)
-FOREHAND_ON = os.environ.get("NHL94_SNES_FOREHAND") == "1"     # snes_bot's forehand-only shots (2026-12-11, on trial)
+FOREHAND_ON = os.environ.get("NHL94_SNES_FOREHAND", "1") == "1"     # snes_bot's forehand-only shots: SNES Bot 5 (=0: SNES Bot 4)
 CUTIN_ON = os.environ.get("NHL94_SNES_CUTIN") == "1"           # snes_bot's cut-in (2026-12-11, on trial)
 KEEP = tuple(z for z in os.environ.get("NHL94_SNES_KEEP", "").split(",") if z)   # snes_bot's KEEP zones (2026-12-11, on trial)
 PASSHOLD_ON = os.environ.get("NHL94_SNES_PASSHOLD") == "1"   # snes_bot's PASS_HOLD (2026-12-11, on trial)

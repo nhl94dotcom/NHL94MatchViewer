@@ -46,8 +46,8 @@ Yes. On the Genesis the Bot menu offers the current version and recent ones ("GE
 and a version number to the page's address (for example `?v=97`). Newer versions aren't always stronger: each tries one idea.
 GENS Bot 102, marked "floater" in the menu, plays like the default but often skates across the crease for a
 backside floater: about as strong, a different style to face.
-On the SNES there is one bot, "SNES Bot 4": built on GENS Bot 99 with SNES additions (2 keeps clear of the goalie,
-3 now and then takes the one slapshot that scores on the SNES, 4 dekes the way people do;
+On the SNES there is one bot, "SNES Bot 5": built on GENS Bot 99 with SNES additions (2 keeps clear of the goalie,
+3 now and then takes the one slapshot that scores on the SNES, 4 dekes the way people do, 5 doesn't shoot long backhands;
 its own version numbers from here on: a GENS Bot and a SNES Bot with the same number are different bots).
 
 **How good is the SNES bot?**
@@ -68,6 +68,9 @@ puck crosses the body), and shoots only when it stands against the goalie as tha
 the puck. It also keeps its aim held until a wrist shot has left (it used to let go a frame early, and the shot went
 at the goalie). In 124 paired games against SNES Bot 3 it scored 0.6 goals a game more (+- 0.2) and won 65% of them
 against 60%; its dekes score about one shot in seven.
+SNES Bot 5 (2026-12-12) doesn't press shoot when the shot would be a backhand from more than 40 out (backhands only
+work from very close on the SNES): its long backhands fell by about 60%. In 68 paired games against SNES Bot 4 it
+scored the same (+0.05 goals a game, +- 0.16).
 
 **Will it mess with the menus?**
 No. It only presses buttons while play is running. It lets go in menus, the pause menu, replays and between periods.

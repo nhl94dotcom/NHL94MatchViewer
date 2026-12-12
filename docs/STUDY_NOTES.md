@@ -13237,7 +13237,9 @@ in the 6 games against 14, 18 and 11 in 12 on the earlier traces: not a measure.
 
 `snes_bot_vs.py vs_forehand_2026-12-12 "forehand" ""`: 68 pairs (140 games; the run was cut off near its hour): goals
 +0.05 +- 0.16 a game (2.57 against 2.52), shots -0.88 +- 0.39, won 62, lost 57, tied 21. No gain from only refusing
-the long backhand: the shot it takes instead is no better. Stays off; the gain, if any, is in getting to the forehand.
+the long backhand: the shot it takes instead is no better. The user kept it: SNES Bot 5, the default (snes_bot.py
+forehand=True, the web page, snes_bot_live "SNES 5"; `forehand=0` / NHL94_SNES_FOREHAND=0 is SNES Bot 4). It still
+took 18-19 backhands from over 40 out in 12 traced games against 48 (not traced: the test is at the press).
 
 ### Even-up calls on NHL '95 and the SNES: whole games, and the SNES's second build (2026-12-11)
 

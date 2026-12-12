@@ -1,4 +1,4 @@
-"""The SNES bot (snes_bot.py: SNES Bot 4) playing in RetroArch against a person (2026-12-11, the user: games against
+"""The SNES bot (snes_bot.py: SNES Bot 5) playing in RetroArch against a person (2026-12-11, the user: games against
 the bot to find where an expert beats it). bot_live.py's way on the SNES: the game's memory is read as the helper reads
 it (read-only, tools/systems/snes.py; SA-1 builds too), and controller 2 is played by key presses sent to RetroArch
 while it has the focus: no driver, nothing written to the emulator. Each new frame (FrameCount $0764 moves) the bot
@@ -16,7 +16,7 @@ python snes_bot_live.py test    press each key for a moment and check controller
                                 play running; it moves pad 2's skater a little)
 python snes_bot_live.py play    the bot plays controller 2
 
-Sessions are logged as bot_live.py's (bot_live_sessions.jsonl, version "SNES 4"), so the helper's recordings of these
+Sessions are logged as bot_live.py's (bot_live_sessions.jsonl, version "SNES 5"), so the helper's recordings of these
 games are marked as the bot's and left out of people's analyses."""
 import sys
 import time
@@ -29,7 +29,7 @@ from systems import snes as SNES  # noqa: E402
 
 FRAME, PERIOD, CLOCK, CLOCKSTOP, SFLAGS, GMODE, CONT2TEAM, PAD2 = 0x0764, 0x1630, 0x1632, 0x15D6, 0x15D8, 0x15D4, 0x1C86, 0x0778
 BLOCK = 0x2000
-NAME = "SNES 4"
+NAME = "SNES 5"
 KEYS = {"UP": 0x48, "DOWN": 0x4C, "LEFT": 0x4B, "RIGHT": 0x4D, "Y": 0x47, "B": 0x49, "A": 0x52}
 BITS = {"UP": 0x0800, "DOWN": 0x0400, "LEFT": 0x0200, "RIGHT": 0x0100, "A": 0x0080, "B": 0x8000, "Y": 0x4000}   # the pad word
 
