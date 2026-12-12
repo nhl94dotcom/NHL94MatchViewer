@@ -13233,6 +13233,29 @@ The user's three goals frame by frame: A with the skater facing straight up, the
 across (0 of 16 wider: now given up past 36 across); the goalie 1-5 off the line (the user's 6-9). 13 goals by the bot
 in the 6 games against 14, 18 and 11 in 12 on the earlier traces: not a measure. Still off; next a paired run.
 
+### SNES bot: people's goals imitated, fixed recordings against frame by frame (2026-12-12)
+
+The user: mimic how people score, from the recordings. People against the bots' recorded games, goals a game by kind
+(SNES: 167 person-sides against 25 of SNES Bot 4's games with the computer; Genesis: 126 against 16 of GENS Bot 99's):
+SNES all 3.56 / 3.00, one-timer 1.20 / 1.24, deke 1.34 / 0.80, in close 0.50 / 0.72, slot 0.17 / 0; Genesis all 3.90 /
+4.38, one-timer 1.46 / 2.56, deke 0.58 / 0.44, in close 0.70 / 1.00, slot 0.45 / 0. People's goals with their presses:
+SNES 594 in 87 games, Genesis 510 in 67.
+
+`snes_play_rollout.py` (states in memory): at each chance in the bot's games (its skater with the puck 70-150 out, no
+skater of theirs within 25) the same moment is played out 200 frames as the bot is and with each of 12 plays of
+snes_plays.json forced (137 solo goals on the computer's goalie). 412 moments, 4,944 forced plays: scored 5.7%, the
+bot as it is 6.8%; 58% ended at the gate (the goalie not where the person's was), 12% reached a shot (9.3% of those
+scored). The choice by each play's tries from like moments, judged on the games not used: 6.3% +- 1.2 against the
+bot's 6.8% and the nearest by fit's 5.3%: no fixed recording is worth choosing.
+
+Frame by frame (snes_bot NNPLAY, `nn`; snes_play_frames.json: the 137 goals' last 70 samples, mirrored by hand): each
+frame the recorded frame most like the bot's own (out, across, speed across and in, the goalie across, the puck beside
+him) and that person's presses; A only on a recorded A-press frame within "fire". 643 moments in 21 games, each
+variant against the bot as it is at the same moment, scored within 200 frames: the bot 6.84%; nn (fire 1.6) 14.31%
+(+7.47 +- 1.56); fire 1.1 9.64%; fire 2.2 16.80% (+9.95 +- 1.64); start 3 / drop 4.5 13.37%; stick 0 14.77%; stick 1.5
+13.84%. It reached a shot of its own at 39-52% of moments. Fire 2.2 the setting; whole paired games against SNES Bot 5
+next.
+
 ### SNES bot: forehand-only against SNES Bot 4 (2026-12-12)
 
 `snes_bot_vs.py vs_forehand_2026-12-12 "forehand" ""`: 68 pairs (140 games; the run was cut off near its hour): goals

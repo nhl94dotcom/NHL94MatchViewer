@@ -197,6 +197,33 @@ PLAYS = {"out": (70, 150), "room": 25, "scale": {"out": 12, "ax": 15, "vx": 0.4,
          "k": 12, "prior": (0.5, 6.0), "min": 0.18, "cands": 16}
 _VALUE = None
 
+# FRAME BY FRAME (2026-12-12): the rollouts' first 412 moments showed no fixed recording worth choosing (the best by
+# its tries 6.3% on games not used, the bot as it is 6.8%): 58% of forced plays ended at the gate, the goalie not
+# where the person's had been. People do not replay presses, they answer the goalie. So each frame the bot finds the
+# recorded frame most like its own (snes_play_frames.json, `snes_deke_inputs.py --solo --frames=`: the 137 goals'
+# last 70 samples each; out, across, speed across and in, the goalie across, the puck beside him; mirrored by hand,
+# every shooter a left-hander) and presses what that person pressed there; the frame after the one it last followed
+# is favoured by "stick" so it follows one person's goal while that still fits and changes to another's when it
+# doesn't. A goes down only on a recorded A-press frame within "fire" of its own (the gate, for every goal at once);
+# from there that goal's presses are played to the end. Begun within "start", dropped past "drop" or with a skater
+# of theirs within "abort".
+NNPLAY = {"out": (55, 150), "room": 22, "scale": (10.0, 10.0, 0.5, 0.5, 4.0, 8.0), "start": 2.0, "drop": 3.2, "fire": 2.2,
+          "stick": 0.6, "abort": 16, "band": 28, "ahead": 3}
+_FRAMES = None
+
+
+def play_frames():
+    global _FRAMES
+    if _FRAMES is None:
+        import json
+        from pathlib import Path
+        T = json.loads(Path(__file__).with_name("snes_play_frames.json").read_text())
+        for t in T:
+            fr = t["fr"]
+            t["ta"] = next((i for i in range(1, len(fr)) if fr[i][8] and not fr[i - 1][8]), None)
+        _FRAMES = [t for t in T if t["ta"] is not None]
+    return _FRAMES
+
 
 def play_value():
     """snes_play_value.json: {template: [[out, ax, vx, vin, gx, hand, goal], ...]} from the rollouts ({} without it)."""
@@ -250,7 +277,7 @@ class _Score:
 
 class SnesBot(bot.Bot):
     def __init__(self, team=0, version=None, lane=True, ot_aim=True, careful=True, sdeke=True, patient=False, aim_hold=True,
-                 home=False, pass_hold=False, safe=False, keep=(), cutin=False, forehand=True, plays=False):       # forehand: SNES Bot 5 (2026-12-12)
+                 home=False, pass_hold=False, safe=False, keep=(), cutin=False, forehand=True, plays=False, nn=False, nn_cfg=None):       # forehand: SNES Bot 5 (2026-12-12)
         # SNES Bot 4 (2026-12-11, the user): the gated deke (SDEKE) and the aim held through the release (AIM_HOLD) on
         super().__init__(team, version or bot.DEFAULT_VERSION)
         self.held = {}                           # button -> frames held (>0) or released (<0)
@@ -259,6 +286,8 @@ class SnesBot(bot.Bot):
         self.cutin_on = cutin
         self.fh_only = forehand
         self.plays_on = plays                 # the play library, chosen by the rollouts' tries (PLAYS)
+        self.nn_on = nn                       # people's goals followed frame by frame (NNPLAY)
+        self.nn_cfg = dict(NNPLAY, **(nn_cfg or {}))
         self.force_tmpl = None                # snes_play_rollout.py: start this play at the next chance, whatever the fit
         self.patient = patient
         self.aim_hold_on, self.aim_hold = aim_hold, None
@@ -408,6 +437,66 @@ class SnesBot(bot.Bot):
         self.note("sdeke start", out=round(out), ax=round(ax), vx=round(vx, 2), d=round(best[0], 2), tmpl=best[1])
         return self.sdeke(P, me, s, g)
 
+    def nnplay(self, P, me, s, g):
+        """People's goals followed frame by frame (NNPLAY): Genesis buttons, or None for the rest of the play."""
+        D, m = self.nn_cfg, P[me]
+        if g is None:
+            return None
+        hm = 1 if m["left"] == 1 else -1
+        out = NET_Y - s * m["y"]
+        near = min((math.hypot(P[k]["x"] - m["x"], P[k]["y"] - m["y"]) for k in self.theirs
+                    if P[k]["pos"] not in (0, 0xFF)), default=999)
+        on = self.phase == "nn"
+        if on:
+            self.t += 1
+            if near < D["abort"]:
+                self.note("nn off", near=round(near), out=round(out))
+                self.phase, self.t = "carry", 0
+                return None
+        elif self.phase not in ("carry", "free", "shot") or not (D["out"][0] <= out <= D["out"][1]) or near < D["room"] \
+                or s * m["vy"] < 0.3:
+            return None
+        x = (out, hm * s * m["x"], hm * s * m["vx"], s * m["vy"], hm * s * P[g]["x"], hm * s * (P[PUCK]["x"] - m["x"]))
+        sc, band, fire, stick, ahead = D["scale"], D["band"], D["fire"], D["stick"], D["ahead"]
+        lk, li = self.nn_at if on else (-1, -1)
+        best = (1e9, -1, -1)
+        for k, t in enumerate(play_frames()):
+            fr, ta = t["fr"], t["ta"]
+            for i in range(ta + 1):
+                r = fr[i]
+                if abs(r[0] - out) > band:
+                    continue
+                d = (((r[0] - x[0]) / sc[0]) ** 2 + ((r[1] - x[1]) / sc[1]) ** 2 + ((r[2] - x[2]) / sc[2]) ** 2
+                     + ((r[3] - x[3]) / sc[3]) ** 2 + ((r[4] - x[4]) / sc[4]) ** 2 + ((r[5] - x[5]) / sc[5]) ** 2) ** 0.5
+                if i == ta and d > fire:
+                    continue                                   # the A press only from where a person pressed it
+                if k == lk and li < i <= li + ahead:
+                    d -= stick
+                if d < best[0]:
+                    best = (d, k, i)
+        d, k, i = best
+        if k < 0 or d > (D["drop"] if on else D["start"]):
+            if on:
+                self.note("nn drop", d=round(d, 2), out=round(out))
+                self.phase, self.t = "carry", 0
+            return None
+        t = play_frames()[k]
+        if not on:
+            self.note("nn start", out=round(out), ax=round(s * m["x"]), d=round(d, 2), goal=k)
+            self.phase, self.t = "nn", 0
+        self.nn_at = (k, i)
+        side, din = t["fr"][i][6], t["fr"][i][7]
+        dx, dy = s * hm * side, s * din
+        out_ = pad(dir_to(dx, dy)) if dx or dy else []
+        if i == t["ta"]:
+            press = [r[6:9] for r in t["fr"][i:]] + t["post"]
+            self.note("shot", kind="nn", out=round(out), ax=round(s * m["x"]), d=round(d, 2), goal=k,
+                      goff=round(self.goalie_off(P, me, g, s), 1))
+            self.sd = {"mir": hm, "press": press, "a": True, "k": k, "s": s, "idx": 1, "ta": 0}
+            self.phase, self.t = "sdeke", 0             # step() plays the goal's presses to their end
+            return ["C"] + out_
+        return out_
+
     def play_state(self, P, me, s, g, mir):
         """The moment as the rollouts keep it: out, across, speed across and in (mirrored to his motion), the goalie
         across, and his hand in that frame (1 = a left-hander moving to his right)."""
@@ -493,6 +582,12 @@ class SnesBot(bot.Bot):
             if out is not None:
                 return out
         if self.phase == "cutin":
+            self.phase, self.t = "carry", 0
+        if self.nn_on:
+            out = self.nnplay(P, me, s, g)
+            if out is not None:
+                return out
+        if self.phase == "nn":
             self.phase, self.t = "carry", 0
         if self.sdeke_on:
             out = self.sdeke(P, me, s, g)
@@ -695,6 +790,12 @@ class SnesBot(bot.Bot):
                 self.phase, self.t = "shot", 15
             elif owner != me or me is None:                  # the puck lost before A
                 self.note("sdeke lost", t=self.t)
+                self.phase, self.t = "free", 0
+        if self.phase == "nn":
+            P, owner = self.read(e)
+            me = next((k for k in self.mine if P[k]["flags"] & 8), None)
+            if owner != me or me is None:
+                self.note("nn lost", t=self.t)
                 self.phase, self.t = "free", 0
         if self.phase == "cutin":
             st = self.ci

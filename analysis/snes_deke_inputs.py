@@ -186,11 +186,36 @@ def templates(rows_with_tl, out_path):
     print(f"{len(T)} templates -> {out_path}")
 
 
+FRAMES = 70                                   # samples kept before the release for the frame library
+
+
+def frames(rows_with_tl, out_path):
+    """The same goals frame by frame for the SNES bot's frame-by-frame imitation (snes_bot NNPLAY): per goal, each of
+    the last FRAMES samples as [out, across, speed across, speed in (over 6 samples), the goalie across, the puck
+    beside him, d-pad side, d-pad in, A], then the presses after the release; all in the attacker's frame mirrored by
+    HAND so every shooter is a left-hander (a right-hander's left is stored as right)."""
+    T = []
+    for d in rows_with_tl:
+        if not d["goal"] or d["gk"] != "computer":
+            continue
+        tl, hm = d["tl"], (1 if d["left"] else -1)
+        i0 = max(6, len(tl) - 1 - FRAMES)
+        fr = []
+        for i in range(i0, len(tl)):
+            r, b = tl[i], tl[i - 6]
+            fr.append([round(r["out"], 1), round(hm * r["ax"], 1), round(hm * (r["ax"] - b["ax"]) / 6, 2), round(-(r["out"] - b["out"]) / 6, 2),
+                       round(hm * r["gax"], 1), round(hm * (r["pax"] - r["ax"]), 1), hm * r["side"], r["din"], int(r["a"])])
+        T.append(dict(move=d.get("move"), fr=fr, post=[[hm * x, y, z] for x, y, z in d["post"]]))
+    Path(out_path).write_text(json.dumps(T, separators=(",", ":")))
+    print(f"{len(T)} goals, {sum(len(t['fr']) for t in T)} frames -> {out_path}")
+
+
 def main(args):
     global SOLO
     SOLO = "--solo" in args
     lst = "--list" in args
     tout = next((a.split("=", 1)[1] for a in args if a.startswith("--templates=")), None)
+    fout = next((a.split("=", 1)[1] for a in args if a.startswith("--frames=")), None)
     args = [a for a in args if not a.startswith("--")]
     if not args:
         home = Path.home() / "Documents"
@@ -204,12 +229,14 @@ def main(args):
             continue
         for d in deke_rows(m, fn.stem):
             d.update(describe(d))
-            if tout:
+            if tout or fout:
                 full.append(dict(d))
             del d["tl"]
             rows.append(d)
     if tout:
         templates(full, tout)
+    if fout:
+        frames(full, fout)
     print(f"{len(rows)} dekes by people, {sum(r['goal'] for r in rows)} goals")
     for gk in ("computer", "person", "taken over"):
         L = [r for r in rows if r["gk"] == gk]

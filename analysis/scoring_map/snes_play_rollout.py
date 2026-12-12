@@ -14,6 +14,10 @@ goal], which snes_bot's `plays` reads (play_chance: a play's tries from the most
 `report RUN.jsonl ...`: tries, goals, by play and by fit. `evaluate RUN.jsonl ...`: the choice judged on games it
 has not seen (the moments split by game), against the bot as it is, a play at random and the nearest by fit.
 
+Variants mode (NHL94_PLAY_VARIANTS = {"name": {bot attribute: value, ...}, ...}, a dict value laid over the bot's):
+each variant of the bot played out at each chance in place of the forced plays; `variants RUN.jsonl ...` reports each
+against the bot as it is at the same moments.
+
 python snes_play_rollout.py play OUT.jsonl FIRST GAMES [MINUTES] [options for the base bot]   |   report ...   |   evaluate RUN.jsonl ...   |   value OUT.json RUN.jsonl ..."""
 import copy
 import json
@@ -28,6 +32,7 @@ sys.path.insert(0, str(HERE))
 
 WINDOW, GAP, NEAR, RANDOM = 200, 40, 9, 3
 OUT, ROOM = (70, 150), 25
+VARIANTS = None       # variants mode: [(name, {bot attribute: value})] played out in place of the forced plays
 
 
 def play(out, first, games, minutes=1e9, opts=None):
@@ -106,18 +111,22 @@ def play(out, first, games, minutes=1e9, opts=None):
                             if P[k]["pos"] not in (0, 0xFF) and NET_Y - s * P[k]["y"] < o), default=999)
                 raw, b0, c0 = e.serialize(), copy.deepcopy(b), counts()
                 seeds = ((0x51D3 + 0x0101 * frame) & 0xFFFF or 1, (0x2F4B + 0x0033 * n) & 0xFFFF or 1)
-                for d, k in [(None, None)] + picks:
+                for d, k in [(None, None)] + (picks if VARIANTS is None else [(None, name) for name, _ in VARIANTS]):
                     e.unserialize(raw)
                     bot = copy.deepcopy(b0)
                     n0 = len(bot.log)
-                    if k is not None:
+                    if VARIANTS is not None and k is not None:
+                        for a, v in dict(VARIANTS)[k].items():
+                            setattr(bot, a, dict(getattr(bot, a), **v) if isinstance(v, dict) else v)
+                    elif k is not None:
                         bot.force_tmpl = k
                     m.setw(R.SEED, seeds[0])
                     m.setw(R.SEED + 2, seeds[1])
                     run(bot, WINDOW)
                     c = [a - z for a, z in zip(counts(), c0)]
                     ev = Counter((v["ev"] + (":" + str(v["kind"]) if v["ev"] == "shot" else "")) for v in bot.log[n0:]
-                                 if v["ev"] in ("shot", "sdeke start", "sdeke no shot", "sdeke off", "sdeke lost", "lost"))
+                                 if v["ev"] in ("shot", "sdeke start", "sdeke no shot", "sdeke off", "sdeke lost", "lost",
+                                                "nn start", "nn off", "nn drop", "nn lost"))
                     f.write(json.dumps(dict(game=n, f=frame, tmpl=k, fit=None if d is None else round(d, 2), x=x, near=round(near),
                                             lane=round(lane), ok=all(0 <= v <= 20 for v in c), gf=c[0], ga=c[1], sf=c[2], sa=c[3],
                                             ev=dict(ev))) + "\n")
@@ -232,6 +241,31 @@ def evaluate(files, k=12, prior=(0.5, 6.0)):
             print(f"   {lo:.2f}-{hi:.2f}: {sum(v):4d} of {len(v):5d} ({100 * sum(v) / len(v):4.1f}%)")
 
 
+def variants(files):
+    """Variants mode's report: each variant against the bot as it is at the same moments."""
+    R = load(files)
+    by = defaultdict(dict)
+    for r in R:
+        by[(r["game"], r["f"])][r["tmpl"]] = r
+    names = sorted({r["tmpl"] for r in R if r["tmpl"] is not None})
+    print(f"{len(by)} moments in {len({g for g, _ in by})} games, {WINDOW} frames each")
+    for nm in [None] + names:
+        L = [(v[nm], v[None]) for v in by.values() if nm in v and None in v]
+        n = len(L)
+        if not n:
+            continue
+        g = sum(a["gf"] > 0 for a, _ in L) / n
+        diff = [(a["gf"] > 0) - (b["gf"] > 0) for a, b in L]
+        md = sum(diff) / n
+        sd = (sum((x - md) ** 2 for x in diff) / max(1, n - 1)) ** 0.5 / n ** 0.5
+        ev = Counter()
+        for a, _ in L:
+            for k_, c in a["ev"].items():
+                ev[k_] += c
+        print(f"   {str(nm or 'the bot as it is'):28s} scored {100 * g:5.2f}%  less the bot {100 * md:+5.2f} +- {100 * sd:.2f}  shots {sum(a['sf'] for a, _ in L) / n:.2f}"
+              f"  against {100 * sum(a['ga'] > 0 for a, _ in L) / n:.2f}%  " + ", ".join(f"{k_} {c / n:.2f}" for k_, c in sorted(ev.items()) if k_.startswith(("nn", "shot"))))
+
+
 def value(out, files):
     t = defaultdict(list)
     for r in load(files):
@@ -242,7 +276,12 @@ def value(out, files):
 
 
 if __name__ == "__main__":
-    if sys.argv[1] == "play":
+    if sys.argv[1] == "variants":
+        variants(sys.argv[2:])
+    elif sys.argv[1] == "play":
+        import os
+        if os.environ.get("NHL94_PLAY_VARIANTS"):
+            VARIANTS = [(k, v) for k, v in json.loads(os.environ["NHL94_PLAY_VARIANTS"]).items()]
         rest = sys.argv[5:]
         mins = float(rest[0]) if rest and rest[0].replace(".", "").isdigit() else 1e9
         import snes_bot_vs
