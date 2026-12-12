@@ -151,8 +151,13 @@ SAFE = {"room": 40, "lane": 22, "goalie_wait": 120, "zone": 89}
 # First trace (12 games, hand_trace3): 1 of 21: entered slowly, the cut held 34 frames took him to the middle (11 let
 # go within 12 of it) and A came by the clock at 72-89 out, 6 on the backhand. So: at speed only, the cut ended once he
 # is "keep_ax" of his start across, A by place ("shoot" out) and only on the forehand, still on his side.
+# Third trace (6 games, cut_trace5-7): every try ended "no shot": the skater, off his wing, was turned up and out, the
+# net on his backhand (with the test off, 6 of 7 swings were backhands, as backhand() said). The user's three: A with
+# the skater facing straight up (the net 23-33 degrees to his forehand side). So: off his wing he shoots facing straight
+# up, on his own wing turned up and out; A at 72 out for 4 frames (the swing starts some 13 frames after the press).
+# 33 shots in 6 games, all forehands, at 47-62 out: 3 goals, all from within 35 across (0 of 16 wider: "max_ax").
 CUTIN = {"out": (125, 160), "ax": (30, 130), "vin": 1.8, "room": 35, "lane": 22, "spot": (30, 50), "turn": 96, "turn_ax": 26,
-         "keep_ax": 0.75, "cut_max": 22, "in": 30, "in_up": 4, "shoot": 66, "min_out": 40, "min_ax": 14, "a": 8, "hold": 8, "abort": 14}
+         "keep_ax": 0.75, "cut_max": 22, "in": 30, "in_up": 4, "shoot": 72, "min_out": 40, "min_ax": 14, "max_ax": 36, "a": 4, "hold": 8, "abort": 14}
 
 
 # Forehand only (2026-12-11, the user: forehands "way more effective" on the SNES, a backhand "only works from very
@@ -377,7 +382,7 @@ class SnesBot(bot.Bot):
                     return go(-side, 0)
             if st["stage"] == "in":
                 if out <= D["shoot"] or st["t"] >= D["in"]:
-                    if out > D["shoot"] + 8 or out < D["min_out"] or abs(ax) < D["min_ax"] or side * ax < 0 \
+                    if out > D["shoot"] + 8 or out < D["min_out"] or abs(ax) < D["min_ax"] or abs(ax) > D["max_ax"] or side * ax < 0 \
                             or backhand(m, s * NET_Y):
                         self.note("cutin no shot", out=round(out), ax=round(ax))
                         self.phase, self.t = "carry", 0
@@ -386,15 +391,17 @@ class SnesBot(bot.Bot):
                     self.note("shot", kind="cutin", out=round(out), ax=round(ax), goff=round(self.goalie_off(P, me, g, s), 1))
                     self.phase, self.t = "cutin", 0     # note("shot") sets bot.py's "shot" phase, which presses nothing
                 else:
-                    return go(side if st["t"] >= D["in_up"] else 0, 1)
+                    return go(side * st["same"] if st["t"] >= D["in_up"] else 0, 1)
             if st["t"] < D["a"]:
-                return ["C"] + go(side, 1)
+                return ["C"] + go(side * st["same"], 1)
             if st["t"] < D["a"] + D["hold"]:
-                return go(side, 1)
+                return go(side * st["same"], 1)
             self.phase, self.t = "carry", 0
             return None
-        if self.phase not in ("carry", "free") or (m["left"] == 1) != (side == 1):
-            return None                                 # only onto the forehand: a right-hander from the left wing
+        if self.phase not in ("carry", "free"):
+            return None
+        same = int((m["left"] == 1) == (side == -1))    # on his own wing (a left-hander on the left): he turns back up and
+                                                        # out, the net on his forehand; off it he shoots facing straight up
         if not (D["out"][0] <= out <= D["out"][1] and D["ax"][0] <= abs(ax) <= D["ax"][1]) or vin < D["vin"] or near < D["room"]:
             return None
         tx, ty = s * side * D["spot"][0], s * (NET_Y - D["spot"][1])       # where he lets go
@@ -407,7 +414,7 @@ class SnesBot(bot.Bot):
             if -10 < along < L + 20 and abs((P[k]["x"] - m["x"]) * Ly - (P[k]["y"] - m["y"]) * Lx) / L < D["lane"]:
                 return None
         self.phase, self.t = "cutin", 0
-        self.ci = {"side": side, "stage": "cut", "t": 0, "s": s, "ax0": abs(ax)}
+        self.ci = {"side": side, "stage": "cut", "t": 0, "s": s, "ax0": abs(ax), "same": same}
         self.note("cutin start", out=round(out), ax=round(ax))
         return go(-side, 0)
 
@@ -626,7 +633,7 @@ class SnesBot(bot.Bot):
                 self.frame += 1
                 st["t"] += 1
                 if st["t"] < CUTIN["a"] + CUTIN["hold"]:
-                    d = pad(dir_to(st["s"] * st["side"], st["s"]))
+                    d = pad(dir_to(st["s"] * st["side"] * st["same"], st["s"]))
                     return list(set(d) | ({"A"} if st["t"] < CUTIN["a"] else set()))
                 self.phase, self.t = "shot", 15
             else:

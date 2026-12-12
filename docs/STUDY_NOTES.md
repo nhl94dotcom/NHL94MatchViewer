@@ -13223,6 +13223,16 @@ ROMs matched their CRCs; on against off differ in the checksum, the hook and the
   Any PenBuf entry but 0 and $34 counts as pending (a goal, whistle, icing; 0 of 443 rolls); a full log ($41) holds
   its last run for the rest of the game.
 
+### SNES bot's cut-in: why it never shot (2026-12-11)
+
+Six games with every cut-in note kept: 12 starts, 12 "no shot" at the shooting point; with `backhand()` switched off,
+6 of 7 swings were backhands, as it had said. The play turned the off-wing skater up and out, the net on his backhand.
+The user's three goals frame by frame: A with the skater facing straight up, the net 23-33 degrees to his forehand side
+(the limit 34). Changed: off his wing he shoots facing straight up, on his own wing turned up and out; A at 72 out for
+4 frames. Six games: 52 starts, 33 shots, all forehands, at 47-62 out (the user's 41-51), 3 goals, all from within 35
+across (0 of 16 wider: now given up past 36 across); the goalie 1-5 off the line (the user's 6-9). 13 goals by the bot
+in the 6 games against 14, 18 and 11 in 12 on the earlier traces: not a measure. Still off; next a paired run.
+
 ### Even-up calls on NHL '95 and the SNES: whole games, and the SNES's second build (2026-12-11)
 
 Computer against computer, 5-minute periods, nothing held or overwritten, an hour of six gentle workers per system
