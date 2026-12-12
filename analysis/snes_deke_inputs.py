@@ -87,7 +87,7 @@ def deke_rows(m, name):
             post.append([sg * ((1 if word & RIGHT else 0) - (1 if word & LEFT else 0)),
                          sg * ((1 if word & UP else 0) - (1 if word & DOWN else 0)), int(bool(word & A_BIT))])
         gkind = "taken over" if "gTake" in s else ("person" if s.get("gctl") == "human" else "computer")
-        yield dict(game=name, goal=s["result"] == "goal", gk=gkind, xg=s.get("xg", 0), tl=tl, post=post, aim=(s.get("aim") or {}).get("d"))
+        yield dict(game=name, goal=s["result"] == "goal", gk=gkind, left=m["mirror"][f * K + k] != "1", xg=s.get("xg", 0), tl=tl, post=post, aim=(s.get("aim") or {}).get("d"))
 
 
 def smooth(tl, i, key, n=3):
@@ -160,7 +160,9 @@ def templates(rows_with_tl, out_path):
     """People's goals by the deke against the computer's goalie as press templates for the SNES bot (snes_bot SDEKE
     "templates"): the state 45 samples before the release (out, across, speed in and across over 6 samples, the puck
     beside the skater), in the attacker's frame mirrored so the skater moves to +across, and each sample's presses from
-    there to 6 after the release (side +1 = the way he moved, din +1 = in, a)."""
+    there to 6 after the release (side +1 = the way he moved, din +1 = in, a). `left`: the shooter's hand in that
+    mirrored frame (a left-hander moving to his left is stored as a right-hander moving to his right): the match
+    file's mirror flag is the player's hand (drawn mirrored = right-handed), fixed all game."""
     T = []
     for d in rows_with_tl:
         if not d["goal"] or d["gk"] != "computer":
@@ -171,7 +173,7 @@ def templates(rows_with_tl, out_path):
         vx = (st["ax"] - tl[i0 - 6]["ax"]) / 6
         vin = -(st["out"] - tl[i0 - 6]["out"]) / 6
         mir = 1 if vx >= 0 else -1
-        T.append(dict(out=st["out"], ax=mir * st["ax"], vx=mir * vx, vin=vin, puck=mir * (st["pax"] - st["ax"]),
+        T.append(dict(left=d["left"] == (mir == 1), out=st["out"], ax=mir * st["ax"], vx=mir * vx, vin=vin, puck=mir * (st["pax"] - st["ax"]),
                       gax=mir * st["gax"], press=[[mir * r["side"], r["din"], int(r["a"])] for r in tl[i0:]]
                       + [[mir * x, y, z] for x, y, z in d["post"]],
                       path=[[r["out"], mir * r["ax"], round(r["goff"], 1), mir * (r["pax"] - r["ax"]), mir * r["gax"]] for r in tl[i0:]]))

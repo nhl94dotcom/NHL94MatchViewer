@@ -13183,3 +13183,42 @@ goals of attempts; the computer's goalie all through 115 of 277, a person's 93 o
 
 From wide, cut to the middle and never go wider; from his left is the better side; begin 100-130 out, not inside 60;
 against a person's goalie end beside him, against the computer's in front of him moving across.
+
+### SNES Bot 4 at the net: forehands, and the user's cut-in (2026-12-11, on trial)
+
+The user after three games against SNES Bot 4 (7-2, 9-1, 7-1): forehand shots are far more effective than backhands on
+the SNES, a backhand only from very close; the bot is easy to knock down (it doesn't avoid defenders or pass to
+space), gets a skater stuck on its own goalie or net, and one score "isn't really a deke": three of his goals, each a
+wrist shot by an off-wing skater (a right-hander from the left): the d-pad straight across to the middle from about
+140 out to 91-100 out, then up and back toward the wing, A at 60-69 out, the puck away on the forehand at 41-51 out and
+21-30 across, at the near post; the computer's goalie 6-9 off the line, not pulled. (The converter calls these dekes.)
+People's cut-ins from wide aimed back to the near side 45 of 102 against the computer's goalie, 24 of 73 a person's;
+aimed on across 20 of 37 and 22 of 61.
+
+- **Hands.** People's wrist shots (recorded SNES games): forehand 244 of 934, backhand 122 of 506; under 40 out 48%
+  and 52%, 80-120 out 15% and 8%; slapshots 169 forehand to 30 backhand. In the user's games he shot 35 forehands and 7
+  backhands, the bot 6 and 10. The bot in 12 traced games against the computer: backhands from over 40 out 1 of 48,
+  forehands 8 of 71. Which swing it is, measured on 185 recorded swings: the net's direction against the facing, a
+  left-hander's a backhand with the net 45+ degrees to his left, a right-hander's to his right.
+- **`forehand`** (snes_bot, NHL94_SNES_FOREHAND=1, off): a skater's shot press dropped when the swing would be a
+  backhand from over 40 out. **`cutin`** (NHL94_SNES_CUTIN=1, off): the user's presses by place. Same 12 games, both
+  on: wrist-shot goals 14 of 162 -> 18 of 144, long backhands 48 -> 19; the cut-in 1 of 21 (entered slowly, cut to the
+  middle, A by the clock at 72-89 out, 6 backhands). Tightened (at speed, the cut ended a quarter of the way in, A by
+  place, forehand only): it never shot in 12 games (11 wrist-shot goals of 130). Not yet a play; next, its attempts
+  note by note.
+
+### NOSE4Web's Even-up calls on NHL '95 and the SNES, the roll (2026-12-11)
+
+`gen95_even_up_check.py` (gen_even_up_check's cases at NHL '95's addresses: PenSum $FFC196, sflags9 $FFBF06 bits 1 /
+2, the hook at $8997C, loggers in $FFDD00-$FFDFFF) and `snes_even_up_check.py` (two loggers in empty ROM at $9B:D000,
+notes at $7F:FF00 or BW-RAM $40:FF00; 38 set cases and random logs / PenBuf lists replayed at each roll). All ten
+ROMs matched their CRCs; on against off differ in the checksum, the hook and the code (168 / 244 bytes).
+- NHL '95 and W18: 22,968 rolls on the on ROMs, none wrong (a person's on nhl95 only); off 5,184 unchanged. A call is
+  in PenSum only at the whistle (54 of 54), its bit set 179-563 frames before; the bit clears 116-267 frames AFTER the
+  entry is logged (clock stopped): one call counted twice for that stretch, no roll seen in it.
+- SNES retail, SA-1, World Cup (an SA-1 ROM, map byte $23): 20,238 rolls, one flagged in the first retail run (a poked
+  pending entry the game acted on; not traced), the later runs none. A and X 16-bit at the jml on every roll; objects
+  0-5 home; the lean applied last (after the pad doubling and the near-puck halving); the shift sum for x2/3 equal to
+  2 d0 // 3 or one below in play (3 below at most, d0 632). Both teams pending: no lean (code and set cases only).
+  Any PenBuf entry but 0 and $34 counts as pending (a goal, whistle, icing; 0 of 443 rolls); a full log ($41) holds
+  its last run for the rest of the game.

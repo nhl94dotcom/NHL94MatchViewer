@@ -38,6 +38,8 @@ LANE_ON = os.environ.get("NHL94_SNES_LANE") != "0"   # snes_bot.LANE: the lane s
 PATIENT_ON = os.environ.get("NHL94_SNES_PATIENT") == "1"
 AIMHOLD_ON = os.environ.get("NHL94_SNES_AIMHOLD") != "0"   # snes_bot's aim_hold (AIM_HOLD)   # snes_bot's patient (PATIENT)
 SAFE_ON = os.environ.get("NHL94_SNES_SAFE") == "1"   # snes_bot's SAFE (2026-12-11, on trial)
+FOREHAND_ON = os.environ.get("NHL94_SNES_FOREHAND") == "1"     # snes_bot's forehand-only shots (2026-12-11, on trial)
+CUTIN_ON = os.environ.get("NHL94_SNES_CUTIN") == "1"           # snes_bot's cut-in (2026-12-11, on trial)
 KEEP = tuple(z for z in os.environ.get("NHL94_SNES_KEEP", "").split(",") if z)   # snes_bot's KEEP zones (2026-12-11, on trial)
 PASSHOLD_ON = os.environ.get("NHL94_SNES_PASSHOLD") == "1"   # snes_bot's PASS_HOLD (2026-12-11, on trial)
 HOME_ON = os.environ.get("NHL94_SNES_HOME") == "1"      # snes_bot's HOME: the slot held in our end (2026-12-11, on trial)
@@ -82,7 +84,7 @@ def game(rom, n, cvc=False):
     if cvc:
         computer_only(m)
     else:
-        b = SnesBot(team, VERSION, lane=LANE_ON, ot_aim=OT_AIM, careful=CAREFUL, sdeke=SDEKE_ON, patient=PATIENT_ON, aim_hold=AIMHOLD_ON, home=HOME_ON, pass_hold=PASSHOLD_ON, safe=SAFE_ON, keep=KEEP)
+        b = SnesBot(team, VERSION, lane=LANE_ON, ot_aim=OT_AIM, careful=CAREFUL, sdeke=SDEKE_ON, patient=PATIENT_ON, aim_hold=AIMHOLD_ON, home=HOME_ON, pass_hold=PASSHOLD_ON, safe=SAFE_ON, keep=KEEP, cutin=CUTIN_ON, forehand=FOREHAND_ON)
     frames, stopped, still, ms, steps = 0, 0, 0, 0.0, 0
     per = lambda base, t: sum(m.w(base + 4 * p + 2 * t) for p in range(3))
     score, goal_log = [per(GOALS_P, 0), per(GOALS_P, 1)], []
@@ -174,7 +176,7 @@ def game(rom, n, cvc=False):
     if bad:
         goals, shots = kept
     us = team
-    return dict(game=n, rom=Path(rom).name, cvc=cvc, version=None if cvc else VERSION, lane=None if cvc else LANE_ON, ot_aim=None if cvc else OT_AIM, careful=None if cvc else CAREFUL, sdeke=None if cvc else SDEKE_ON, patient=None if cvc else PATIENT_ON, aim_hold=None if cvc else AIMHOLD_ON, home=None if cvc else HOME_ON, pass_hold=None if cvc else PASSHOLD_ON, safe=None if cvc else SAFE_ON, keep=None if cvc else list(KEEP), calls=calls, side=us, frames=frames,
+    return dict(game=n, rom=Path(rom).name, cvc=cvc, version=None if cvc else VERSION, lane=None if cvc else LANE_ON, ot_aim=None if cvc else OT_AIM, careful=None if cvc else CAREFUL, sdeke=None if cvc else SDEKE_ON, patient=None if cvc else PATIENT_ON, aim_hold=None if cvc else AIMHOLD_ON, home=None if cvc else HOME_ON, pass_hold=None if cvc else PASSHOLD_ON, safe=None if cvc else SAFE_ON, keep=None if cvc else list(KEEP), cutin=None if cvc else CUTIN_ON, forehand=None if cvc else FOREHAND_ON, calls=calls, side=us, frames=frames,
                 done=m.w(GSP) >= 3, counts_from_play=bad, optpen_found=optpen, goals=goals, shots=shots,
                 gf=goals[us], ga=goals[1 - us], sf=shots[us], sa=shots[1 - us],
                 checks=[m.w(CHECKS), m.w(CHECKS + 2)], penalties=[m.w(PENS), m.w(PENS + 2)],

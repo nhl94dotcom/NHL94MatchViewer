@@ -141,6 +141,35 @@ PASS_HOLD = {"frames": 10}
 SAFE = {"room": 40, "lane": 22, "goalie_wait": 120, "zone": 89}
 
 
+# The cut-in (2026-12-11, the user: "one type of score that isn't really a deke", his Lindros and Recchi goals against
+# SNES Bot 4): up the wing on the off side (a right-hander on the left), the d-pad straight across to the middle from
+# about 140 out to "turn" out, then up and back toward the wing, A about 12 frames on, the puck away near 50 out and
+# 30 across on the forehand at the near post; the goalie is not pulled. His presses, by place rather than by frame.
+# (Lindros from 71 across: Right 137 -> 91 out, Up, Up-Left, A at 64 out, away at 47 out, 29 across; Recchi from 103:
+# Left 146 -> 97, Up-Right, A at 69, away at 51 out, 30 across; a third from 34 across, nearly straight in: Left only
+# 135 -> 100 out, Up-Right, A at 60, away at 41 out, 21 across. The computer's goalie 6-9 off the line each time.)
+# First trace (12 games, hand_trace3): 1 of 21: entered slowly, the cut held 34 frames took him to the middle (11 let
+# go within 12 of it) and A came by the clock at 72-89 out, 6 on the backhand. So: at speed only, the cut ended once he
+# is "keep_ax" of his start across, A by place ("shoot" out) and only on the forehand, still on his side.
+CUTIN = {"out": (125, 160), "ax": (30, 130), "vin": 1.8, "room": 35, "lane": 22, "spot": (30, 50), "turn": 96, "turn_ax": 26,
+         "keep_ax": 0.75, "cut_max": 22, "in": 30, "in_up": 4, "shoot": 66, "min_out": 40, "min_ax": 14, "a": 8, "hold": 8, "abort": 14}
+
+
+# Forehand only (2026-12-11, the user: forehands "way more effective" on the SNES, a backhand "only works from very
+# close"; SNES Bot 4's backhand swings from over 40 out scored 1 of 48 in 12 traced games, its forehands 8 of 71): a
+# skater's shot press is dropped when the swing would be a backhand from more than "close" out. Which swing it is
+# (SetShotMode): the net's direction against his facing, measured on 185 swings in the recorded games: a left-hander's
+# is a backhand with the net 45+ degrees to his left (none of 16 at 22 or less, all 15 at 45+), a right-hander's to
+# his right.
+FOREHAND = {"close": 40, "turn": 34}
+
+
+def backhand(m, net_y):
+    ang = math.degrees(math.atan2(0 - m["x"], net_y - m["y"]))
+    rel = (ang - m["face"] * 45 + 180) % 360 - 180
+    return rel < -FOREHAND["turn"] if m["left"] else rel > FOREHAND["turn"]
+
+
 def deke_templates():
     global _TEMPLATES
     if _TEMPLATES is None:
@@ -178,12 +207,14 @@ class _Score:
 
 class SnesBot(bot.Bot):
     def __init__(self, team=0, version=None, lane=True, ot_aim=True, careful=True, sdeke=True, patient=False, aim_hold=True,
-                 home=False, pass_hold=False, safe=False, keep=()):
+                 home=False, pass_hold=False, safe=False, keep=(), cutin=False, forehand=False):
         # SNES Bot 4 (2026-12-11, the user): the gated deke (SDEKE) and the aim held through the release (AIM_HOLD) on
         super().__init__(team, version or bot.DEFAULT_VERSION)
         self.held = {}                           # button -> frames held (>0) or released (<0)
         self.lane = lane
         self.sdeke_on = sdeke
+        self.cutin_on = cutin
+        self.fh_only = forehand
         self.patient = patient
         self.aim_hold_on, self.aim_hold = aim_hold, None
         self.lane_rng, self.lane_ok = random.Random(4243 + team), False
@@ -322,7 +353,71 @@ class SnesBot(bot.Bot):
                 return pad(0 if s > 0 else 4)
         return out_
 
+    def cutin(self, P, me, s, g):
+        """The cut-in (CUTIN): Genesis buttons, or None for the rest of the play."""
+        D, m = CUTIN, P[me]
+        ax, out, vin = s * m["x"], NET_Y - s * m["y"], s * m["vy"]
+        side = 1 if ax > 0 else -1                      # the wing he is on (attacker's frame, his right +)
+        near = min((math.hypot(P[k]["x"] - m["x"], P[k]["y"] - m["y"]) for k in self.theirs
+                    if P[k]["pos"] not in (0, 0xFF)), default=999)
+        go = lambda across, inn: pad(dir_to(s * across, s * inn))
+        if self.phase == "cutin":
+            st = self.ci
+            st["t"] += 1
+            self.t += 1
+            side = st["side"]
+            if st["stage"] != "shot" and near < D["abort"]:
+                self.note("cutin off", near=round(near), out=round(out), stage=st["stage"])
+                self.phase, self.t = "carry", 0
+                return None
+            if st["stage"] == "cut":
+                if out <= D["turn"] or abs(ax) <= max(D["turn_ax"], D["keep_ax"] * st["ax0"]) or st["t"] >= D["cut_max"]:
+                    st["stage"], st["t"] = "in", 0
+                else:
+                    return go(-side, 0)
+            if st["stage"] == "in":
+                if out <= D["shoot"] or st["t"] >= D["in"]:
+                    if out > D["shoot"] + 8 or out < D["min_out"] or abs(ax) < D["min_ax"] or side * ax < 0 \
+                            or backhand(m, s * NET_Y):
+                        self.note("cutin no shot", out=round(out), ax=round(ax))
+                        self.phase, self.t = "carry", 0
+                        return None
+                    st["stage"], st["t"] = "shot", 0
+                    self.note("shot", kind="cutin", out=round(out), ax=round(ax), goff=round(self.goalie_off(P, me, g, s), 1))
+                    self.phase, self.t = "cutin", 0     # note("shot") sets bot.py's "shot" phase, which presses nothing
+                else:
+                    return go(side if st["t"] >= D["in_up"] else 0, 1)
+            if st["t"] < D["a"]:
+                return ["C"] + go(side, 1)
+            if st["t"] < D["a"] + D["hold"]:
+                return go(side, 1)
+            self.phase, self.t = "carry", 0
+            return None
+        if self.phase not in ("carry", "free") or (m["left"] == 1) != (side == 1):
+            return None                                 # only onto the forehand: a right-hander from the left wing
+        if not (D["out"][0] <= out <= D["out"][1] and D["ax"][0] <= abs(ax) <= D["ax"][1]) or vin < D["vin"] or near < D["room"]:
+            return None
+        tx, ty = s * side * D["spot"][0], s * (NET_Y - D["spot"][1])       # where he lets go
+        Lx, Ly = tx - m["x"], ty - m["y"]
+        L = math.hypot(Lx, Ly) or 1
+        for k in self.theirs:
+            if P[k]["pos"] in (0, 0xFF):
+                continue
+            along = ((P[k]["x"] - m["x"]) * Lx + (P[k]["y"] - m["y"]) * Ly) / L
+            if -10 < along < L + 20 and abs((P[k]["x"] - m["x"]) * Ly - (P[k]["y"] - m["y"]) * Lx) / L < D["lane"]:
+                return None
+        self.phase, self.t = "cutin", 0
+        self.ci = {"side": side, "stage": "cut", "t": 0, "s": s, "ax0": abs(ax)}
+        self.note("cutin start", out=round(out), ax=round(ax))
+        return go(-side, 0)
+
     def _offence(self, P, me, s, g):
+        if self.cutin_on:
+            out = self.cutin(P, me, s, g)
+            if out is not None:
+                return out
+        if self.phase == "cutin":
+            self.phase, self.t = "carry", 0
         if self.sdeke_on:
             out = self.sdeke(P, me, s, g)
             if out is not None:
@@ -525,6 +620,21 @@ class SnesBot(bot.Bot):
             elif owner != me or me is None:                  # the puck lost before A
                 self.note("sdeke lost", t=self.t)
                 self.phase, self.t = "free", 0
+        if self.phase == "cutin":
+            st = self.ci
+            if st["stage"] == "shot":                        # A is down and the puck loose: played to its end here
+                self.frame += 1
+                st["t"] += 1
+                if st["t"] < CUTIN["a"] + CUTIN["hold"]:
+                    d = pad(dir_to(st["s"] * st["side"], st["s"]))
+                    return list(set(d) | ({"A"} if st["t"] < CUTIN["a"] else set()))
+                self.phase, self.t = "shot", 15
+            else:
+                P, owner = self.read(e)
+                me = next((k for k in self.mine if P[k]["flags"] & 8), None)
+                if owner != me or me is None:
+                    self.note("cutin lost", stage=st["stage"])
+                    self.phase, self.t = "free", 0
         if self.phase == "lane":
             P, owner = snes_view.read(e)
             me = next((k for k in self.mine if P[k]["flags"] & 8), None)
@@ -557,6 +667,18 @@ class SnesBot(bot.Bot):
                         if self.frame - getattr(self, "safe_f", -999) > 30:
                             self.note("safe keep", to=k)
                         self.safe_f = self.frame
+        if self.fh_only and "A" in want and self.held.get("A", -9) <= 0:
+            P_, owner_ = self.read(e)
+            me_ = next((k for k in self.mine if P_[k]["flags"] & 8), None)
+            g_ = next((k for k in self.theirs if P_[k]["pos"] == 0), None)
+            if me_ is not None and owner_ == me_ and P_[me_]["pos"] != 0 and g_ is not None:
+                m_ = P_[me_]
+                ny_ = NET_Y if P_[g_]["y"] > 0 else -NET_Y
+                if abs(ny_ - m_["y"]) > FOREHAND["close"] and backhand(m_, ny_):
+                    want = want - {"A"}
+                    if self.frame - getattr(self, "fh_f", -999) > 30:
+                        self.note("no backhand", out=round(abs(ny_ - m_["y"])), ax=round(m_["x"]))
+                    self.fh_f = self.frame
         if self.keep and "B" in want:
             P_, owner_ = self.read(e)
             me_ = next((k for k in self.mine if P_[k]["flags"] & 8), None)
