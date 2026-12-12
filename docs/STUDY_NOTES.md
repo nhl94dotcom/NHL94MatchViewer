@@ -13151,3 +13151,8 @@ first START: that press gives pad 1 its team and clears the other pads' (written
 teampads and padside come from the cont words in StartGame). One trial pair, SNES Bot 4 on both pads: a person's
 skater on both teams throughout, Home 4-1, shots 9-11 (against the computer the bot has about 14 a side); the same
 bots on the same seed play the same game whichever is called A.
+
+- **HOME (hold the slot) against SNES Bot 4**, 60 pairs (120 games, one hour on 6 gentle workers; vs_home_2026-12-11):
+  HOME's goals 2.30, SNES Bot 4's 2.62: -0.33 +- 0.20 a game, shots -0.81 +- 0.44; HOME won 40, lost 56, tied 24.
+  Holding the slot loses to the bot's own passing game as well as to the computer's. Home less Away +0.01 goals a
+  game: no side lean. An hour here gives +- 0.20 a game; against the computer 2.5 hours gave +- 0.26.
