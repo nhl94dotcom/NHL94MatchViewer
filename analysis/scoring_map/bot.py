@@ -700,7 +700,12 @@ class Bot:
         self.nn105 = version == 105                 # 105: 103 following people's goals frame by frame (NN105)
         self.nn105_cfg = dict(NN105)
         self.nn_at = (-1, -1)
-        if version == 105:
+        self.pass106 = version == 106               # 106: 105 keeping 103's one-timer passes (the pass first, PASS106)
+        self.nn105 = self.nn105 or self.pass106
+        if version == 107:                          # 107: 105 begun and kept nearer their skaters (SNES Bot 6's room 15, abort 11)
+            self.nn105 = True
+            self.nn105_cfg.update(room=15, abort=11)
+        if version in (105, 106, 107):
             version = 103
         self.rng = __import__("random").Random(7919 * team + (51 if version in (52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104) else version))   # version 40's draws
         self.v52 = version == 52
@@ -1002,6 +1007,21 @@ class Bot:
 
     def offence(self, P, me, s, g):
         m = P[me]
+        if self.nn105 and self.pass106 and self.phase != "nnp":
+            # 106 (2026-12-12): 105 passed for a one-timer half as often as 103 (5.7 against 10.2 a game; one-timer
+            # goals 1.03 against 1.62), the imitation taking the carry first. Here 103's own play is tried on a copy:
+            # where it would start a one-timer pass this frame, it is what the bot does
+            import copy
+            probe = copy.copy(self)
+            probe.log, probe.nn105 = [], False
+            if probe.phase == "nn":
+                probe.phase, probe.t = "carry", 0
+            out = probe.offence(P, me, s, g)
+            if any(x["ev"] == "pass start" and x.get("onetimer") for x in probe.log):
+                log = self.log + probe.log
+                self.__dict__.update(probe.__dict__)
+                self.log, self.nn105 = log, True
+                return out
         if self.nn105:
             out = self.nnplay105(P, me, s, g)
             if out is not None:

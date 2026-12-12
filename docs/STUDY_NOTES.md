@@ -13344,3 +13344,13 @@ games()). The very strict NHL '95 pair are scratch copies (multiplier word $8997
   changes nothing); from 35 out 14.60%; to 190 out 14.38%; room 15 / abort 11 (begun and kept nearer their skaters)
   16.83% (+10.70 +- 1.40 against the bot; fire 2.2 +8.25 +- 1.30). The last is in paired whole games against SNES
   Bot 6 (`snes_bot_vs.py vs_nnclose_2026-12-12 "nn_cfg=room:15+abort:11" ""`).
+
+### SNES Bot 6 begun nearer their skaters; GENS 106 (the pass first) not kept (2026-12-12)
+
+- `snes_bot_vs.py vs_nnclose_2026-12-12 "nn_cfg=room:15+abort:11" ""`, 54 pairs against SNES Bot 6 as first set
+  (room 22, abort 16): goals +0.87 +- 0.29 a game (5.92 against 5.05), shots +1.26 +- 0.49, won 58, lost 43, tied 9.
+  NNPLAY's room 15 and abort 11 are SNES Bot 6's now (the name kept: 6 was two hours old); the page check passes.
+- bot.py version 106: 105 with 103's own play tried on a copy each frame and done where it would start a one-timer
+  pass. 47 pairs against 105: -0.37 +- 0.27 goals a game (5.09 against 5.46); one-timer goals 1.28 against 0.91 a game
+  as Home, imitated goals 2.87 against 3.55. Not kept (on trial in the code). Version 107: 105 with room 15 / abort
+  11, in paired games against 105.

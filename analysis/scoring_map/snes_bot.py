@@ -207,8 +207,8 @@ _VALUE = None
 # doesn't. A goes down only on a recorded A-press frame within "fire" of its own (the gate, for every goal at once);
 # from there that goal's presses are played to the end. Begun within "start", dropped past "drop" or with a skater
 # of theirs within "abort".
-NNPLAY = {"out": (55, 150), "room": 22, "scale": (10.0, 10.0, 0.5, 0.5, 4.0, 8.0), "start": 2.0, "drop": 3.2, "fire": 2.2,
-          "stick": 0.6, "abort": 16, "band": 28, "ahead": 3}
+NNPLAY = {"out": (55, 150), "room": 15, "scale": (10.0, 10.0, 0.5, 0.5, 4.0, 8.0), "start": 2.0, "drop": 3.2, "fire": 2.2,
+          "stick": 0.6, "abort": 11, "band": 28, "ahead": 3}     # room 15, abort 11 (22, 16 at first): vs_nnclose
 _FRAMES = None
 
 
