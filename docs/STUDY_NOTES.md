@@ -13156,3 +13156,30 @@ bots on the same seed play the same game whichever is called A.
   HOME's goals 2.30, SNES Bot 4's 2.62: -0.33 +- 0.20 a game, shots -0.81 +- 0.44; HOME won 40, lost 56, tied 24.
   Holding the slot loses to the bot's own passing game as well as to the computer's. Home less Away +0.01 goals a
   game: no side lean. An hour here gives +- 0.20 a game; against the computer 2.5 hours gave +- 0.26.
+
+### Two games against SNES Bot 4, and people's dekes by angle of attack (2026-12-11)
+
+The user played SNES Bot 4 on the web page (retail ROM; recorded from Chrome by `tests/helper_browser.py --keep
+--bot="SNES 4"` into Documents\NHL94 Bot Games; check_matches ok, a sample every 16 ms): 7-2 and 9-1. Over the two:
+the user 59 attempts, 16 goals, xG 13.2, the goalie 5+ ft off the line on 36; the bot 23 attempts, 3 goals, xG 3.2,
+15 attempts under 0.05 xG (wrist shots from in close or after a deke with the goalie square), the goalie 5+ off on
+10. The user: it tries far-side floaters (a Genesis move, nothing on the SNES), shoots a tame backhand from the wrong
+angle, makes no effort to cover the slot after a whiffed check, should burst for loose pucks it can win; "the single
+most important thing" is which deke for which angle of attack.
+
+`analysis/snes_deke_angle.py`: people's dekes by where the shooter was 45 samples (0.75 s real) before the release,
+goals of attempts; the computer's goalie all through 115 of 277, a person's 93 of 300.
+
+| Approach, and across movement at the release | Computer's goalie | A person's goalie |
+|---|---|---|
+| 18+ off the middle, cutting to the middle | 68 of 145 (47%) | 47 of 142 (33%) |
+| 18+ off, straight in | 25 of 69 (36%) | 10 of 60 (17%) |
+| 18+ off, going wider | 0 of 5 | 0 of 8 |
+| 6-18 off, straight in | 12 of 27 (44%) | 16 of 36 (44%) |
+| within 6 of the middle | 6 of 22 (27%) | 11 of 34 (32%) |
+| from his left, ending to his right / from his right, ending to his left | 37 of 68 (54%) / 31 of 75 (41%) | 28 of 72 (39%) / 19 of 69 (28%) |
+| begun under 60 out / 100-130 out | 6 of 25 (24%) / 53 of 108 (49%) | 11 of 53 (21%) / 39 of 114 (34%) |
+| at the release in front of the goalie (within 4) / 12+ to a side | 37 of 74 (50%) / 39 of 111 (35%) | 16 of 80 (20%) / 44 of 112 (39%) |
+
+From wide, cut to the middle and never go wider; from his left is the better side; begin 100-130 out, not inside 60;
+against a person's goalie end beside him, against the computer's in front of him moving across.
