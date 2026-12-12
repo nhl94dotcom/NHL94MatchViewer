@@ -1,7 +1,7 @@
 """NOSE4Web's "Even-up calls" on the SNES NHL 94 (2026-12-11; the Genesis one: gen_even_up_check.py): after two or more
 calls in a row against one team, checkagr's range d0 ($A5) is x 3/2 for that team's players and about x 2/3 (d0 / 2 +
 d0 / 8 + d0 / 32 + d0 / 128) for the other's, until the other team is called. checkagr's last instruction, jml
-randomd0, goes to 244 new bytes that read the Penalty Summary from its end (PenSumLength $163C entries at PenSum $163E:
+randomd0, goes to 244 new bytes (259 in the second build, which counts only PenBuf numbers $14 and up on objects 0-11 and leaves a full log unread) that read the Penalty Summary from its end (PenSumLength $163C entries at PenSum $163E:
 time word, player byte with bit 7 for the visitors, penalty byte) and, while gmode $15D4 has gmpendel ($0008), the
 pending calls in PenBuf $15DE (penalty number, object; 0 ends the list, $34 is a pruned entry; objects 0-5 home), then
 change d0 and do the game's own jml randomd0. SA-1 builds keep that RAM $6000 further on.
@@ -26,11 +26,15 @@ whether pfteam,x agrees with object 0-5 = home.
 works it out against 2 * d0 // 3; the game's own rolls with a call pending, with both teams pending, and with a PenBuf
 entry that is not a penalty counted as one.
 
+`games ROM OUT.jsonl FIRST MINUTES`: whole computer games with nothing held or overwritten until the minutes are up,
+each game's Penalty Summary kept; `summary OFF.jsonl ON.jsonl ...`: calls a game, the difference between the teams, runs
+and the call after two in a row (gen_even_up_check's games()).
+
 `code ROM`: where the hook, the new code and randomd0 are in ROM.
 
 Small runs only, one process, gentle (lowload). Nothing is deleted; states stay in memory.
 
-python snes_even_up_check.py play ROM OUT.jsonl GAMES [pad] [first=N] [frames=N] [natural]   |   report OUT.jsonl ...   |   code ROM"""
+python snes_even_up_check.py play ROM OUT.jsonl GAMES [pad] [first=N] [frames=N] [natural]   |   report OUT.jsonl ...   |   games ROM OUT.jsonl FIRST MINUTES   |   summary OUT.jsonl ...   |   code ROM"""
 import json
 import random
 import sys
@@ -42,6 +46,7 @@ XPOS, YPOS, PUCKC, SFLAGS, PFLAGS = 0x0D55, 0x0DB7, 0x0AD9, 0x15D8, 0x1283
 GMPENDEL, LOGMAX, BUFMAX = 0x0008, 0x41, 32
 MINUTES = {0x14, 0x18, 0x1A, 0x1C, 0x1E, 0x20, 0x22, 0x26, 0x28, 0x2A, 0x2C, 0x2E}     # PenBuf numbers that are penalties
 RECORDS = 16
+V2 = False                                 # the second build (259 bytes): set by find()
 
 H, V = 0x05, 0x85                          # a home and a visiting player in the log
 PH, PV, PH2, PV2 = 0x0220, 0x0820, 0x0318, 0x8B28     # pending: hooking on home object 2, on visitors' 8; charging on home 3; holding on visitors' 11, called
@@ -64,7 +69,7 @@ CASES = {                                  # name: (the log, oldest first: (time
     "two home, matching minors, home logged last": ([(T[0], H), (T[1], H), (T[2], V), (T[2], H)], [], 0, None),
     "matching minors then two home": ([(T[0], V), (T[0], H), (T[1], H), (T[2], H)], [], 0, 0),
     "same second in two periods": ([(0x4100, H), (0x8100, H)], [], 0, 0),
-    "full log ($41), the last two visitors": ([(0x0010 + 4 * i, H if i % 2 else V) for i in range(0x3F)] + [(0x8050, V), (0x8060, V)], [], 0, 1),
+    "full log ($41), the last two visitors": ([(0x0010 + 4 * i, H if i % 2 else V) for i in range(0x3F)] + [(0x8050, V), (0x8060, V)], [], 0, (1, None)),
     "full log ($41), alternating": ([(0x0010 + 4 * i, H if i % 2 else V) for i in range(0x41)], [], 0, None),
     "pending words but gmode's bit clear": ([(T[0], H)], [PH], 0, None),
     "nothing logged, home pending": ([], [PH], 1, None),
@@ -84,6 +89,11 @@ CASES = {                                  # name: (the log, oldest first: (time
     "one visitors logged, pruned entries then visitors pending": ([(T[0], V)], [0x0034, 0x0034, PV], 1, 1),
     "two home logged, only pruned entries": ([(T[0], H), (T[1], H)], [0x0034, 0x0034], 1, 0),
     "one home logged, home pending, visitors after the 0 word": ([(T[0], H)], [PH, 0, PV], 1, 0),
+    "one home logged, a goal entry on a home object": ([(T[0], H)], [0x020C], 1, (0, None)),       # (first build, second)
+    "one home logged, a whistle entry on a home object": ([(T[0], H)], [0x030A], 1, (0, None)),
+    "one visitors logged, hooking on the puck": ([(T[0], V)], [0x0E20], 1, (1, None)),
+    "one home logged, a goal entry then home pending": ([(T[0], H)], [0x080C, PH], 1, (None, 0)),
+    "full log ($41), the last two visitors, visitors pending": ([(0x0010 + 4 * i, H if i % 2 else V) for i in range(0x3F)] + [(0x8050, V), (0x8060, V)], [PV], 1, (1, None)),
     "one visitors logged, visitors pending in the last slot": ([(T[0], V)], [0x0034] * 31 + [PV], 1, 1),
 }
 
@@ -91,12 +101,15 @@ CASES = {                                  # name: (the log, oldest first: (time
 def pending(words, gm):
     """The teams with a call waiting in PenBuf, as bits (1 home, 2 visitors), as the new code reads them: only while
     gmode has gmpendel; a word whose low byte is 0 ends the list, $34 is skipped, the object without its called bit
-    below 6 is home."""
+    below 6 is home. The second build (V2) also skips numbers below $14 (period end, whistle, icing, goal, offside
+    ...) and objects above 11."""
     bits = 0
     if gm & GMPENDEL:
         for w in words[:BUFMAX]:
             if not w & 0xFF:
                 break
+            if V2 and (w & 0xFF < 0x14 or (w >> 8 & 0x7F) >= 12):      # not a penalty, or not a player (the puck)
+                continue
             if w & 0xFF != 0x34:
                 bits |= 1 if (w >> 8 & 0x7F) < 6 else 2
     return bits
@@ -111,7 +124,9 @@ def strict_pending(words, gm):
 def run(log, pend=0):
     """The team with two or more calls in a row (None: no run). Entries of one team at the same time are one call; the
     other team's entry ends the run, and takes the call at its own time with it (matching). pend: one team's pending
-    call is the latest call; both teams' are matching penalties."""
+    call is the latest call; both teams' are matching penalties. The second build does not read a full log ($41)."""
+    if V2 and len(log) >= LOGMAX:
+        log = []
     team, n, last = (log[-1][1] >> 7 if log else None), 0, None
     for e in reversed(log):
         if e[1] >> 7 == team:
@@ -164,10 +179,12 @@ def find(rom):
     if is_rnd(target):
         return dict(header=h, sa1=sa1, checkagr=agr, hook=agr + 56, new=None, rnd=target)
     new = file_at(target)
-    assert r[new:new + 2] == b"\xDA\x5A" and r[new + 240] == 0x5C, "the new code is not as expected"
-    rnd = int.from_bytes(r[new + 241:new + 244], "little")
-    assert is_rnd(rnd), "the new code does not end with jml randomd0"
-    return dict(header=h, sa1=sa1, checkagr=agr, hook=agr + 56, new=new, rnd=rnd)
+    global V2
+    tail = next((t for t in (240, 255) if r[new + t] == 0x5C and is_rnd(int.from_bytes(r[new + t + 1:new + t + 4], "little"))), None)
+    assert r[new:new + 2] == b"\xDA\x5A" and tail, "the new code is not as expected"
+    rnd = int.from_bytes(r[new + tail + 1:new + tail + 4], "little")
+    V2 = tail == 255
+    return dict(header=h, sa1=sa1, checkagr=agr, hook=agr + 56, new=new, rnd=rnd, tail=tail)
 
 
 def scratch(rom, out):
@@ -191,7 +208,7 @@ def scratch(rom, out):
     f[h + b_at:h + b_at + len(b)] = b
     f[h + L["hook"] + 1:h + L["hook"] + 4] = snes_at(free).to_bytes(3, "little")
     if L["new"] is not None:
-        f[h + L["new"] + 241:h + L["new"] + 244] = snes_at(b_at).to_bytes(3, "little")
+        f[h + L["new"] + L["tail"] + 1:h + L["new"] + L["tail"] + 4] = snes_at(b_at).to_bytes(3, "little")
     p = Path(out).parent / (Path(rom).stem + "_logged" + Path(rom).suffix)
     p.write_bytes(f)
     return p, L, base
@@ -290,7 +307,8 @@ def random_trial(rng):
     if rng.random() < 0.5:
         bit = rng.choice([1, 1, 1, 0])
         for _ in range(rng.choice([1, 1, 2, 3, 5])):
-            words.append(rng.choice([0x0034, rng.choice([0x20, 0x1C, 0x28]) | rng.randrange(12) << 8 | rng.choice([0, 0x8000])]))
+            words.append(rng.choice([0x0034, rng.choice([0x20, 0x1C, 0x28, 0x14, 0x32, 0x0C, 0x0A, 0x12, 0x02]) | rng.choice(list(range(12)) * 4 + [14, 15])
+                                     << 8 | rng.choice([0, 0x8000])]))
     return log, words, bit
 
 
@@ -339,7 +357,7 @@ def play(rom, out, games, pad, first, limit, natural):
                 e.run(1, hold=hold)
                 got, over = g.rolls()
                 if got:
-                    trials = [(name, log, words, bit, exp) for name, (log, words, bit, exp) in CASES.items()]
+                    trials = [(name, log, words, bit, exp[V2] if isinstance(exp, tuple) else exp) for name, (log, words, bit, exp) in CASES.items()]
                     for _ in range(8):
                         log, words, bit = random_trial(rng)
                         trials.append(("random", log, words, bit, run(log, pending(words, bit * GMPENDEL))))
@@ -451,11 +469,36 @@ def report(paths):
             print("   not a penalty:", {k: r[k] for k in ("f", "pend", "strict", "gm", "stopped", "words", "d0", "pre")})
 
 
+def whole(rom, out, first, minutes):
+    """Whole computer games (snes_60fps_cvc.game: 5-minute periods, penalties On, No Offside, seeded by the game's
+    number, nothing held or overwritten) until the minutes are up; each game's Penalty Summary as gen_ref_cvc's
+    `penalties`, for gen_even_up_check's games()."""
+    import time
+    import lowload
+    import snes_60fps_cvc as C
+    lowload.gentle()
+
+    def extra(e, m):
+        n = min(m.w(PENSUMLEN), LOGMAX)
+        b = lambda a: (lambda buf, o: buf[o])(*m.at(a))
+        return dict(logged=m.w(PENSUMLEN), pensum=[dict(period=m.w(PENSUM + 4 * i) >> 14, secs=m.w(PENSUM + 4 * i) & 0x3FFF,
+                                                       team=b(PENSUM + 4 * i + 2) >> 7, pen=b(PENSUM + 4 * i + 3)) for i in range(n)])
+    t0, n = time.time(), first
+    while time.time() - t0 < minutes * 60:
+        r = C.game(str(rom), n, extra)
+        r["pen_counts"], r["penalties"] = r.pop("penalties"), r.pop("pensum")
+        with open(out, "a") as f:
+            f.write(json.dumps(r) + "\n")
+        print(n, len(r["penalties"]), r["goals"], r["frames"], r["optpen_found"], round(time.time() - t0), flush=True)
+        n += 1
+
+
 def code(rom):
     L = find(rom)
     print(f"{Path(rom).name}: {'SA-1' if L['sa1'] else 'LoROM'}, header {L['header']}; checkagr at file ${L['checkagr']:06X} "
           f"(${snes_at(L['checkagr']):06X}), its jml at ${L['hook']:06X}; the new code "
-          + (f"at file ${L['new']:06X} (${snes_at(L['new']):06X})" if L["new"] is not None else "absent") + f"; randomd0 ${L['rnd']:06X}")
+          + (f"at file ${L['new']:06X} (${snes_at(L['new']):06X})" if L["new"] is not None else "absent") + f"; randomd0 ${L['rnd']:06X}"
+          + (f"; the new code {L['tail'] + 4} bytes ({'second' if V2 else 'first'} build)" if L["new"] is not None else ""))
     print("x 2/3 as the code works it out, against 2 * d0 // 3, for d0 = 8 .. 640 in eights: largest difference",
           max((2 * d // 3 - two_thirds(d), d) for d in range(8, 641, 8)), "; every d0 1 .. 960:",
           max((2 * d // 3 - two_thirds(d), d) for d in range(1, 961)), "; d0 that become 0:", [d for d in range(1, 961) if not two_thirds(d)])
@@ -468,5 +511,10 @@ if __name__ == "__main__":
         play(sys.argv[2], sys.argv[3], int(sys.argv[4]), "pad" in opt, num("first", 0), num("frames", 60 * 60 * 25), "natural" in opt)
     elif sys.argv[1] == "report":
         report(sys.argv[2:])
+    elif sys.argv[1] == "games":
+        whole(sys.argv[2], sys.argv[3], int(sys.argv[4]), float(sys.argv[5]))
+    elif sys.argv[1] == "summary":
+        import gen_even_up_check
+        gen_even_up_check.games(sys.argv[2:])
     else:
         code(sys.argv[2])

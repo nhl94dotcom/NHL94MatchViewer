@@ -13222,3 +13222,37 @@ ROMs matched their CRCs; on against off differ in the checksum, the hook and the
   2 d0 // 3 or one below in play (3 below at most, d0 632). Both teams pending: no lean (code and set cases only).
   Any PenBuf entry but 0 and $34 counts as pending (a goal, whistle, icing; 0 of 443 rolls); a full log ($41) holds
   its last run for the rest of the game.
+
+### Even-up calls on NHL '95 and the SNES: whole games, and the SNES's second build (2026-12-11)
+
+Computer against computer, 5-minute periods, nothing held or overwritten, an hour of six gentle workers per system
+(`gen95_ref_cvc.py`'s games; `snes_even_up_check.py games ROM OUT FIRST MINUTES`, `summary` = gen_even_up_check's
+games()). The very strict NHL '95 pair are scratch copies (multiplier word $8997A 6, threshold $7C4D8 12).
+
+| ROM | games | calls a game | team difference | runs of 3+ a game | after two in a row, the same team next |
+|---|---|---|---|---|---|
+| nhl95 off | 87 | 4.53 +- 0.19 | 1.59 +- 0.15 | 0.38 | 55 of 113 (48.7%) |
+| nhl95 on | 86 | 4.44 +- 0.20 | 1.47 +- 0.13 | 0.30 | 33 of 100 (33.0%) |
+| nhl95 very strict off | 75 | 10.97 +- 0.30 | 2.76 +- 0.24 | 1.23 | 172 of 347 (49.6%) |
+| nhl95 very strict on | 77 | 9.95 +- 0.27 | 2.39 +- 0.21 | 0.94 | 113 of 299 (37.8%) |
+| W18 off | 85 | 5.05 +- 0.24 | 1.89 +- 0.19 | 0.51 | 79 of 134 (59.0%) |
+| W18 on | 86 | 4.81 +- 0.21 | 1.51 +- 0.14 | 0.41 | 54 of 123 (43.9%) |
+| SNES retail off | 53 | 2.36 +- 0.19 | 1.04 +- 0.11 | 0.15 | 8 of 22 (36.4%) |
+| SNES retail on | 53 | 2.21 +- 0.20 | 0.85 +- 0.12 | 0.06 | 3 of 15 (20.0%) |
+| SNES SA-1 off | 32 | 2.78 +- 0.25 | 1.09 +- 0.15 | 0.16 | 5 of 14 (35.7%) |
+| SNES SA-1 on | 32 | 2.88 +- 0.26 | 1.06 +- 0.14 | 0.16 | 5 of 15 (33.3%) |
+| SNES World Cup off | 30 | 4.53 +- 0.30 | 1.07 +- 0.20 | 0.23 | 7 of 27 (25.9%) |
+| SNES World Cup on | 30 | 4.67 +- 0.32 | 1.07 +- 0.20 | 0.20 | 6 of 28 (21.4%) |
+
+- NHL '95: the third call in a row falls 12-16 points in each pair; calls a game unchanged at the default strictness,
+  about one fewer at very strict (-1.0 +- 0.4).
+- SNES: too few calls to read (the three builds together: off 20 of 63, on 14 of 58, a difference of 8 +- 8 points);
+  no harm seen (calls a game, goals, every game ended, no full log). On the SA-1 builds a seed plays the same game off
+  and on until the option changes a roll's outcome: 30 of 32 SA-1 and 29 of 30 World Cup games were identical, so in an
+  hour the option changed 3 games. Retail's games all differ off against on (0 of 53 identical; not traced: its random
+  state follows timing, as with the menu frames). World Cup's calls are mostly fights ($2A / $2C, 75 of its 136 off).
+- The SNES's second build (259 bytes at $9B:FEFD, World Cup $9B:F95D; only PenBuf numbers $14 and up on objects 0-11
+  count as pending; a full log is not read): 17,987 rolls on the three on ROMs and a pad game, 0 wrong; the first
+  build's set cases as before but the full log (now no run); new cases (a goal or whistle entry on a player, hooking on
+  the puck, a penalty after a goal entry) as intended. With a full log the option is in effect off: pending calls
+  alone make one call at most.
