@@ -14409,6 +14409,26 @@ grab-back fix kept, the computer punching out of about one grab in three.
   A hit while winding up still clears the charge. The computer from the same moments: five of six the same hits as
   trial 3, the sixth parts after 733 frames; trial 3 itself with 12 nops added parts in four of six, so a seed's games
   can't be compared between builds one by one. Six computer games (24 fights) and eight with pad 1: no freeze.
+- C pressed early (charge3, 2026-12-19, NHL '94 F0DCEA28 and CDL 12 329C1558; temp2 bit 13 now C pressed in this fight
+  and held since, kept through other animations): `gen_fight_charge_check.py early|before|report`, both fighters driven,
+  six saved moments on NHL '94 and four on CDL 12. C pressed at up to seven frames of his own high or low punch, a hit
+  taken or being held, and kept down: the wind-up starts on the frame he is free (1,512 of 1,512 on NHL '94 within a
+  frame; CDL 12 1,007 of 1,008, the odd ones in the moment with uneven game steps); on charge2 only a press in the
+  punch's last frame counted (5 of 42 presses), and none in a hit or a hold. Held 30 frames or more from there costs 2,
+  27 or less 1, 28 or 29 by the step. Let go before he is free: nothing, 352 of 352 and 235 of 235. Hit while winding
+  up with C still down: the count starts again after the flinch (a 2 in 40 of 40; nothing on charge2). Held 260-320
+  frames: one 2, after 118-119 frames, then nothing until a new press. C held from before the fight: no punch until a
+  new press; C pressed in the square-off and kept down starts the wind-up as it ends (34 frames in), let go in it
+  nothing (one fight on each game). Taps as on charge2: NHL '94 1,404 of 1,404 presses the same hits; CDL 12 846 of 936, the
+  other 90 a frame or two off, all in the uneven moment.
+  Not working: C for a grab punch and kept down. The grab punch lands for 1 (6 frames after the hold), but no wind-up
+  follows (none in 30, the same as charge2; nor with C already down before the hold, none in 20): the grab punch's start clears all of temp2
+  (clr.w $42(a3) at $FFC92, CDL 12 $1ED2BE), bit 13 with it. With andi.w #$2000 there instead (2 bytes more, into the
+  free $FF after it) in scratch copies: the wind-up starts as the punch ends (45 frames after the hold), a 2 if held, in
+  30 of 30 and 20 of 20; B's grab punch, grab timing and every other case unchanged. Games: 4 + 3 of the computer against itself and
+  3 with pad 1 (26 fights), no freeze, hits, punches, grabs and charges a fight as on charge2; the computer from the
+  six saved moments the same in three and parting in three, its ordinary punch still 8 + 1 frames, as when only the
+  timing changes.
 - Real fighting ratings: `NHL94_FIGHT_REAL=2` holds every rating at 14 so fights start, and gives each fighter his own
   rating back (read when he first appears) while pf2fight is set. 6 games, 16 fights (ratings mostly 2-4): every one a
   knockout, 689 frames, 9.9 hits, 35 punches; the higher-rated fighter won 8 of 15.
