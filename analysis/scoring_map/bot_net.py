@@ -65,7 +65,7 @@ import bot_live as BL  # noqa: E402
 from bot import Bot  # noqa: E402
 from bot_level import Leveled, clamp  # noqa: E402
 from net_notes import GameNotes  # noqa: E402
-from net_talk import AGAIN, NO_NOTES, Talk, greeting, help_lines, switching, unknown, wants_help, wants_notes  # noqa: E402
+from net_talk import AGAIN, NO_GAME, NO_NOTES, Talk, greeting, help_lines, switching, unknown, wants_help, wants_notes, wants_xg  # noqa: E402
 
 EXE = os.environ.get("NHL94_NET_EXE", "retroarch_bot.exe" if sys.platform == "win32" else "retroarch")
 DEBUG = os.environ.get("NHL94_NET_DEBUG") == "1"
@@ -493,8 +493,10 @@ def run(folder, version, system="genesis", host=None, rom=None, level=100, pract
             line = talk.step(bool(greeted))
             if line:
                 print(f"  the bot says: {line}", flush=True)
-            more = note.lines() if note else None
-            if more:
+            kind, more = (note.lines() if note else None) or (None, None)
+            if kind == "xg":
+                talk.say(*more, first=True)
+            elif more:
                 last_notes += more
                 if note.rec is None:                    # (a new game already under way: too late for them)
                     talk.say(*more, AGAIN)
@@ -536,6 +538,12 @@ def run(folder, version, system="genesis", host=None, rom=None, level=100, pract
                             leaving = time.perf_counter() + 3, (do[1], level if do[2] is None else do[2])
                     elif chat[0] == ports.name and wants_help(chat[1]):
                         talk.say(*help_lines(practice is not None, roms), first=True)
+                    elif chat[0] == ports.name and wants_xg(chat[1]):
+                        known = next((x for x in last_notes if x.startswith("Expected goals")), None)
+                        if note and note.rec is None and known:     # the game is over: its notes have it
+                            talk.say(known, first=True)
+                        else:
+                            talk.say(note.ask_xg() if note else NO_GAME, first=True)
                     elif chat[0] == ports.name and wants_notes(chat[1]):
                         talk.say(*(last_notes or [NO_NOTES]))
                     elif chat[0] == ports.name and unknown(chat[1]):

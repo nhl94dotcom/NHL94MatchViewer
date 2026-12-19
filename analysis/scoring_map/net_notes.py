@@ -2,29 +2,31 @@
 its host plays, as the helper does (GameNotes), and when it is over a second process at low priority converts the
 recording and makes a few short chat lines. Rules only, no language model.
 
-The host is a small machine (1 GB): a recording read into memory takes up to 1.2 GB, so it is unpacked to one file,
-written over by the next game's, and mapped (Mapped); the match itself stays in memory and is not written.
+The host is a small machine (1 GB): a recording read into memory takes up to 1.2 GB, so it is kept unpacked in one file
+(Both), written over by the next game's, and mapped (Mapped); the match itself stays in memory and is not written.
+
+`xg` in chat: the same process counts the recording so far and only the expected goals are said (GameNotes.ask_xg).
 
 What the lines rest on, in the recorded games between two people (net_notes_base.json, made by `base`): how usual a
 number is (the furthest from the usual are said first), and that low-chance shots are worth passing up: shots under 0.15 xG
 went in 3% of the time on the Genesis and 5% on the SNES, one-timers 36% and 22%, SNES dekes 30%.
 
 python net_notes.py notes CAPTURE ROM SIDE WORK     (the lines for side SIDE, the person's: what bot_net.py runs)
+python net_notes.py xg CAPTURE ROM SIDE WORK        (the expected goals so far, of a recording still being written)
 python net_notes.py base MATCHES ...                (net_notes_base.json from folders of match files with season.js)
 python net_notes.py try MATCH.js SIDE               (the lines for a converted match)"""
-import gzip
 import json
 import mmap
 import os
-import shutil
 import subprocess
 import sys
 import time
+import zlib
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "tools"))
-from net_talk import LIMIT  # noqa: E402
+from net_talk import ADDING, LIMIT, NO_GAME, STILL, TOO_SOON  # noqa: E402
 
 BASE = HERE / "net_notes_base.json"
 LOW, LOST_MS = 0.15, 5000                               # a low-chance shot's xG; a goal within 5 s (real) of a lost puck
@@ -55,6 +57,10 @@ def facts(m, me):
             "passing": done / len(passes) if passes else 0, "missed": missed}
 
 
+def xg_line(f):
+    return f"Expected goals: you {f['xg']:.1f}, me {f['axg']:.1f}."
+
+
 def notes(m, me, base=None):
     """The lines about side me's game, without the result (bot_net.py says it at the horn)."""
     f, usual = facts(m, me), (base or json.loads(BASE.read_text(encoding="utf-8")))[m.get("system", "genesis")]
@@ -76,7 +82,7 @@ def notes(m, me, base=None):
     if f["passes"] >= 20 and abs(rank("passing") - .5) > .3:
         out.append((abs(rank("passing") - .5), [f"Your passing: {100 * f['passing']:.0f}%. Usual: {100 * usual['passing'][len(usual['passing']) // 2]:.0f}%."]))
     out.sort(key=lambda x: -x[0])
-    lines = [f"Expected goals: you {f['xg']:.1f}, me {f['axg']:.1f}."]
+    lines = [xg_line(f)]
     for _, more in out[:3]:
         lines += more
     s = f["missed"]
@@ -91,7 +97,7 @@ def notes(m, me, base=None):
 
 
 # ------------------------------------------------------------------------------------------------ the converter's process
-def convert(capture, rom, work):
+def convert(capture, rom, work, flat_there=False):
     """The recording's match, without loading the recording into memory."""
     Path(work).mkdir(parents=True, exist_ok=True)
     os.environ["NHL94_HOME"] = str(work)
@@ -108,11 +114,11 @@ def convert(capture, rom, work):
 
         def mapped(self, path):
             flat = Path(work) / Path(path).name.replace(".gz", "")
-            with gzip.open(path, "rb") as src, open(flat, "wb") as dst:
-                try:
-                    shutil.copyfileobj(src, dst, 1 << 20)
-                except EOFError:                        # cut off: what there is
-                    pass
+            if not flat_there:                          # (by hand; the bot keeps it unpacked as it records: Both)
+                unzip = zlib.decompressobj(31)          # not gzip.open: that drops the last piece of an unfinished file
+                with open(path, "rb") as src, open(flat, "wb") as dst:
+                    for part in iter(lambda: src.read(1 << 17), b""):
+                        dst.write(unzip.decompress(part))
             if not flat.stat().st_size:
                 return b""
             with open(flat, "rb") as fh:
@@ -126,12 +132,37 @@ def convert(capture, rom, work):
 
 
 # ------------------------------------------------------------------------------------------------ in the bot's process
+class Both:
+    """A recording's file written as the helper does and, beside it, unpacked in the work folder: so the expected goals
+    during a game and the notes after it have nothing to unpack (0.6 GB for a whole game; written as it comes, about 0.4 MB
+    a second). A new game's file takes the name; a converter still reading the last one keeps that."""
+
+    def __init__(self, packed, flat):
+        self.packed, part = packed, flat.with_suffix(".new")
+        self.flat = open(part, "wb", buffering=1 << 18)
+        if sys.platform != "win32":                     # (Windows: not while it is open; nothing hosts there but tests)
+            os.replace(part, flat)
+
+    def write(self, data):
+        self.flat.write(data)
+        return self.packed.write(data)
+
+    def flush(self, *how):
+        self.flat.flush()
+        return self.packed.flush(*how)
+
+    def close(self):
+        self.flat.close()
+        return self.packed.close()
+
+
 class GameNotes:
     """Records the host's game, frame by frame, and has the notes made when it ends. Nothing here may stop the bot: any
     error turns the notes off."""
 
     def __init__(self, system, emu, rom, work):
         self.off, self.rec, self.after_final, self.job, self.sides = None, None, False, None, set()
+        self.side, self.last = None, None               # the person's side; the last game's recording
         self.work = Path(work)
         try:
             os.environ["NHL94_HOME"] = str(self.work)
@@ -168,10 +199,17 @@ class GameNotes:
                     return None
                 self.sides = set()
                 self.rec = self.H.Recording(emu, view, self.rom, self.fp)
+                # (from here, before its first sample)
+                self.flat = sys.platform != "win32"
+                if self.flat:
+                    for name in ("fast", "full"):
+                        setattr(self.rec, name, Both(getattr(self.rec, name), self.work / f"{name}.bin"))
                 self.began = view.period == 0 and tuple(view.score) == (0, 0)
                 print(f"notes: recording {self.rec.name}", flush=True)
                 return {"started": True}
             self.rec.emu = emu                          # found again after a reset
+            if person_side is not None:
+                self.side = person_side
             if view.live:
                 self.sides.add(person_side)
             why = self.rec.step(view)
@@ -179,6 +217,7 @@ class GameNotes:
                 return None
             rec, self.rec = self.rec, None
             rec.close()
+            self.last = rec.folder
             self.after_final = why == "final"
             print(f"notes: the game ended ({why}), {tuple(rec.view.score)}", flush=True)
             if why != "final" or person_side is None:
@@ -187,7 +226,7 @@ class GameNotes:
             # a game seen from its start, the person on one side all of it (a moment without them aside)
             whole = self.began and self.sides - {None} == {person_side}
             if whole:
-                self.start(rec.folder, person_side)
+                self.start("notes", rec.folder, person_side)
             return {"result": result_line(score[person_side], score[1 - person_side]), "ready": whole}
         except ConnectionError:
             raise
@@ -195,15 +234,34 @@ class GameNotes:
             self.fail(e)
             return None
 
-    def start(self, folder, side):
+    def ask_xg(self):
+        """The person asks for the expected goals: the line to answer with at once; the numbers come by lines()."""
+        folder = self.rec.folder if self.rec else self.last
+        if self.off or folder is None or self.side is None:
+            return NO_GAME
+        if self.job is not None:
+            return STILL
+        if self.rec and self.flat:
+            self.rec.fast.flat.flush()
+            self.rec.full.flat.flush()
+        self.start("xg", folder, self.side)
+        return ADDING
+
+    def start(self, kind, folder, side):
+        if self.job is not None:                        # an xg asked for as the game ended: the notes have it
+            self.job.kill()
+            self.job.wait()
+            self.out.close()
+        self.kind = kind
         self.out = open(self.work / "notes.txt", "w+", encoding="utf-8")
         quiet = {"preexec_fn": lambda: os.nice(19)} if sys.platform != "win32" else {"creationflags": 0x40}
-        self.job = subprocess.Popen([sys.executable, str(Path(__file__).resolve()), "notes", str(folder), str(self.rom),
-                                     str(side), str(self.work)], stdout=self.out, stderr=subprocess.STDOUT, **quiet)
+        self.job = subprocess.Popen([sys.executable, str(Path(__file__).resolve()), kind, str(folder), str(self.rom),
+                                     str(side), str(self.work), *(["flat"] if self.flat else [])],
+                                    stdout=self.out, stderr=subprocess.STDOUT, **quiet)
         self.since = time.monotonic()
 
     def lines(self):
-        """The notes, once, when they are ready."""
+        """(kind, lines) once, when the notes or the expected goals are ready."""
         if self.job is None or self.job.poll() is None:
             if self.job is not None and time.monotonic() - self.since > 180:
                 self.job.kill()
@@ -213,9 +271,9 @@ class GameNotes:
         text = self.out.read()
         self.out.close()
         got = [x[5:] for x in text.splitlines() if x.startswith("SAY: ")]
-        print(f"notes: {len(got)} lines in {time.monotonic() - self.since:.0f} s (exit {code})"
+        print(f"notes: {self.kind}, {len(got)} lines in {time.monotonic() - self.since:.0f} s (exit {code})"
               + ("" if got else ": " + text[-600:]), flush=True)
-        return got
+        return self.kind, got or ([TOO_SOON] if self.kind == "xg" else [])
 
     def stop(self):
         if self.job is not None and self.job.poll() is None:
@@ -269,5 +327,6 @@ if __name__ == "__main__":
         print(*notes(load(sys.argv[2]), int(sys.argv[3])), sep="\n")
     else:
         capture, rom, side, work = sys.argv[2:6]
-        for line in notes(convert(capture, rom, work), int(side)):
+        m = convert(capture, rom, work, sys.argv[6:] == ["flat"])
+        for line in notes(m, int(side)) if sys.argv[1] == "notes" else [xg_line(facts(m, int(side)))]:
             print("SAY: " + line, flush=True)

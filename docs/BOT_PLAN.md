@@ -467,10 +467,17 @@ setup DIR` / `serve DIR ROM`):
   the SNES (5%), against one-timers' 116 of 321 (36%) and 114 of 511 (22%) and the SNES deke's 132 of 442 (30%).
   bot_net.py records its host's game with the helper's own Recording, one sample a new frame; a second process at the
   lowest priority converts it. The converter holds a recording in memory (0.5 GB Genesis, 1.3 GB SNES, too much for a
-  t3a.micro): here it is unpacked to one file (up to 0.65 GB, written over by the next game's) and mapped, and works
+  t3a.micro): here it is kept unpacked in one file (up to 0.65 GB, written over by the next game's) and mapped, and works
   within 250 MB, in 8-27 s (real) at a third to all of one processor. Only a game seen from its start with the person on
   one side all through gets notes; loading a practice moment, or a new game already begun, leaves them out. NHL94_NET_NOTES=0
   turns them off.
+- **`xg` in chat** (2026-12-19, the user's idea): the expected goals so far, at any time from the first faceoff to after
+  the game. The bot says it is adding up the shots, the same low-priority process reads the recording as far as it goes,
+  and the numbers follow: 1 s (real) early in a game, 11 s (Genesis) to 23 s (SNES) late in the third. The recording is
+  now also written unpacked as it comes (net_notes.Both, about 0.4 MB a second), so there is nothing to unpack: that took
+  24-35 s late in a game. Asked every 200 s (real) through three whole games, the host held to two processors and 900 MB:
+  the host's frames as evenly spaced during a count as just before it, no desync. After a game the notes' own line
+  answers; a practice moment loaded leaves out what the loaded moment undid, as the converter does for a resync.
 - Visitors (fixed 2026-12-18): the port is open to the internet, and any dropped connection (a port scan, the
   launcher's own check, a wrong password, a spectator leaving) once counted as the opponent leaving: the bot let go
   of its controller, in mid-game for good. Now only the person holding the other controller counts, by the nickname

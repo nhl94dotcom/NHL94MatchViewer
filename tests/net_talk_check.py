@@ -28,12 +28,13 @@ class Cmd:
 now = [100.0]
 roms = {"nhl94": {}, "gens": {}, "snesfights": {}}
 fixed = [*T.greeting("Sam", 100, True, roms), *T.greeting("x" * 32, 100, True, roms), *T.help_lines(True, roms), *T.help_lines(False, {}),
-         *T.switching("snesfights"), T.unknown("101"), T.AGAIN, T.NO_NOTES, "Difficulty 100 from now on.", "We're already on snesfights.",
+         *T.switching("snesfights"), T.unknown("101"), T.AGAIN, T.NO_NOTES, T.NO_GAME, T.ADDING, T.STILL, T.TOO_SOON, N.xg_line({"xg": 15.9, "axg": 12.3}), "Difficulty 100 from now on.", "We're already on snesfights.",
          "snesfights isn't ready. Try again soon.", "Moment saved. Tap A to go back.", N.result_line(0, 26), N.result_line(4, 4)]
 long = [x for x in fixed if len(x) > T.LIMIT]
 check(not long, f"every fixed line fits {T.LIMIT} characters {long}")
 check(T.unknown("60") is None and T.unknown("nice goal 101") is None and T.unknown("101"), "only a lone number over 100 is corrected")
 check(T.wants_help("Help ") and T.wants_help("!help") and not T.wants_help("help me"), "help")
+check(all(map(T.wants_xg, ("xg", "XG?", "!xG ", "expected  goals"))) and not T.wants_xg("nice xg"), "xg")
 check(T.wants_notes("notes") and not T.wants_notes("nice notes"), "notes")
 
 talk = T.Talk(Cmd(), lambda: now[0])

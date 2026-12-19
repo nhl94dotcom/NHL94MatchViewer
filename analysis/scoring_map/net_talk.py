@@ -62,6 +62,7 @@ def help_lines(practice, roms):
     return ["0 to 100: my difficulty. Example: 60",
             *([f"A ROM's name: switch. Example: {other}"] if other else []),
             *(["Hold A: save a moment. Tap A: go back."] if practice else []),
+            "xg: expected goals so far.",
             "notes: your last game's notes again."]
 
 
@@ -77,11 +78,17 @@ def unknown(text):
     return None
 
 
+NO_GAME, ADDING, STILL, TOO_SOON = ("No game yet: ask once we're playing.", "One moment: adding up the shots.", "Still adding up the shots.",
+                                    "I can't tell yet. Try again soon.")
 AGAIN, NO_NOTES = "Type notes to see these again.", "No notes yet: play a whole game first."
 
 
 def wants_notes(text):
     return text.strip().lower().lstrip("!/") == "notes"
+
+
+def wants_xg(text):
+    return " ".join(text.lower().lstrip("!/ ").rstrip("?. ").split()) in ("xg", "expected goals")
 
 
 def wants_help(text):
