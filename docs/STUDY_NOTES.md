@@ -14429,6 +14429,14 @@ grab-back fix kept, the computer punching out of about one grab in three.
   3 with pad 1 (26 fights), no freeze, hits, punches, grabs and charges a fight as on charge2; the computer from the
   six saved moments the same in three and parting in three, its ordinary punch still 8 + 1 frames, as when only the
   timing changes.
+- The grab punch fixed (charge4, 2026-12-19, NHL '94 93363FAF and CDL 12 6DA33D9A: byte for byte the scratch copies above
+  but the checksum). Whole games, ratings held at 14: 7 of the computer against itself (21 fights) and 12 with pad 1
+  fighting by chance, mostly grabs with C kept down 3-160 frames (`gen_fight_moves_check.py grabs`; 22 fights): all 19
+  played to the end, no freeze, hits, punches, grabs and charges in the computer's fights as on charge2 and charge3.
+  The pad's 51 grab punches: 49 landed for 1, 7 frames after the hold; in two he was hit first. Of 24 with C kept down 45
+  frames or more, 16 wound up as the punch ended and 3 later, the computer having grabbed him just before (the
+  wind-up began the moment he was loose); in one he was hit as he came free; four were held 45 frames, let go as he
+  came free. B kept down never wound up (6).
 - Real fighting ratings: `NHL94_FIGHT_REAL=2` holds every rating at 14 so fights start, and gives each fighter his own
   rating back (read when he first appears) while pf2fight is set. 6 games, 16 fights (ratings mostly 2-4): every one a
   knockout, 689 frames, 9.9 hits, 35 punches; the higher-rated fighter won 8 of 15.

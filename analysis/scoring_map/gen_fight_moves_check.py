@@ -31,6 +31,9 @@ taken while winding up or charged).
 Each scenario: temp2 frame by frame (bits, wound-up count), the first hit's size, hits taken, the
 held fighter's punches. Then the fight is played on with pad 1 idle. OUT/person.jsonl.
 
+grabs ROM OUT GAMES [FIRST]: whole games, pad 1 fighting by chance with grabs, C or B kept down out of them and C pressed at
+any moment (Presser); its temp2 and animation bit frame by frame in OUT/person_games.jsonl (charge4, 2026-12-19).
+
 taps ROM OUT.json STATES: C held 1 to 200 frames, and tapped twice, from `person`'s saved moments with the idle opponent
 held 19 px away: the frame and size of every hit (charge2, 2026-12-18).
 
@@ -242,6 +245,33 @@ def scenarios(e, me, them, spa0):
     return out
 
 
+class Presser:
+    """grabs: pad 1 in a fight. Over and over, by chance: a grab and, 5 frames into the hold, C (or now and then B) kept
+    down 3 to 160 frames; C pressed at any moment, free or not, and kept down as long; or nothing for a while."""
+
+    def __init__(self, seed):
+        import random
+        self.rng, self.plan, self.until, self.log = random.Random(seed), None, 0, []
+
+    def step(self, f, me, them):
+        if self.plan is None or f >= self.until:
+            self.plan = self.rng.choices(("grab", "C", "wait"), (5, 4, 1))[0]
+            self.t0, self.at, self.n = f, None, self.rng.choice((3, 12, 30, 45, 70, 110, 160))
+            self.b = "B" if self.rng.random() < .15 else "C"
+            self.until = f + (60 if self.plan == "grab" else self.n + self.rng.randrange(2, 30))
+        i = f - self.t0
+        if self.plan == "wait":
+            return []
+        if self.plan == "C":
+            return ["C"] if i < self.n else []
+        if self.at is None and them["spa"] == HELD and i > 0:
+            self.at, self.until = f, f + 5 + self.n + self.rng.randrange(2, 30)
+            self.log.append(dict(f=f, b=self.b, held_down=self.n))
+        if self.at is None:
+            return ["A"] if i < 3 else []
+        return [self.b] if 5 <= f - self.at < 5 + self.n else []
+
+
 def play(rom, out, games, first, person):
     out.mkdir(parents=True, exist_ok=True)
     lowload.gentle()
@@ -254,6 +284,7 @@ def play(rom, out, games, first, person):
         fights, done, cur, pens, seen = [], [], None, [], 0
         frame, mark, last, still, info = 0, 0, None, 0, dict(seed=seed, rom=Path(rom).name, options=opts)
         tested, real, ring = 0, {}, []
+        presser = Presser(seed) if person == "grabs" else None
         glide, glides, lastspa, flag_on, flag_events = {}, [], {}, {}, []
         while frame < LIMIT and e.w(GSP) < 4:
             if frame % 60 == 0:
@@ -309,10 +340,17 @@ def play(rom, out, games, first, person):
                 cur = Fight(frame, ks, e)
                 cur.d["banner_shot"] = len(fights) < 3
             if cur is not None:
-                cur.step(frame, e)
+                now = cur.step(frame, e)
+                if presser:
+                    i = next((i for i, k in enumerate(cur.ks) if k < 6 and now[i]["pad"]), None)
+                    hold = presser.step(frame, now[i], now[1 - i]) if i is not None and cur.d.get("loser") is None else []
+                    if i is not None:
+                        cur.d.setdefault("t2", []).append(now[i]["t2"] >> 8)
+                        cur.d.setdefault("aip", []).append(int(now[i]["aip"]))
+                        cur.d["me"] = i
                 if cur.d.get("banner_shot") and frame - cur.f0 in (10, 30, 60, 90, 150, 300):
                     e.screenshot(out / f"fight_{seed}_{len(fights)}_{frame - cur.f0}.png")
-                if person and not cur.d.get("tested") and tested < 6:
+                if person is True and not cur.d.get("tested") and tested < 6:
                     me = next((k for k in cur.ks if snap(e, k)["pad"] and k < 6), None)   # pad 1's (home)
                     if me is not None and ready(e, me, cur.d["spa0"][cur.ks.index(me)]):
                         them = cur.ks[1 - cur.ks.index(me)]
@@ -331,6 +369,8 @@ def play(rom, out, games, first, person):
                 if not any(e.b(R(k) + 0x63) & 1 for k in cur.ks) and frame - cur.f0 > 30:
                     if cur.d.get("banner_shot"):
                         e.screenshot(out / f"fight_{seed}_{len(fights)}_end.png")
+                    if presser:
+                        cur.d["f0"], cur.d["grab_presses"], presser.log, presser.plan = cur.f0, presser.log, [], None
                     fights.append(cur.finish(e))
                     cur = None
             e.run(1, hold=hold)
@@ -400,4 +440,4 @@ if __name__ == "__main__":
         trace(sys.argv[2], sys.argv[3], int(sys.argv[4]))
         sys.exit()
     play(sys.argv[2], Path(sys.argv[3]), int(sys.argv[4]), int(sys.argv[5]) if len(sys.argv) > 5 else 0,
-         sys.argv[1] == "person")
+         sys.argv[1] == "grabs" and "grabs" or sys.argv[1] == "person")
