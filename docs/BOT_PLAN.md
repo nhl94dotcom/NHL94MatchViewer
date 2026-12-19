@@ -447,20 +447,30 @@ setup DIR` / `serve DIR ROM`):
   that is a command counts, from the person on the other controller; chat worded like RetroArch's own messages no
   longer moves the bot. Tested with a second RetroArch on a virtual screen, Tab pressed and the lines typed: six
   switches, Genesis and SNES both ways, the port open again 1.4-1.7 s (real) after the typing began. While the chat box
-  is open the game runs on and the person's controller does nothing. The bot can't answer: RetroArch takes no chat text
-  from outside programs.
-- **The bot speaking in netplay chat** (tried 2026-12-18, the user's question; not in the live bundle): RetroArch's own
+  is open the game runs on and the person's controller does nothing. RetroArch takes no chat text from outside programs;
+  the bot answers through our own patch (next).
+- **The bot speaking in netplay chat** (tried 2026-12-18, the user's question; built in 2026-12-19): RetroArch's own
   chat function is only wired to its typing box, so `retroarch_netplay_say.patch` (for RetroArch 1.17.0, the host's copy
   only) adds a network command, `NETPLAY_SAY text`. A patched host against an unmodified RetroArch, Genesis and SNES (the
   SNES with 25 ms (real) of delay each way): every line on the player's screen within about 0.1 s (real), no drop, no
   desync, the pace unchanged. Nothing is sent when nobody is playing. A line fades over 15 s (real), five show at once,
-  96 characters at most, but a 4:3 window cuts them off after about 33 behind "NHL94 Bot: " (39 behind "Bot: "). Before it
-  goes live: bot_net.py must skip the bot's own lines when it follows the log (one worded "X has joined as player 1" was
-  read as a join), and the patched RetroArch must replace the official one in the bundle and be tested there.
-- **Notes after a game** (trial 2026-12-18, Genesis, no server part yet): rules on a converted match file, no language
-  model: the score, the chances (xG), then the facts furthest from the usual in people's games. The advice to pass up
-  low-chance shots rests on 37 games between two people: shots under 0.15 xG scored 17 of 508 (3%), one-timers 116 of
-  321 (36%).
+  96 characters at most, but a 4:3 window cuts them off after about 33 behind "NHL94 Bot: " (39 behind "Bot: "). `netplay_linux.sh setup`
+  builds the patched RetroArch and `bundle` refuses one without it; the host's nickname is now "Bot".
+  `net_talk.py` says the lines: a greeting 3 s (real) after a person joins (the difficulty, "help", practice), an answer
+  to each command, to `help`, to `notes` (the last game's again: they fade fast over the ice) and to a number over 100, the moment saved in practice, and "Open that ROM, then connect
+  again" 3 s (real) before a switch drops the person. Other chat isn't answered. At most five lines in 15 s (real), answers
+  first; the bot's own lines are skipped in the log (one worded "X has joined as player 1" was once read as a join).
+- **Notes after a game** (`net_notes.py`; trial 2026-12-18, built in 2026-12-19, both systems): the result at the horn,
+  then up to six lines, by rules on a converted match, no language model: expected goals, then the facts furthest from
+  the usual in people's games (net_notes_base.json, 37 Genesis and 56 SNES games, numbers only). The advice to pass up
+  low-chance shots: shots under 0.15 xG (EA Specials aside) went in 17 of 489 times on the Genesis (3%) and 46 of 867 on
+  the SNES (5%), against one-timers' 116 of 321 (36%) and 114 of 511 (22%) and the SNES deke's 132 of 442 (30%).
+  bot_net.py records its host's game with the helper's own Recording, one sample a new frame; a second process at the
+  lowest priority converts it. The converter holds a recording in memory (0.5 GB Genesis, 1.3 GB SNES, too much for a
+  t3a.micro): here it is unpacked to one file (up to 0.65 GB, written over by the next game's) and mapped, and works
+  within 250 MB, in 8-27 s (real) at a third to all of one processor. Only a game seen from its start with the person on
+  one side all through gets notes; loading a practice moment, or a new game already begun, leaves them out. NHL94_NET_NOTES=0
+  turns them off.
 - Visitors (fixed 2026-12-18): the port is open to the internet, and any dropped connection (a port scan, the
   launcher's own check, a wrong password, a spectator leaving) once counted as the opponent leaving: the bot let go
   of its controller, in mid-game for good. Now only the person holding the other controller counts, by the nickname

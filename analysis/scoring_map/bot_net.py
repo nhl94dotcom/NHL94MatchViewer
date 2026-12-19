@@ -39,7 +39,8 @@ Netplay chat (2026-12-18, the user: RetroArch's chat key, then a line; the host 
 types a number from 0 to 100 for another difficulty at once, or a name (`gens3v3`, or `gens3v3 60`) for another ROM
 of NHL94_NET_ROMS: RetroArch is started again with it, so they load the same ROM and reconnect (same address and
 password); with the name of the ROM already being played only the difficulty changes. Only a whole line that is one of
-these does anything; the bot can't answer in chat.
+these does anything. The bot answers in chat, greets a person who joins and says a few things about a game when it is over
+(net_talk.py, net_notes.py; 2026-12-19), on a RetroArch with retroarch_netplay_say.patch; on any other it stays silent.
 
 python bot_net.py RETROARCH_FOLDER [version]   (the folder holding retroarch_bot.exe, retroarch.cfg and logs/)
 python bot_net.py serve RETROARCH_FOLDER RETROARCH CORE ROM [version]   (RetroArch started by this script, then run (the
@@ -63,6 +64,8 @@ from systems import genesis as GEN  # noqa: E402
 import bot_live as BL  # noqa: E402
 from bot import Bot  # noqa: E402
 from bot_level import Leveled, clamp  # noqa: E402
+from net_notes import GameNotes  # noqa: E402
+from net_talk import AGAIN, NO_NOTES, Talk, greeting, help_lines, switching, unknown, wants_help, wants_notes  # noqa: E402
 
 EXE = os.environ.get("NHL94_NET_EXE", "retroarch_bot.exe" if sys.platform == "win32" else "retroarch")
 DEBUG = os.environ.get("NHL94_NET_DEBUG") == "1"
@@ -440,6 +443,8 @@ def run(folder, version, system="genesis", host=None, rom=None, level=100, pract
     cmd = Command(int(cfg_value(cfg, "network_cmd_port", "55355")))
     log = NetLog(folder / "logs" / "retroarch.log")
     ports = Ports(cmd, person_first=sysm.name == "snes")
+    last_notes = []                                     # the last game's result and notes, for `notes` in chat
+    talk, greeted, leaving = Talk(cmd), set(), None     # greeted: the people connected; leaving: (when, the ROM asked for)
     # started while netplay runs: which port the bot holds, from the log so far (no moves made for old lines)
     lp = folder / "logs" / "retroarch.log"
     if lp.exists():
@@ -474,6 +479,7 @@ def run(folder, version, system="genesis", host=None, rom=None, level=100, pract
         else:
             print("no practice: on this ROM A flips the puck (or it isn't NHL '94 Genesis)", flush=True)
     print(f"difficulty {level} of 100", flush=True)
+    note = GameNotes(sysm.name, emu, rom, folder / "notes") if rom and os.environ.get("NHL94_NET_NOTES") != "0" else None
     if practice:
         print("practice: the person holds A to save a moment, taps A to go back to it", flush=True)
     seen_a = [False, time.perf_counter()]
@@ -482,8 +488,28 @@ def run(folder, version, system="genesis", host=None, rom=None, level=100, pract
         print("  " + said, flush=True)
     try:
         while True:
+            if leaving and time.perf_counter() > leaving[0]:
+                return leaving[1]
+            line = talk.step(bool(greeted))
+            if line:
+                print(f"  the bot says: {line}", flush=True)
+            more = note.lines() if note else None
+            if more:
+                last_notes += more
+                if note.rec is None:                    # (a new game already under way: too late for them)
+                    talk.say(*more, AGAIN)
             for line in log.new_lines():
+                msg = line.split("] ", 2)[-1].strip()
+                if talk.own(msg):
+                    continue
                 said = ports.feed(line)
+                if ports.person is not None and ports.name not in greeted:
+                    greeted.add(ports.name)
+                    talk.say(*greeting(ports.name, level, practice is not None, roms), wait=3)
+                gone = re.match(r'"(.+)" has disconnected', msg)
+                if gone and not ports.chat(line) and gone.group(1) in greeted:
+                    greeted.discard(gone.group(1))
+                    talk.clear()
                 chat = ports.chat(line)
                 if chat:
                     do = chat_command(chat[1], roms) if chat[0] == ports.name else None
@@ -495,13 +521,25 @@ def run(folder, version, system="genesis", host=None, rom=None, level=100, pract
                         if bot is not None:
                             bot.set_level(level)
                         said = f"difficulty {level} of 100 from now on"
+                        talk.say(f"Difficulty {level} from now on.", first=True)
                     elif here:
                         said = f"{do[1]} is the ROM already: nothing changes"
+                        talk.say(f"We're already on {do[1]}.", first=True)
                     elif do and not Path(roms[do[1]]["file"]).is_file():
                         said = f"{do[1]} isn't here (yet): nothing changes"
+                        talk.say(f"{do[1]} isn't ready. Try again soon.", first=True)
                     elif do:
                         print(f"  the person asks for {do[1]}   <- {line.split('] ', 2)[-1][:120]}", flush=True)
-                        return do[1], level if do[2] is None else do[2]
+                        if leaving is None:             # said first: the switch drops them
+                            talk.clear()
+                            talk.say(*switching(do[1]), first=True)
+                            leaving = time.perf_counter() + 3, (do[1], level if do[2] is None else do[2])
+                    elif chat[0] == ports.name and wants_help(chat[1]):
+                        talk.say(*help_lines(practice is not None, roms), first=True)
+                    elif chat[0] == ports.name and wants_notes(chat[1]):
+                        talk.say(*(last_notes or [NO_NOTES]))
+                    elif chat[0] == ports.name and unknown(chat[1]):
+                        talk.say(unknown(chat[1]), first=True)
                 elif "netplay_cmd_reset from client" in line.lower():
                     # RetroArch's host refuses a client's reset and drops the client (2026-12-16, the user pressed
                     # reset). A person who resets wants a new game: the host resets it, for them to rejoin
@@ -522,7 +560,11 @@ def run(folder, version, system="genesis", host=None, rom=None, level=100, pract
                     did = practice.step(a, waiting is None and bot is not None, who, time.perf_counter())
                     if did:
                         print(f"practice: {did} (clock {BL.word(emu, 0xC468)})", flush=True)
+                    if did == "save":
+                        talk.say("Moment saved. Tap A to go back.", first=True)
                     if did == "load":
+                        if note:
+                            note.spoil()
                         bot = None                      # a fresh start for the bot too: no plan from the other moment
                         pad.release()
                         newest.loading = True
@@ -550,6 +592,12 @@ def run(folder, version, system="genesis", host=None, rom=None, level=100, pract
                     continue
                 if FRAMELOG:
                     FRAMELOG.write(f"{time.time():.4f} {frame}\n")
+                if note:
+                    side = {1: 0, 2: 1}.get(sysm.team_word(emu, sysm.teams[ports.person])) if ports.person in sysm.teams else None
+                    over = note.frame(emu, side)
+                    if over and "result" in over:
+                        last_notes = [over["result"]]
+                        talk.say(over["result"])
                 t = None
                 if ports.mine in sysm.teams:
                     t = {1: 0, 2: 1}.get(sysm.team_word(emu, sysm.teams[ports.mine]))
@@ -597,12 +645,14 @@ def run(folder, version, system="genesis", host=None, rom=None, level=100, pract
         print("stopped", flush=True)
     finally:
         pad.release()
+        if note:
+            note.stop()
         BL.log_session("stop", sysm.label(version))
 
 
 BOT_CFG = {
     "netplay_public_announce": "false", "netplay_use_mitm_server": "false", "netplay_nat_traversal": "false",
-    "netplay_ip_port": "55437", "netplay_nickname": "NHL94 Bot", "netplay_input_latency_frames_min": "0",
+    "netplay_ip_port": "55437", "netplay_nickname": "Bot", "netplay_input_latency_frames_min": "0",
     "netplay_input_latency_frames_range": "0", "netplay_start_as_spectator": "false",
     "network_cmd_enable": "true", "network_cmd_port": "55365",
     "network_remote_enable": "true", "network_remote_base_port": "55410", "network_remote_enable_user_p1": "true",

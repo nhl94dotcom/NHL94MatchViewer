@@ -2,7 +2,8 @@
 # The netplay bot's host on Linux (x86_64): RetroArch 1.17.0, Genesis Plus GX built for cross-platform netplay, a
 # silent sound device, and bot_net.py serving. Tested 2026-12-16 in WSL Ubuntu 24.04 against a Windows player.
 #
-#   netplay_linux.sh setup DIR          download RetroArch 1.17.0, build the core, write DIR/ra/retroarch.cfg
+#   netplay_linux.sh setup DIR          download RetroArch 1.17.0 and build it with the bot's chat command, build the
+#                                       cores, write DIR/ra/retroarch.cfg
 #   netplay_linux.sh bundle DIR OUT.tar.gz   DIR's RetroArch and core with the bot's code: all a cloud host needs
 #   netplay_linux.sh serve DIR ROM [VERSION]   start the sound device, then bot_net.py serve (it starts RetroArch);
 #       from a bundle unpacked at DIR, DIR/repo/analysis/scoring_map/netplay_linux.sh serve DIR ROM
@@ -10,6 +11,7 @@
 #   NHL94_NET_SYSTEM (genesis or snes: Genesis Plus GX and GENS Bot, or Snes9x and SNES Bot),
 #   NHL94_NET_LEVEL (the bot's difficulty, 0 to 100; 100 if unset: bot_level.py),
 #   NHL94_NET_ROMS (a JSON file of the ROMs the person may switch to by netplay chat: bot_net.py load_roms),
+#   NHL94_NET_NOTES (0: no notes after a game: net_notes.py),
 #   NHL94_NET_PRACTICE (1: on the Genesis the person holds A to save a moment and taps A to go back to it).
 #
 # Why each piece (BOT_PLAN "Playing the bot online", STUDY_NOTES "Netplay rewinds"):
@@ -25,6 +27,7 @@ set -euo pipefail
 trap 'echo "netplay_linux.sh: failed at line $LINENO" >&2' ERR
 
 RA_URL="https://buildbot.libretro.com/stable/1.17.0/linux/x86_64/RetroArch.7z"
+RA_REPO="https://github.com/libretro/RetroArch.git"   # the same version, built with retroarch_netplay_say.patch
 CORE_REPO="https://github.com/libretro/Genesis-Plus-GX.git"
 CORE_COMMIT="ed5c591"
 SNES_REPO="https://github.com/libretro/snes9x.git"
@@ -66,7 +69,7 @@ netplay_public_announce = "false"
 netplay_use_mitm_server = "false"
 netplay_nat_traversal = "false"
 netplay_ip_port = "$PORT"
-netplay_nickname = "NHL94 Bot"
+netplay_nickname = "Bot"
 netplay_password = "${NHL94_NET_PASSWORD:-}"
 netplay_spectate_password = "${NHL94_NET_PASSWORD:-}"
 netplay_input_latency_frames_min = "0"
@@ -89,6 +92,14 @@ setup() {
     7z x -y RetroArch.7z "RetroArch-Linux-x86_64/RetroArch-Linux-x86_64.AppImage" > /dev/null
     (cd RetroArch-Linux-x86_64 && chmod +x RetroArch-Linux-x86_64.AppImage &&
         ./RetroArch-Linux-x86_64.AppImage --appimage-extract > /dev/null)
+    echo "== RetroArch 1.17.0 with NETPLAY_SAY (the bot speaks in netplay chat: net_talk.py)"
+    [ -d RetroArch-src ] || git clone -q --depth 1 --branch v1.17.0 "$RA_REPO" RetroArch-src
+    (cd RetroArch-src && git checkout -q -- . && git apply "$HERE/retroarch_netplay_say.patch" &&
+        ./configure --disable-x11 --disable-wayland --disable-sdl --disable-sdl2 --disable-ffmpeg --disable-qt \
+            --disable-discord --disable-v4l2 --disable-jack --disable-oss --disable-vulkan --disable-kms --disable-egl \
+            --disable-opengl --disable-freetype --disable-udev --disable-systemd --disable-cdrom --disable-microphone \
+            > "$dir/ra_build.log" 2>&1 && make -j"$(nproc)" >> "$dir/ra_build.log" 2>&1)
+    cp RetroArch-src/retroarch RetroArch-Linux-x86_64/squashfs-root/usr/bin/retroarch
     echo "== Genesis Plus GX $CORE_COMMIT, cross-platform netplay"
     [ -d Genesis-Plus-GX ] || git clone -q "$CORE_REPO"
     (cd Genesis-Plus-GX && git checkout -q "$CORE_COMMIT" && git checkout -q -- libretro/libretro.c &&
@@ -126,7 +137,9 @@ bundle() {
     local dir="$1" out="$2" repo
     repo="$(cd "$HERE/../.." && pwd)"
     local bot=()
-    for f in bot.py bot_level.py bot_live.py bot_net.py netplay_linux.sh gen_play_frames.json gen_ot_passes.json gen_ea_frames.json \
+    grep -q NETPLAY_SAY "$dir/RetroArch-Linux-x86_64/squashfs-root/usr/bin/retroarch" ||
+        { echo "this RetroArch can't speak in chat (no NETPLAY_SAY): run setup again" >&2; exit 1; }
+    for f in bot.py bot_level.py bot_live.py bot_net.py net_talk.py net_notes.py net_notes_base.json netplay_linux.sh gen_play_frames.json gen_ot_passes.json gen_ea_frames.json \
             snes_bot.py snes_view.py snes_bot_live.py snes_deke_templates.json snes_play_frames.json snes_ot_passes.json \
             snes_plays.json; do
         bot+=("analysis/scoring_map/$f")
@@ -135,7 +148,7 @@ bundle() {
         -C "$dir" RetroArch-Linux-x86_64/squashfs-root ra/cores/genesis_plus_gx_libretro.so \
             ra/info/genesis_plus_gx_libretro.info ra/cores/snes9x_libretro.so ra/info/snes9x_libretro.info \
         -C "$repo" --transform 's,^analysis/,repo/analysis/,;s,^tools/,repo/tools/,' "${bot[@]}" \
-            $(cd "$repo" && ls tools/systems/*.py)
+            $(cd "$repo" && ls tools/systems/*.py tools/systems/*.json) tools/{export_match,nhl94_helper,xg,xg_snes,deserve,extract_sprites}.py
     git -C "$repo" rev-parse --short HEAD > "$out.commit" 2>/dev/null || true
     echo "bundle: $out ($(du -h "$out" | cut -f1)), commit $(cat "$out.commit" 2>/dev/null)"
 }
