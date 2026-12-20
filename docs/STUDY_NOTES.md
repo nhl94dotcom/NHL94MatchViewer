@@ -13934,7 +13934,20 @@ after Game Stats, after Game Stats and 37 frames more (the control) and after th
   pause and later ones, the other side still 17); Instant Replay, Change Goalie and Edit Lines after the map as after
   Game Stats; the map between periods and after the game; the QR code (it decodes, the same after the map); Shootout
   mode's pause menu (the original's pictures).
-- Not played: a pause during a penalty shot, pads 3 and 4.
+- **Fixed builds** (the same day, 274391A6 and D53662E7: byte for byte the scratch copies above but the header checksum, theirs
+  right). The resume runs again on them, the same 89 moments: plane A as after Game Stats in all, menu, views, buttons, log and
+  clock right, all 600 frames the same in 27 of 45 and 43 of 44. New, `penalty` (NHL 94): 20 moments of four penalty shots
+  (awarded; as the attempt starts; 10, 60 and 120 frames into the carry; both teams shooting), plane A right in all, play the same
+  to within 6 frames of 600 in 19 of 20, the other as the control (76 each). As an attempt starts the first START opens a
+  pause that closes itself, on the original too.
+- **NHL '95 is right as it is** (`gen95_shot_map_pause_check.py`; 06CF8B54 and the W18 QR build D8618AA1): its map changes 1,120 cells
+  of plane A (28 rows by 40) while the menu is up, and leaving the pause lays everything out again. 77 moments of two
+  computer games (as NHL 94's: loose, carried, in flight, after whistles, power plays, every period and overtime) and 15 of
+  three penalty shots: in the 3rd frame of play all 64 KB of video memory, the colours and the registers are the same after the
+  map as after Game Stats and after a plain pause, in all 92, the off-screen columns too. 300 frames on the pictures are the same as
+  Game Stats' in 66 of 92, as a plain pause's in 64; Game Stats' own against a plain pause's 62: the drift is the pause's, not the map's.
+  In '95's STATS tab line 0 is Resume Game, 1 Game Stats (left by START only), 4 Shot Map.
+- Not played: pads 3 and 4.
 - A correction: `gen_shot_map_check.py` read the wrong bit for "clock stopped" and "highlight" in its log of new shots,
   so its count of none noted then showed nothing. Read right here: 42 shots in the two games, none with the clock
   stopped or in a highlight.

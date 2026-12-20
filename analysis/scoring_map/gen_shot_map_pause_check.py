@@ -5,6 +5,7 @@ Pausemode's two lists (Pausemode_mlist at $7D1A, PauseText2 at $7D42 and Timeout
   scenes ROM OUT   one computer game (5-minute periods, penalties on; each period's clock cut short once it has given
         its moments, the 3rd left level, so overtime) and moments of play kept as states, at most about 40: before any
         shot, puck loose, carried, shots in flight, after whistles, power plays, each period before and after its first shot
+  penalty ROM OUT STATE   moments of penalty shots instead (awarded as in ps_fixes_test.py from a live state), for pause
   pause ROM OUT    from every scene: START, then out again after (a) nothing, (b) Game Stats, (c) Game Stats and 37 frames
         more in the menu, (d) Shot Map, (e) Shot Map, its views, and Game Stats. The menu after the map against before,
         the views offered against the log; then 600 frames of play side by side: pictures, the 64 KB of work RAM, video
@@ -113,6 +114,44 @@ def scenes(rom, out):
     print(len(info), "scenes:", ", ".join(f"{x['name']}({x['gsp'] + 1}/{x['clock']}s n{x['n']} {x['skaters']})" for x in info))
 
 
+def penalty(rom, out, state):
+    import random
+    import lowload
+    import ps_fixes_test as F
+    import ps_table_test as P
+    from emu import Emu
+    lowload.gentle()
+    out.mkdir(parents=True, exist_ok=True)
+    e, base, info = Emu(rom), Path(state).read_bytes(), []
+    for i in range(14):
+        if sum(x["name"].startswith("start") for x in info) >= 4:
+            break
+        P.AWAY = i % 2 == 1                             # whose skater is fouled and shoots
+        r = F.award(e, base, random.Random(5000 + 97 * i))
+        if r is None:
+            print(i, "no award")
+            continue
+
+        def keep(kind):
+            (out / f"{kind}_{i}.state").write_bytes(e.serialize())
+            info.append(dict(name=f"{kind}_{i}", gsp=e.w(GSP), clock=e.w(CLOCK), n=e.w(LOG), skaters=skaters(e), flags=hex(e.w(P.BA_PS_FLAGS))))
+        e.run(60)
+        keep("awarded")
+        if F.run_until(e, lambda: e.w(P.BA_PS_FLAGS) & F.UNDERWAY, 3000) is None:
+            print(i, "no attempt")
+            continue
+        keep("start")
+        sh = e.w(P.BA_SKTR)
+        print(i, "shooter", sh, "carry after", F.run_until(e, lambda: e.w(P.PUCKC) == sh, 1500))
+        for k, name in ((10, "carry10"), (50, "carry60"), (60, "carry120")):
+            e.run(k)
+            if e.w(P.BA_PS_FLAGS) & F.UNDERWAY:
+                keep(name)
+        print("   ended", F.run_until(e, lambda: not e.w(P.BA_PS_FLAGS) & F.UNDERWAY, 1500))
+    (out / "scenes.json").write_text(json.dumps(info, indent=1))
+    print(json.dumps(info))
+
+
 def pads_on(e, c1=1, c2=2):
     """Both teams on a pad, each with a skater of its own (a pad without one isn't read), the one nearest the puck."""
     e.setw(S.CONT1, c1)
@@ -137,7 +176,8 @@ def pause(e, pad=1, limit=900):
     for k in range(limit):
         if paused(e):
             settle(e, 400, 30)
-            return k
+            if paused(e):                               # (as a penalty shot starts the first pause closes itself, the original's too)
+                return k
         if k % 16 == 15:
             pads_on(e, *c)
         b = ["START"] if k % 16 < 10 else []
@@ -299,7 +339,9 @@ def run_pause(rom, out):
         # the shot that was in flight: the log's entries so far, 1,200 frames on, against no pause
         e.unserialize(base); bottom(e); open_map(e); e.run(4, hold=["B"]); settle(e, 900, 30)
         e.run(2, hold=["START"])
-        while paused(e):
+        for _ in range(400):
+            if not paused(e):
+                break
             e.run(1)
         e.run(1200)
         r["map_log"], r["nopause_log"] = entries(e)[1][:n], r["nopause_log"][:n]
@@ -538,6 +580,8 @@ def main():
         run_list(a[1], None, Path(a[2]), a[3])
     elif a[0] == "list":
         run_list(a[1], a[2], Path(a[3]))
+    elif a[0] == "penalty":
+        penalty(a[1], Path(a[2]), a[3])
     else:
         dict(scenes=scenes, pause=run_pause, timeout=run_timeout, screens=run_screens, shootout=run_shootout)[a[0]](a[1], Path(a[2]))
 
