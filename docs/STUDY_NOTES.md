@@ -13910,6 +13910,35 @@ Script: `gen_shot_map_check.py`.
     (the log held 34 and 3 shots). At the next game's first frame of play the log count, both posts words and all of
     $FFDEA4-$FFDEB3 were 0, both times. The 4 posts games started at 0 too.
 
+## NOSE4Web's shot map in the pause menu during play (Genesis, 2026-12-19)
+
+Builds E47F4520 (NHL 94) and A26DD544 (CDL 12 with the QR code, posts and stick deflections): Pausemode's lists ($7D1A, $7D42, $9D82)
+point to copies with Shot Map last (17 lines; 16 after a timeout); the map's code differs only in its list of periods.
+`gen_shot_map_pause_check.py`: 45 + 44 moments of one computer game each (puck loose and carried, shots in flight, 20-260
+frames after a whistle, power plays, every period and overtime before and after its first shot), START at each, out again
+after Game Stats, after Game Stats and 37 frames more (the control) and after the map: 600 frames side by side.
+
+- **As built, the ice is lost:** the map blanks plane A (28 rows of 40 cells at $E000) with its own blank tile ($D2). In
+  play that tile is ice again and plane A lies over the rink: grey stripes with the players on top, still there a minute
+  (real) later, in both ROMs. Plane A was wrong in all 89 pauses, the picture from the second frame in 22 of NHL 94's 45.
+  Between periods nothing shows: the next period lays the planes out again.
+- **Filling with the game's empty tile ($7FF) isn't enough:** play is 32 cells wide, and the game keeps graphics in plane
+  A's cells from 32 on; at stoppages it draws in the visible ones too.
+- **The blanking isn't needed:** the menu's window covers all 28 rows. With `bsr.w Blank` made two `nop`s ($FFD5E; CDL 12
+  $1ED6FC) plane A is as after Game Stats in all 89, the map's 48 pictures are the same, and play is the same for all 600
+  frames in 27 of 45 and 43 of 44 (the control 23 and 19; the rest drift apart as the control's do, by timing). Clock,
+  loudness, colours and the log as after Game Stats.
+- **Right in both, as built:** back on the same line with the same menu by A, B, C and START; lines 1-15 as the
+  original's; the views (a period's appears with its first shot); 38 pauses with a shot in flight: 37 settled as without a
+  pause, the other as after Game Stats in the same pause; timeouts by each side on each pad (16 cases: 16 lines in that
+  pause and later ones, the other side still 17); Instant Replay, Change Goalie and Edit Lines after the map as after
+  Game Stats; the map between periods and after the game; the QR code (it decodes, the same after the map); Shootout
+  mode's pause menu (the original's pictures).
+- Not played: a pause during a penalty shot, pads 3 and 4.
+- A correction: `gen_shot_map_check.py` read the wrong bit for "clock stopped" and "highlight" in its log of new shots,
+  so its count of none noted then showed nothing. Read right here: 42 shots in the two games, none with the clock
+  stopped or in a highlight.
+
 ## NOSE4Web's shot map on NHL '95 (Genesis, 2026-12-15)
 
 NHL 94's shot map with the three fixes, moved to NHL '95: NHL_95_shotmap (10E4A8D1), W18_shotmap (08A666C7),

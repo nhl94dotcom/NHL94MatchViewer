@@ -93,7 +93,7 @@ def make_watch(log):
             log["marks"].append(dict(f=frame, mark=mark, n=n))
             state["mark"] = mark
         gm = e.w(GMODE)
-        common = dict(f=frame, gsp=e.w(GSP), clock=e.w(CLOCK), gmode=gm, stopped=bool(gm & 1), highlight=bool(gm & 0x10),
+        common = dict(f=frame, gsp=e.w(GSP), clock=e.w(CLOCK), gmode=gm, stopped=bool(gm & 0x100), highlight=bool(gm & 0x1000),
                       shootout=bool(e.b(GMODE2) & 1))
         if n < state["n"]:
             log["resets"].append(dict(common, was=state["n"], now=n))
