@@ -401,10 +401,10 @@ def playoffs(rom, out):
     print("after:", json.dumps(state_line(e)), flush=True)
 
 
-def goalies(rom, out, mode, players, manual):
+def goalies(rom, out, mode, players, manual, fourway=False, pause_item=False, after=False):
     """Who has the goalie in an attempt: OptGoalie, goaliemode1/2 and every record's person flag, for a Play Mode and
     Players choice; with `manual` the Goalies line (the menu's sixth) pressed to Manual Control first."""
-    e = Emu(rom)
+    e = Emu(rom, fourway=fourway)
     sh = Shot(e, out)
     to_setup(e)
     goto_mode(e, mode)
@@ -421,13 +421,32 @@ def goalies(rom, out, mode, players, manual):
     press(e, "START")
     wait_menu(e)
     press(e, "C")
-    for i in range(2):
+    for i in range(3 if pause_item == "twice" else 2):
         for t in range(4000):
             if e.b(BAPS) & 4 and not e.b(SFLAGS) & 1:
                 break
             e.run(1)
         e.run(60)
-        print(f"mode {mode} {players} manual={manual}: OptGoalie at setup {g0}, now {e.w(0xD052)}; attempt {i} team {e.w(SHOOTTEAM)}",
+        if pause_item and (i == 1 or (i == 2 and pause_item == "twice")):
+            # the pause list's Manual / Auto Goalie item (the sixth) chosen by pad 1, then Resume Game
+            before = [e.w(GMODE1), e.w(GMODE2W)]
+            press(e, "START")
+            wait_menu(e)
+            press(e, "DOWN", 5)
+            sh.pic(f"pause_goalie_item_{mode}_{players}")
+            press(e, "C")
+            e.run(30)
+            sh.pic(f"pause_goalie_item_after_{mode}_{players}")
+            mid = [e.w(GMODE1), e.w(GMODE2W)]
+            press(e, "UP", 5)
+            press(e, "C")
+            for t in range(300):
+                if not e.b(SFLAGS) & 1:
+                    break
+                e.run(1)
+            e.run(30)
+            print(f"   pause item: goaliemodes {before} -> {mid} in the menu, back in play {[e.w(GMODE1), e.w(GMODE2W)]}", flush=True)
+        print(f"mode {mode} {players} manual={manual} 4-way={e.w(FOURWAY)} OptNOP={e.w(OPTNOP)}: OptGoalie at setup {g0}, now {e.w(0xD052)}; attempt {i} team {e.w(SHOOTTEAM)}",
               "goaliemodes", [e.w(GMODE1), e.w(GMODE2W)], "person flags",
               "".join("1" if e.b(OBJ + 0x80 * k + 0x62) & 8 else "0" for k in range(12)), "cont1/2", e.w(0xC328), e.w(0xC32A), flush=True)
         force_goal(e, e.w(SHOOTTEAM))
@@ -435,6 +454,40 @@ def goalies(rom, out, mode, players, manual):
             e.run(1)
             if not e.b(BAPS) & 4:
                 break
+    if not after:
+        return
+    end_practice(e, sh, f"goalies_{players}")
+    print("   after End Practice: mode", e.w(PLAYMODE), "OptGoalie", e.w(0xD052), "OptNOP", e.w(OPTNOP), flush=True)
+    goto_mode(e, 0)
+    set_players(e, PLAYERS[players])
+    g = e.w(0xD052)
+    for k in range(60):
+        if e.b(SCREEN) == 0 and not e.b(SFLAGS) & 1 and not e.b(0xC2EA) & 1:
+            break
+        press(e, "START", wait=60)
+    e.run(120)
+    print(f"   Regular Season, Goalies {g}: goaliemodes {[e.w(GMODE1), e.w(GMODE2W)]}, gmode2 {e.b(GMODE2):02X}", flush=True)
+    # out of the game (START, the pause list's last item is not an exit here: reset to Game Setup instead)
+    e.reset() if hasattr(e, "reset") else None
+
+
+def after_shootout(rom, out, players, fourway=False):
+    """A normal Shootout's goalie modes for a Players choice, from power-on, after a Practice was looked at in the menu."""
+    e = Emu(rom, fourway=fourway)
+    to_setup(e)
+    goto_mode(e, 5)
+    goto_mode(e, 4)
+    set_players(e, PLAYERS[players])
+    g = e.w(0xD052)
+    press(e, "START")
+    wait_menu(e)
+    press(e, "C")
+    for t in range(4000):
+        if e.b(BAPS) & 4 and not e.b(SFLAGS) & 1:
+            break
+        e.run(1)
+    e.run(60)
+    print(f"Shootout {players} 4-way={e.w(FOURWAY)}, Goalies {g}: goaliemodes {[e.w(GMODE1), e.w(GMODE2W)]}", flush=True)
 
 
 def main():
@@ -450,7 +503,10 @@ def main():
     elif mode == "playoffs":
         playoffs(rom, out)
     elif mode == "goalies":
-        goalies(rom, out, int(sys.argv[4]), sys.argv[5], "--manual" in sys.argv)
+        goalies(rom, out, int(sys.argv[4]), sys.argv[5], "--manual" in sys.argv, "--fourway" in sys.argv,
+                "twice" if "--pause-twice" in sys.argv else "--pause" in sys.argv, "--after" in sys.argv)
+    elif mode == "after_shootout":
+        after_shootout(rom, out, sys.argv[4], "--fourway" in sys.argv)
     elif mode == "play":
         play(rom, out, sys.argv[4] if len(sys.argv) > 4 else "one_home", int(sys.argv[5]) if len(sys.argv) > 5 else 14)
 

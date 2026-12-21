@@ -14609,3 +14609,14 @@ Practice mode:
   from retail's on the same presses: retail's own draw changes with the menu path (Play Mode presses move the seed,
   $D066), and the build's ChangeOption moves it differently; both draws are 16 different teams, East and West.
 - 3vs3: Shootout SetUp lists five shooters; Practice rotates all five.
+
+- practice2 (2026-12-21, after our suggestion): SetupStart's hook, in Practice with OptNOP 2 (One - Visitor, also with
+  4-Way Play), clears goaliemode1 / goaliemode2 (one clr.l $D05A); only the header checksum and the code at $FFAC0+
+  differ from practice1. Played (`gen_practice_check.py goalies ... [--fourway] [--manual] [--pause|--pause-twice]
+  [--after]`, `after_shootout`): One - Visitor with Goalies on Auto (as Shootout leaves them), with and without 4-Way
+  Play: the person has the visitors' goalie on every attempt. One - Home and Two - Head to Head follow the Goalies
+  setting as before. The pause list's Manual / Auto Goalie item toggles goaliemode1 in Practice: to Auto the goalie
+  goes to the computer and pad 1 takes visitor slot 6 (ManualGoalieMenu's shootout path), back to Manual pad 1 has the
+  goalie again. After End Practice a Regular Season game (One - Visitor, Goalies Auto) has goaliemodes 1 / 1, and a
+  Shootout the same, as retail. practice1's main checks repeated on nhl94_practice2 and nhl94_both_practice2: endless,
+  the home team always shooting, five shooters in turn, End Practice, save RAM unchanged.
