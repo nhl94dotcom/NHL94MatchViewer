@@ -24,6 +24,10 @@ Penalties are read from the summary (PenSum: code $26 fighting, $28 fighting * (
 python gen_late_fight_check.py ROM OUT.json FRAMES SEED MODE [--lines] [--ends] [--force14] [--force14-always]
     [--optfight=HEX] [--fight-off] [--mark=victim|checker] [--pen-off] [--perlen=N]
 
+--goal-every=S (2026-12-21, NOSE4Web's automatic goal replay): every S seconds of running clock the puck is put into a
+net (the two ends in turn), so goal stoppages come often; each stoppage also logs the frames with a replay up (sflags2
+bit 3) and the score before and after, and the pads hold nothing while a replay is up (a press would end it).
+
 --perlen=N: the period length option (0 5 min, 1 10, 2 20). Always logged (2026-12-09, fightMisconduct with late checks):
 boxlog, each box word's change other than a second's count-down (frame, period, clock, stopped, team, roster index, old,
 new), and marklog, each change of fightMisconduct's marks $FFF7B0-$FFF7EF.
@@ -35,6 +39,7 @@ one-fight-a-game bit ($FFF754 + idx / 8, bit idx & 7, idx = roster index + $20 f
 pad 1's skater at each stoppage, as if he had fought (no late fight may start). --pen-off: Penalties Off (OptPen 0)
 instead of On Except Off-sides (2), for the instigator choice of 2026-12-01."""
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -58,7 +63,7 @@ MARKS = 0xF754
 
 class Run:
     def __init__(self, rom, seed, mode, lines, ends, force, optfight=OPTFIGHT, fight_off=False, force_always=False,
-                 mark=None, pen_off=False, optpen=None, perlen=0):
+                 mark=None, pen_off=False, optpen=None, perlen=0, goal_every=0):
         self.e = e = Emu(rom)
         self.mode, self.ends, self.force = mode, ends, force
         self.force_always, self.mark, self.optaddr = force_always, mark, optfight
@@ -76,6 +81,7 @@ class Run:
         if mode in ("two", "both"):
             e.setw(CONT2, 1)
         self.optfight = e.w(optfight)
+        self.goal_every = goal_every
 
     def set_mark(self, k):
         idx = self.e.b(self.rec(k) + 0x66) + (0x20 if self.e.b(self.rec(k) + 0x62) & 0x40 else 0)
@@ -193,6 +199,21 @@ class Run:
             t2 = self.nearest_visitor(p2, exclude=(cur["t1"],)) if p2 is not None else None
             cur["t2"] = self.key(t2) if t2 is not None else None
 
+    def force_goal(self):
+        """The puck into a net (G94.goal's way): the goalie moved aside, the puck loose and sliding in."""
+        e = self.e
+        self.goal_side = 1 - getattr(self, "goal_side", 0)
+        gk = next((k for k in range(6 * self.goal_side, 6 * self.goal_side + 6) if self.pos(k) == 0), None)
+        if gk is None:
+            return
+        y = 245 if self.xy(gk)[1] > 0 else -245
+        e.setw(self.rec(gk), 120)
+        e.setw(self.rec(gk) + 0x14, (-200 if y > 0 else 200) & 0xFFFF)
+        p = self.rec(14)
+        for a, v in ((0, 3), (0x14, y), (0x18, 0), (0x28, 0), (0x2A, 6000 if y > 0 else -6000), (0x5E, 0)):
+            e.setw(p + a, v & 0xFFFF)
+        e.setb(p + 0x60, 0xFF)
+
     def go(self, FR):
         e = self.e
         stops, periods, cur, self.f, last_clock, still, gsp_seen, over = [], [], None, 0, None, 0, None, 0
@@ -220,6 +241,12 @@ class Run:
                 if g == 2:                            # period 3: home a goal up, so its end is the game's end
                     e.setw(0xC6DA, e.w(0xCA3E) + 1)
             hold, hold2 = [], []
+            if play and not st:
+                self.score_in_play = [e.w(0xC6DA), e.w(0xCA3E)]
+            if self.goal_every and play and not st:
+                self.run_frames = getattr(self, "run_frames", 0) + 1
+                if self.run_frames % (self.goal_every * 24) < 3:
+                    self.force_goal()
             if st and cur is None and play:
                 cur = dict(f=f, period=g + 1, clock=e.w(CLOCK), gmode=e.b(GMODE), ass=[[self.puck_ass(), 0]], hits=[], table=[],
                            fights=[], pens_before=len(self.pensum()), p1_hits=0)
@@ -230,6 +257,10 @@ class Run:
                         self.set_mark(k)
                         cur["marked"] = self.key(k)
                 cur["marks"] = [e.b(MARKS + i) for i in range(8)]
+                cur["score"] = getattr(self, "score_in_play", [e.w(0xC6DA), e.w(0xCA3E)])
+                recno = lambda: (e.w(0xB036 + 2) & 0xFFFF) // 98
+                cur["rec0"] = recno()
+                cur["replay"] = 0
                 cur["optfight"] = e.w(self.optaddr)
             if cur is not None:
                 k_now = f - cur["f"]
@@ -243,6 +274,31 @@ class Run:
                     p1 = self.give(1, avoid=(p2,))
                 if active and self.mode in ("two", "both") and (p2 is None or p2 >= 6 or self.pos(p2) == 0):
                     p2 = self.give(2, avoid=(p1,))
+                if os.environ.get("NHL94_FIGHT_LOG"):
+                    sig = (len(fighting), bool(e.b(0xC2EE) & 8), bool(e.b(0xC2EC) & 0x80), e.b(SCREEN), bool(e.b(0xC2EC) & 1))
+                    if sig != cur.get("sig"):
+                        cur["sig"] = sig
+                        rn = (e.w(0xB036 + 2) & 0xFFFF) // 98
+                        print(f"   records since the stoppage began: {(rn - cur['rec0']) % 458}, drec {bool(e.b(0xC2EE) & 4)}")
+                        print(f"   stop {len(stops) + 1} k {k_now}: fighting {sig[0]} replay {sig[1]} sfhor {sig[2]} screen {sig[3]} sfpz {sig[4]}", flush=True)
+                shots = os.environ.get("NHL94_REPLAY_SHOTS")
+                if shots and len(stops) < 6:
+                    n = len(stops) + 1
+                    if os.environ.get("NHL94_FIGHT_FILM") and n <= 2 and k_now % 20 == 0 and (fighting or cur.get("fights")) and k_now < 2000:
+                        e.screenshot(Path(shots) / f"film{n}_{k_now:04d}_{len(fighting)}{'R' if e.b(0xC2EE) & 8 else ''}.png")
+                    if e.b(0xC2EE) & 8 and cur["replay"] in (0, 60, 150, 220, 255) and fighting:
+                        e.screenshot(Path(shots) / f"stop{n}_replay{cur['replay']}.png")
+                    elif cur["replay"] and not e.b(0xC2EE) & 8 and cur.get("after_shots", 0) < int(os.environ.get("NHL94_REPLAY_AFTER", "4")) and k_now % 10 == 0:
+                        cur["after_shots"] = cur.get("after_shots", 0) + 1
+                        e.screenshot(Path(shots) / f"stop{n}_after{cur['after_shots']:02d}_{len(fighting)}.png")
+                    elif fighting and not cur["replay"] and not cur.get("before_shot") and not e.b(0xC2EE) & 8:
+                        cur["before_shot"] = True
+                        e.screenshot(Path(shots) / f"stop{n}_fight_before_replay.png")
+                if e.b(0xC2EE) & 8:
+                    cur["replay"] += 1
+                    active = False
+                    if cur.get("replay_fighting") is None:
+                        cur["replay_fighting"] = [self.who(k) for k in fighting]
                 if active and p1 is not None and p1 not in fighting and cur.get("t1") is not None:
                     t = self.find(cur["t1"])
                     if t is not None and not (self.mode == "two" and cur["p1_hits"] >= 1):
@@ -281,9 +337,11 @@ class Run:
                     cur.update(fcounts={f'{0xF760 + j:04X}': e.b(0xF760 + j) for j in range(0x40) if e.b(0xF760 + j)}, teams=[self.team_state(0), self.team_state(1)], count=[e.w(a) for a in (0xF200, 0xF208, 0xF204)], skaters=[sum(1 <= self.pos(k) <= 6 for k in range(t, t + 6)) for t in (0, 6)], resumed_at=k_now, table_at_drop=bytes(self.table()).hex(), pens=[dict(p, name=PEN_NAMES.get(p["code"], hex(p["code"]))) for p in pens])
                     cur.pop("pens_before")
                     stops.append(cur)
+                    cur["score_after"] = [e.w(0xC6DA), e.w(0xCA3E)]
                     print(json.dumps(dict(stop=len(stops), period=cur["period"], clock=cur["clock"], gmode=cur["gmode"],
                                           hits=len(cur["hits"]), fights=len(cur["fights"]), pens=[p["name"] for p in cur["pens"]],
-                                          resumed=k_now)), flush=True)
+                                          resumed=k_now, goal=cur["score"] != cur["score_after"], replay=cur["replay"],
+                                          fight_at=[x["at"] for x in cur["fights"]], replay_fighting=cur.get("replay_fighting"))), flush=True)
                     cur = None
                     if stops[-1]["gmode"] & 0x40:      # the game's final whistle: done
                         break
@@ -336,7 +394,8 @@ def main():
     out.parent.mkdir(parents=True, exist_ok=True)
     r = Run(rom, seed, mode, "--lines" in flags, "--ends" in flags, "--force14" in flags, optfight=opt,
             fight_off="--fight-off" in flags, force_always="--force14-always" in flags, mark=mark,
-            pen_off="--pen-off" in flags, perlen=next((int(x.split("=", 1)[1]) for x in flags if x.startswith("--perlen=")), 0))
+            pen_off="--pen-off" in flags, perlen=next((int(x.split("=", 1)[1]) for x in flags if x.startswith("--perlen=")), 0),
+            goal_every=next((int(x.split("=", 1)[1]) for x in flags if x.startswith("--goal-every=")), 0))
     res = r.go(FR)
     res.update(rom=Path(rom).name, seed=seed, flags=sorted(flags))
     out.write_text(json.dumps(res, indent=0))

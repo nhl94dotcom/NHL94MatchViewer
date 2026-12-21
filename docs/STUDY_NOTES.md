@@ -14556,3 +14556,56 @@ of its high byte).
   (Pausemode does, before its menu). The crowd noise level is moved only by updatesound in DoGameFrame.
 - gmhl (intermission highlights) is a short computer-played game from the other games' scores, not a stored clip;
   updatereplay records nothing in it.
+
+
+## NOSE4Web's automatic goal replay and Practice mode, played (2026-12-21)
+
+Trial builds goal_replay1 (nhl94, nhl94 + fights, CDL 12, 3vs3) and practice1 (nhl94, nhl94 + fights + NHL shootout,
+CDL 12, 3vs3, nhl94 with both), all CRCs as NOSE4Web gave them. Scripts: `analysis/scoring_map/gen_goal_replay_check.py`
+(cases, shootout, skip, stale, retail), `gen_late_fight_check.py --goal-every=40` (late-check fights at forced goals) and
+`gen_practice_check.py` (menu, play, pausing, goalies, shootout, playoffs); `gen_shootout_check.py` for the season cases.
+
+Automatic goal replay (static review: only the two hooks, the NOPed checksum call and the code at $FFAC0 change):
+- Every normal goal on all four builds (home, away, 3 s before a period's end, the game-ending goal, the overtime
+  winner, a goal during a delayed penalty on a team already short-handed): the mark $FFFD00 is set at the goal,
+  recording stops 9 records after it, and the replay starts 379-394 frames after the goal and runs 204-295 frames
+  (3.6-4.1 s real before the goal, 0.13-0.15 s after: 220 records, fewer early in a period). Then the faceoff, the
+  next period or the game's end as usual. Penalty-shot goals, Shootout-mode goals and the intermission highlights'
+  goals: no mark, no replay.
+- Planes A and B after the replay match the moment before it on the original (the overtime case: 14 cells, the clock
+  box's alternating power-play text). The colour differences after it are the ordinary fade: colour 0 runs the same
+  fade out and in on the original from the moment before, two frames apart. Window registers 0 before and after.
+- The song plays on through the replay; no sound effects in the wrapper.
+- A, B, C or START on pads 1 and 2, and on 3 and 4 with 4-Way Play on, end it 26 frames after the press; pads 3/4
+  with 4-Way Play off, LEFT and no press run it to the end (234-235 frames). A button held from the goal through the
+  replay's start doesn't end it (only a new press does); presses during the celebration change nothing and leave no
+  stale mark; START after the skip opens no pause.
+- With a delayed penalty or a fight after the goal, the replay comes at the faceoff hook, after the side-on penalty
+  screen: goal, (fight on the ice, 450-500 frames), side-on screen, replay of the goal, side-on screen again for about
+  70 frames, faceoff. Fight build: late-check fights at 40 forced goals (seed 2, two periods): each fight played out
+  in full on the ice, its penalties as on the build with the two hooks undone; the replay still shows the goal.
+- A harness lesson: with both pads on the computer (cont1team / cont2team 0) the game is the Demo and a press ends it.
+
+Practice mode:
+- Play Mode cycles Regular Season, New Playoffs, New Playoffs/7, Shootout, Practice and back, both ways (Continue
+  Playoffs skipped with no playoffs saved, as on retail). Shootout's settings (user records, penalties, line changes)
+  are saved entering Shootout or Practice and restored leaving, as retail's Shootout; retail too leaves user records
+  Off and Goalies Auto after a Shootout.
+- Started: the Shootout intermission menu; Shootout SetUp shows the person's team (the visitors' on One - Visitor); a
+  shooter and a goalie picked there are the ones used. 12-14 attempts on each build and Players choice: the home
+  team shoots every time, homeshootnum 0-4 in turn with the five listed shooters, shootoutround stays 1 (the box
+  says Round 1 throughout), the score box counts the goals, nothing ends it (gmode2 bit 3 never set), also on the
+  NHL-shootout build. START pauses from about 30 frames into an attempt, as in Shootout; End Practice is the pause
+  list's last item and lands on Game Setup with Practice chosen; a new Practice and a Regular Season game from there
+  start at 0-0 with the counts cleared ($FFFD02 stays $5052 in the Regular Season game: harmless, the hook also needs
+  gmode2 bit 0). Save RAM unchanged.
+- Goalies: with Goalies Auto (what leaving Shootout leaves), the defending person never has the goalie, in retail's
+  Shootout as in Practice; One - Visitor then leaves the person nothing to do. Goalies set to Manual: the person has
+  the visitors' goalie.
+- Shootout mode: on nhl94_practice1 and retail the same, 5 rounds then sudden death (a tie through 5, the end after
+  round 6's visitors), 5-0 runs to round 5; on the NHL-shootout build 3 rounds with the early end (2-0 after round 2).
+  That build's tied regular-season overtime ended tied with no shootout (its Shootout is the mode's).
+- New Playoffs: a game played and ended 1-0 returns to Game Setup on Continue Playoffs, as on retail. The draw differs
+  from retail's on the same presses: retail's own draw changes with the menu path (Play Mode presses move the seed,
+  $D066), and the build's ChangeOption moves it differently; both draws are 16 different teams, East and West.
+- 3vs3: Shootout SetUp lists five shooters; Practice rotates all five.
