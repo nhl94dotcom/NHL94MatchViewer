@@ -14528,3 +14528,31 @@ two then `cmpi.w #2,d0 / bls.s / moveq #0,d0 / rts` ($FFAC6; CDL 12 $1ED0F2). `g
   frames after the face-off sets its pictures: the first difference is Crowdcnt ($B8A0, the crowd animation's count),
   then the sprite list, then play (the original against itself from the same states: identical, 10 of 10). Whole
   games: 12, all to the end with no hang (this core doesn't replay a seed, so whole games can't be compared).
+
+## The Genesis instant replay buffer after a goal (2026-12-21, for NOSE4Web's automatic goal replay)
+
+Read from the disassembly (replay94.asm, collide94.asm Goal, penalty94.asm, logic94.asm puckfaceoff / puckfaceoff2) and
+measured on the retail ROM, computer against computer, menu defaults (a small script in the work folder: recbpr $FFB036,
+Vcount $FFB03E, sflags2's byte $FFC2EE, whose bit 2 is sf2drec and bit 0 sf2faceoff; bset on a word's address sets a bit
+of its high byte).
+
+- The buffer is replaynum = 458 records of 98 bytes ($FF0000-$FFAFxx), one record per game loop (updatereplay in
+  DoGameFrame), each holding the loop's frame count. In play a loop took 1.21 frames on average (29,720 records), so
+  the buffer holds about 555 frames: 9.2 s real, 23 game seconds.
+- A normal goal doesn't stop recording. The celebration is recorded until the faceoff setup (puckfaceoff2 sets
+  sf2drec), 382 frames after the goal in all three goals measured (6.4 s real, 16 game seconds; 355-356 records). By
+  then only about 102 records before the goal are left: about 2 s real, 5 game seconds. The pause menu's Instant
+  Replay after a goal therefore shows mostly the celebration. Penalty shots already freeze it 10 loops after the goal
+  (EndPenaltyShotPlay: replaydelay $A, sf2drec).
+- With sf2drec set and replaydelay at 0, updatereplay overwrites the newest record every loop with the current scene
+  (so it always matches the live state), and adda4 stops one record short of it.
+- A delayed penalty at a goal: the stoppage switches to the side-on penalty view 32 frames after the goal (PenCntDwn,
+  PenDataGoal's delay 1 x 32) and sets sf2drec, but a replaydelay still counting keeps recording, now the side-on
+  scene. A freeze at the goal must have replaydelay under about 30 loops.
+- ClrHor / SetHor are the vertical and side-on rink graphics (scoreboard94.asm), not the horizontal interrupt.
+  ReplayMode ends with SetHor; it relies on Pausemode's own ending (ClrHor or SetHor from the saved sflags, window
+  registers to 0, printscores1, fade in, OldVcount) to put the rink back.
+- The sound driver (p_music_vblank) runs in the vblank, so a song plays on through a replay unless p_turnoff stops it
+  (Pausemode does, before its menu). The crowd noise level is moved only by updatesound in DoGameFrame.
+- gmhl (intermission highlights) is a short computer-played game from the other games' scores, not a stored clip;
+  updatereplay records nothing in it.
