@@ -38,7 +38,11 @@ visitors; home shoots first) first comes up, the shootout's goals are set to H (
 played): once the shot is on its way (the shooter has had the puck, and it is loose 150-250 from the middle), the puck is put into the net or
 wide of it. (--seed=N sets $D066 in Shootout mode; it made no difference.)
 
-python gen_shootout_check.py ROM OUT CASE [--cdl] [--gmdir] [--end] [--records] [--force] [--preset=R:T:H:A]"""
+--practice (2026-12-22, NOSE4Web's practice3): a Practice played and ended first, then Regular Season; the Practice mark
+$FFFD02 logged. --pause-pic: the pause list in the shootout's first attempt pictured (no End Practice expected).
+
+python gen_shootout_check.py ROM OUT CASE [--cdl] [--gmdir] [--end] [--records] [--force] [--preset=R:T:H:A]
+    [--practice] [--pause-pic]"""
 import sys
 from pathlib import Path
 
@@ -92,6 +96,25 @@ def main():
         for _ in range(4):
             e.run(4, hold=["START"])
             e.run(300)
+    elif "--practice" in sys.argv:
+        # NOSE4Web's practice3 (2026-12-22): a Practice played and ended from the pause menu first, then Regular Season
+        # chosen in the menu; the Practice mark $FFFD02 logged from here on
+        import gen_practice_check as P
+        sh = P.Shot(e, out)
+        P.goto_mode(e, 5)
+        P.set_players(e, 1)
+        P.press(e, "START")
+        P.wait_menu(e)
+        P.press(e, "C")
+        for i in range(3):
+            r = P.attempt(e, i, 1, force=i % 2 == 0)
+            print("practice attempt", i, {k: r.get(k) for k in ("started", "team", "goal", "mark")}, flush=True)
+        print("after End Practice:", P.end_practice(e, sh, "practice_end"), flush=True)
+        P.goto_mode(e, 0)
+        print(f"Play Mode {e.w(PLAYMODE)}, mark ${e.w(0xFD02):04X}", flush=True)
+        if not G.into_play(e):
+            print("never reached play")
+            return
     elif not G.into_play(e):
         print("never reached play")
         return
@@ -145,6 +168,34 @@ def main():
             gmdir_done = True
             print(f"f{f}: gmdir cleared", flush=True)
         if so and e.w(SOCLOCK):
+            if "--pause-pic" in sys.argv and not started:     # the pause list in the first attempt, pictured
+                import gen_practice_check as P
+                seen_so = []                         # an attempt really under way: its clock counting, no menu up
+                for k in range(20000):
+                    v = e.w(SOCLOCK)
+                    if not e.b(0xC2EC) & 1 and e.b(0xC2F2) & 4 and seen_so and v != seen_so[-1]:
+                        seen_so.append(v)
+                        if len(seen_so) >= 3:
+                            break
+                    elif not seen_so or v != seen_so[-1]:
+                        seen_so = [v] if not e.b(0xC2EC) & 1 else []
+                    e.run(1, hold=["START"] if e.b(0xC2EC) & 1 and k % 150 == 149 else [])
+                print(f"f{f}: the shootout clock counting: {seen_so} after {k} frames", flush=True)
+                e.run(30)
+                e.setw(CONT1, 1)            # pad 1 on the home team for the press: with both on the computer it is
+                P.press(e, "START")         # the Demo, which a press ends
+                paused = P.wait_menu(e, 300) is not None
+                e.screenshot(out / f"{case}_pause_menu.png")
+                if paused:
+                    P.press(e, "DOWN", 8)
+                    e.screenshot(out / f"{case}_pause_8_downs.png")
+                    P.press(e, "UP", 8)
+                print(f"f{f}: the pause list pictured (paused {paused}, mark ${e.w(0xFD02):04X})", flush=True)
+                if paused:
+                    P.press(e, "C")         # Resume Game, the first item
+                    e.run(60)
+                    print(f"f{f}: resumed: paused {e.b(0xC2EC) & 1}", flush=True)
+                e.setw(CONT1, 0)
             started = True                  # the first attempt is on: no more presses until the shootout ends
         if not so:
             started = False
@@ -198,10 +249,10 @@ def main():
         if case != "mode4" and not G.ours(e):
             continue
         st = (e.w(GSP), e.b(SCREEN), g2, e.b(SOFLAG), e.w(SOROUND), e.w(HSO), e.w(ASO), e.w(HM), e.w(AW),
-              e.w(HSHOTS), e.w(ASHOTS))
+              e.w(HSHOTS), e.w(ASHOTS), e.w(0xFD02))
         if st != prev:
             print(f"f{f}: gsp {st[0]} screen {st[1]} gmode2 ${st[2]:02X} flag ${st[3]:02X} round {st[4]} "
-                  f"shootout {st[5]}-{st[6]} score {st[7]}-{st[8]} shots {st[9]}-{st[10]} clock {c}", flush=True)
+                  f"shootout {st[5]}-{st[6]} score {st[7]}-{st[8]} shots {st[9]}-{st[10]} clock {c} mark ${st[11]:04X}", flush=True)
             if prev is None or st[1] != prev[1] or st[0] != prev[0]:
                 e.screenshot(out / f"{case}_{shots_n:03d}_f{f}.png")
                 shots_n += 1

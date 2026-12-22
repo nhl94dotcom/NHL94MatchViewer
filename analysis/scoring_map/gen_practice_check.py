@@ -13,6 +13,8 @@ Modes (ROM OUT):
   shootout  Shootout mode played to its end (goals forced by a pattern that ties after the regular rounds, so sudden
             death comes): rounds, the end, where it lands. The same on any ROM, retail included.
   playoffs  Playoffs started; the first game played into play, ended 1-0 by the clock, and the series screen after it.
+  season_after  practice3: a Practice, End Practice, a Regular Season game tied at the 3rd's end on a season-shootout
+            build: the mark, its shootout to the end, its pause list (no End Practice). --control: no Practice first.
 
 python gen_practice_check.py MODE ROM OUT [PLAYERS] [ATTEMPTS]"""
 import json
@@ -490,6 +492,100 @@ def after_shootout(rom, out, players, fourway=False):
     print(f"Shootout {players} 4-way={e.w(FOURWAY)}, Goalies {g}: goaliemodes {[e.w(GMODE1), e.w(GMODE2W)]}", flush=True)
 
 
+def season_after(rom, out, control=False, attempts=3):
+    """practice3 (2026-12-22): a Practice, End Practice, then a Regular Season game tied 1-1 with 3 s left in overtime on a build
+    whose tied season games go to a shootout: the mark $FFFD02 at each step, the shootout attempt by attempt to its end,
+    the pause list in its first attempt (pictures: no End Practice), where it lands. --control: no Practice first."""
+    e = Emu(rom)
+    sh = Shot(e, out)
+    to_setup(e)
+    log = {"control": control}
+    if not control:
+        goto_mode(e, 5)
+        set_players(e, 1)
+        press(e, "START")
+        into_menu(e, sh, "practice_menu")
+        press(e, "C")
+        log["practice"] = [attempt(e, i, 1, force=i % 2 == 0) for i in range(attempts)]
+        log["after_end_practice"] = end_practice(e, sh, "end")
+        print("Practice:", json.dumps([{k: r.get(k) for k in ("i", "team", "goal", "mark")} for r in log["practice"]]),
+              "after End Practice:", json.dumps(log["after_end_practice"]), flush=True)
+    goto_mode(e, 0)
+    set_players(e, 1)
+    sh.pic("setup_regular")
+    log["setup"] = opts(e)
+    for k in range(80):
+        if e.b(SCREEN) == 0 and not e.b(SFLAGS) & 1:
+            c = e.w(CLOCK)
+            e.run(60)
+            if e.w(CLOCK) != c:
+                break
+        press(e, "START", wait=60)
+    log["in_play"] = dict(**state_line(e), clock=e.w(CLOCK))
+    print("Regular Season game in play:", json.dumps(log["in_play"]), flush=True)
+    e.setw(GSP, 3)                              # overtime, 3 s left at 1-1 (gen_shootout_check's "tie")
+    e.setw(CLOCK, 3)
+    e.setw(HMG, 1)
+    e.setw(AWG, 1)
+    ot_set, seen = True, []
+    for t in range(30000):
+        e.run(1)
+        g2 = e.b(GMODE2)
+        line = (e.w(GSP), g2 & 1, e.b(SCREEN), e.b(SFLAGS) & 1)
+        if not seen or seen[-1][1:] != line:
+            seen.append((t, *line))
+        if g2 & 1:
+            break
+        if e.w(GSP) == 3 and e.b(SCREEN) == 0 and not ot_set and e.w(CLOCK) > 10:
+            e.setw(CLOCK, 3)                    # overtime too, if it comes, ends tied
+            ot_set = True
+        if t % 300 == 299:                      # a menu (the intermission's, a pause): C plays on; other screens: START
+            e.run(4, hold=["C"] if e.b(SFLAGS) & 1 else ["START"] if e.b(SCREEN) != 0 else [])
+    log["to_shootout"] = seen
+    log["shootout_start"] = dict(**state_line(e), frame=t)
+    print("to the shootout (frame, gsp, shootout bit, screen, sfpz):", seen, flush=True)
+    print("shootout bit at", t, json.dumps(log["shootout_start"]), flush=True)
+    e.run(200)
+    sh.pic("shootout_start")
+    rows = []
+    for i in range(30):
+        for k in range(3000):                   # an intermission-style menu: C plays on
+            if e.b(BAPS) & 4 and not e.b(SFLAGS) & 1:
+                break
+            if e.b(SFLAGS) & 1 and k % 200 == 100:
+                press(e, "C")
+            e.run(1)
+        if i == 0:                              # the pause list of a season shootout's attempt
+            e.run(60)
+            press(e, "START")
+            wait_menu(e)
+            sh.pic("pause_menu")
+            log["pause_mark"] = f"{e.w(MARK):04X}"
+            press(e, "DOWN", 8)
+            sh.pic("pause_after_8_downs")
+            press(e, "UP", 8)
+            press(e, "START")
+            e.run(60)
+        team = e.w(SHOOTTEAM)
+        r = attempt(e, i, 1 if team == 0 else 0, force=team == 0)
+        rows.append(r)
+        print(json.dumps({k: r.get(k) for k in ("i", "started", "team", "round", "goal", "goals_after", "gmode2", "mark", "frames")}), flush=True)
+        if not r["started"] or int(r.get("gmode2", "0"), 16) & 8:
+            break
+    log["attempts"] = rows
+    ends = []
+    for t in range(6000):
+        e.run(1)
+        if t % 600 == 0:
+            sh.pic(f"after_{t // 600:02d}")
+            ends.append(dict(t=t, **state_line(e)))
+        if t % 300 == 299 and e.b(SCREEN) != 0 and e.b(SFLAGS) & 1 == 0:
+            e.run(4, hold=["START"])
+    log["after"] = ends
+    print("after the shootout:", json.dumps(ends[-1]), flush=True)
+    (out / "season_after.json").write_text(json.dumps(log, indent=1))
+
+
 def main():
     mode, rom, out = sys.argv[1], sys.argv[2], Path(sys.argv[3])
     lowload.gentle()
@@ -507,6 +603,8 @@ def main():
                 "twice" if "--pause-twice" in sys.argv else "--pause" in sys.argv, "--after" in sys.argv)
     elif mode == "after_shootout":
         after_shootout(rom, out, sys.argv[4], "--fourway" in sys.argv)
+    elif mode == "season_after":
+        season_after(rom, out, "--control" in sys.argv)
     elif mode == "play":
         play(rom, out, sys.argv[4] if len(sys.argv) > 4 else "one_home", int(sys.argv[5]) if len(sys.argv) > 5 else 14)
 

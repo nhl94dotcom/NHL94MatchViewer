@@ -16,8 +16,11 @@ pairs that differ, and where.
 and a highlight request, so Intermission plays them (setupice_highlight): the colours during each highlight against
 its home team, and the real game's colours after.
 
+NHL94_ARENA_CASES="NAME:TEAM,...": other home teams (another ROM's numbering); the control can be the unchanged ROM.
+
 python gen_arena_colours_check.py OUT CONTROL ARENA [highlight]"""
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -32,6 +35,9 @@ HOMETEAM, VISTEAM, GSP, CLOCK, SFLAGS, SCREEN, PAL = 0xC330, 0xC332, 0xC466, 0xC
 GSTRUCT, GSSIZE = 0xCE66, 0x10
 CASES = {"BOS": 1, "MTL": 11, "TOR": 22, "CHI": 4, "LA": 10}
 DET = 6
+# Other ROMs' team numbers (2026-12-22, CDL 12): NHL94_ARENA_CASES="BOS:0,BUF:1,..." (names only label the runs)
+if os.environ.get("NHL94_ARENA_CASES"):
+    CASES = {k: int(v) for k, v in (x.split(":") for x in os.environ["NHL94_ARENA_CASES"].split(","))}
 
 
 def gen_word(v9):
@@ -78,9 +84,29 @@ class Run:
             from gen_team_play_check import pick
             self.press("DOWN", 2)
             pick(e, TEAM1, home, self.out, "setup_home")
+            if e.w(TEAM1) != home:              # a team the menu doesn't offer (CDL 12's 24-29): set in RAM
+                e.setw(TEAM1, home)
+                print(f"home team {home} set in RAM (the menu doesn't reach it)", flush=True)
             self.press("DOWN")
             pick(e, TEAM2, vis, self.out, "setup_visitor")
-        return G.into_play(e)
+        ok = G.into_play(e)
+        if not playoffs and e.w(HOMETEAM) != home:  # the game took another team: HomeTeam itself set, read by the
+            e.setw(HOMETEAM, home)                  # rink palette's next load (a pause, a replay, the next period)
+            print(f"HomeTeam set to {home} in play (the game had {e.w(TEAM1)})", flush=True)
+        return ok
+
+    def into_period(self, e):
+        """On into the next period's play: C at a menu (an intermission's Resume Game, CDL 12), START elsewhere, until
+        the clock runs on the vertical rink (2026-12-22: START alone left CDL 12 at its intermission menu)."""
+        for _ in range(120):
+            if e.b(SCREEN) == 0 and not e.b(SFLAGS) & 0x81:
+                c = e.w(CLOCK)
+                e.run(60)
+                if e.w(CLOCK) != c and not e.b(SFLAGS) & 0x81:
+                    return True
+            e.run(4, hold=["C"] if e.b(SFLAGS) & 1 else ["START"])
+            e.run(60)
+        return False
 
     def play(self, frames, tag, every=300):
         """Plays on, a snapshot every `every` frames and after each horizontal stretch ends."""
@@ -169,7 +195,7 @@ class Run:
                                 self.snap(f"{tag}_after_highlights")
                             if g - back > 600:
                                 break
-                ok = G.into_play(e)
+                ok = self.into_period(e)
                 e.run(60)
                 self.snap(f"{tag}_next_period")
                 return ok

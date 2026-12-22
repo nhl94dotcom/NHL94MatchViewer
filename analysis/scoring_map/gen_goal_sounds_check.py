@@ -298,7 +298,8 @@ def goal_sounds(sysm, ids):
 def is95(rom):
     """NHL '95 by its header (a 2 MB NHL 94 build is no '95: its header keeps '94)."""
     d = Path(rom).read_bytes()
-    return len(d) > 0x100000 and b"'94" not in d[0x150:0x180]
+    # (a league ROM may retitle it, 2026-12-22 CDL 12: NHL 94's serial GM T-50656 tells it too)
+    return len(d) > 0x100000 and b"'94" not in d[0x150:0x180] and b"T-50656" not in d[0x180:0x18E]
 
 
 def name_of(c):

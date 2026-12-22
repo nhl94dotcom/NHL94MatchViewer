@@ -14592,7 +14592,8 @@ Practice mode:
 - Play Mode cycles Regular Season, New Playoffs, New Playoffs/7, Shootout, Practice and back, both ways (Continue
   Playoffs skipped with no playoffs saved, as on retail). Shootout's settings (user records, penalties, line changes)
   are saved entering Shootout or Practice and restored leaving, as retail's Shootout; retail too leaves user records
-  Off after a Shootout.
+  Off and Goalies Auto after a Shootout (measured 2026-12-22: OptGoalie $D052 is 0, Manual, at power-on and becomes 1,
+  Auto, at the step out of Shootout in the menu, on retail as on the practice3 builds through Practice; it stays).
 - Started: the Shootout intermission menu; Shootout SetUp shows the person's team (the visitors' on One - Visitor); a
   shooter and a goalie picked there are the ones used. 12-14 attempts on each build and Players choice: the home
   team shoots every time, homeshootnum 0-4 in turn with the five listed shooters, shootoutround stays 1 (the box
@@ -14601,8 +14602,7 @@ Practice mode:
   list's last item and lands on Game Setup with Practice chosen; a new Practice and a Regular Season game from there
   start at 0-0 with the counts cleared ($FFFD02 stays $5052 in the Regular Season game: harmless, the hook also needs
   gmode2 bit 0). Save RAM unchanged.
-- Goalies: with Goalies Auto (as at power-on; an earlier version of this note put it down to leaving Shootout, which
-  no run measured), the defending person never has the goalie, in retail's
+- Goalies: with Goalies Auto (what leaving Shootout or Practice in the menu leaves), the defending person never has the goalie, in retail's
   Shootout as in Practice; One - Visitor then leaves the person nothing to do. Goalies set to Manual: the person has
   the visitors' goalie.
 - Shootout mode: on nhl94_practice1 and retail the same, 5 rounds then sudden death (a tie through 5, the end after
@@ -14623,3 +14623,48 @@ Practice mode:
   goalie again. After End Practice a Regular Season game (One - Visitor, Goalies Auto) has goaliemodes 1 / 1, and a
   Shootout the same, as retail. practice1's main checks repeated on nhl94_practice2 and nhl94_both_practice2: endless,
   the home team always shooting, five shooters in turn, End Practice, save RAM unchanged.
+
+## NOSE4Web's practice3 and CDL 12 arena colours with goal sounds, played (2026-12-22)
+
+practice3 (nhl94_practice3 B1E71EF5, nhl94_seasonshootout_practice3 A9312A31, nhl94_fights_nhlshootout_practice3
+EB72C425, cdl12_practice3 31642726; folder n4w_review_2026-12-22 in the work files):
+- The hook: $F847A (`move.w OptPlayMode,TempOptPlayMode`, which every mode reaches) becomes a jsr to code that does
+  that move, clears $FFFD02, and sets it to $5052 only in Practice (and with One - Visitor clears goaliemode1 / 2 as
+  practice2 did). The Shootout branch after it now takes Play Mode 4 and up (blt; retail's bne took 4 only).
+- The season shootout after a Practice (`gen_shootout_check.py ROM OUT tie --practice [--pause-pic]` and
+  `gen_practice_check.py season_after ROM OUT [--control]`, on the season-shootout build): three Practice attempts,
+  End Practice (the mark back to $0000 at once), Regular Season, overtime at 1-1 with 3 s left. Its shootout runs and
+  ends like the control's (the same ROM from power-on, no Practice): teams alternate, rounds count up, five rounds or
+  sudden death (four runs: two ended in round 5, two 0-0 ties went to rounds 10 and 38 with the computer shooters
+  missing), then the game's end. The mark stays $0000 throughout. Its pause list, with a person on pad 1, ends at the
+  goalie item (Manual Goalie / Auto Goalie): no End Practice. In the Practice itself the list ends with End Practice.
+- Goalies: OptGoalie $D052 is 0 (Manual) at power-on and becomes 1 (Auto) at the step out of Shootout in Game Setup,
+  on retail as on the practice3 builds (out of Practice too); it stays 1. So a season game after a Practice starts
+  with Goalies Auto unless it is set back. The same as retail after a Shootout.
+- Practice as in trial 2: One - Visitor gives the person the visitors' goalie (record 11) on nhl94, CDL 12 and the
+  fights build; the pause item switches Manual / Auto and back; after End Practice a Regular Season game has
+  goaliemodes 1 / 1 and the mark $0000 (practice2 left $5052). On the season-shootout build: the home side shoots
+  every attempt, five shooters in turn, round 1 throughout, never ends, save RAM unchanged.
+- Shootout mode, `gen_practice_check.py shootout` with every regular attempt forced in: retail and the three NHL 94
+  practice3 builds alike, five rounds 5-5, sudden death decided in round 6, back to the menus.
+- Harness lessons: with both pads on the computer a START press ends the game (the Demo), and setting cont1team in the
+  middle of a game didn't let pad 1 pause it; a Practice leaves the shootout clock $D454 non-zero, so a wait for it
+  to be set passes before the next shootout's first attempt (wait for it to count).
+
+CDL 12 with arena colours and goal sounds (cdl12_arena_goal_sounds 9708CC8A, against CDL_Season_12):
+- Changed: the checksum word; checkgoal's siren ($1484A) and setupIceRinkPal ($16C96) jump to new code at $1ED11C /
+  $1ED1A4; two new hooks at $12B44 / $12B98 (where sfhor is cleared and set) put back the rink's own colours 5 / 9
+  while the side-on screen is up and the team's after it. Goal sound table $1ED15A (a word per team, 32), the
+  visitors' word $1ED19A ($FFFF), the "N4ND" mark $1ED19C; arena table $1ED206 (4 bytes a team, 30 teams, to
+  $1ED27E). The two tables no longer overlap.
+- CDL 12's teams: 0-23 are the league's (BOS 0, BUF 1, DAL 5, NSH 12 ...), offered by Game Setup (its list wraps after
+  23); 24-29 are EXA-EXF, extra teams the menu never offers. There is no Tampa Bay, and Nashville is team 12. The
+  table's last two entries (28, 29: $FFFF colours, no sound) are EXE and EXF.
+- Arena colours (`gen_arena_colours_check.py` with NHL94_ARENA_CASES; control the unchanged CDL 12): colours 5 / 9 of
+  line 0 at the faceoff, after a pause, after a replay and in period 2's play: Boston $00EE / $0EEE, Buffalo and
+  Dallas $0E00 / $00EE, Nashville $000E / $00E0, each its table entry; 28 and 29 (HomeTeam set in play, the menu
+  can't reach them) the rink's own $0AAA / $088E from the first reload on. On the side-on screen every team has the
+  rink's own pair, as the original: the frame no longer takes the team's colour 5.
+- Goal sounds (`gen_goal_sounds_check.py`, the control the build with the siren call put back; both nets, periods 1
+  and 2): Boston's home goals the period horn, Buffalo's the crowd cheer (heard with the game's own), Dallas and
+  Nashville the siren, 28 and 29 nothing; visitors' goals no siren (the game's boo only). Song picks as the control.
