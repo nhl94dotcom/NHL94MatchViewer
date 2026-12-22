@@ -14668,3 +14668,20 @@ CDL 12 with arena colours and goal sounds (cdl12_arena_goal_sounds 9708CC8A, aga
 - Goal sounds (`gen_goal_sounds_check.py`, the control the build with the siren call put back; both nets, periods 1
   and 2): Boston's home goals the period horn, Buffalo's the crowd cheer (heard with the game's own), Dallas and
   Nashville the siren, 28 and 29 nothing; visitors' goals no siren (the game's boo only). Song picks as the control.
+
+W18 (NHL '95) goal sounds and crowd colours (w18_goal_crowd C0B9EBB0, w18_crowd_only A4F5431C; the base made from
+w18_crowd_only with setupIceRinkPal's first instruction put back at $7D6F0):
+- Code: the crowd hook $7D6F0 -> $1DAE82, its table $1DAEDA (8 bytes a team: palfadenew $B97E, $B974, $B972, $B96E,
+  line 1 colours 14, 9, 8, 6; $FFFF keeps the rink's), the mark "N4ND" at $1DAFDA; the siren call $8C3B0 -> $1DAFE2,
+  its table $1DB020 (34 teams), the visitors' word $1DB064, a second "N4ND" at $1DB06A. The two builds differ only in
+  the checksum, the siren call and the goal code.
+- The crowd table holds 32 teams, the goal table 34: team 32's crowd entry is read from the mark ($4E34 $4E44) and team
+  33's from the goal code's first bytes ($48E7 $8080 $4A6B $0014; $FFFF on crowd_only), and the hook writes them into
+  palfadenew (seen in play with HomeTeam 32 / 33 set). W18's Game Setup offers teams 0-28 only (RIGHT wraps after 28),
+  so these two can't be picked there; with them set in RAM base and build stay on a black screen alike.
+- Crowd colours (`crowd_colours_check.py`): Autobahn (0) $000E $0008 $00E0 $0080, Barrie (1) $0E00 $0800 $0EEE $0888
+  in play, after a replay and the stats, and in period 3; Baytown (2) the base's own everywhere. The period-2 moment
+  was a screen with its own palette.
+- Goal sounds (`gen_goal_sounds_check.py`, both nets, periods 1 and 2): Autobahn the period horn, Barrie the crowd
+  cheer, Baytown and team 28 the siren, visitors' goals no siren; song picks as the control. crowd_only: the siren at
+  every goal, home and away.
