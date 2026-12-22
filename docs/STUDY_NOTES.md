@@ -14685,3 +14685,11 @@ w18_crowd_only with setupIceRinkPal's first instruction put back at $7D6F0):
 - Goal sounds (`gen_goal_sounds_check.py`, both nets, periods 1 and 2): Autobahn the period horn, Barrie the crowd
   cheer, Baytown and team 28 the siren, visitors' goals no siren; song picks as the control. crowd_only: the siren at
   every goal, home and away.
+
+W18 trial 2 (w18_goal_crowd B218ACE5, w18_crowd_only D8D9C23D, W18_base C4DF4C20, the exact base): against the base
+only the checksum, the two hooks ($7D6F0, $8C3B0 on goal_crowd) and new code and tables in what was $FF change. The
+crowd hook's lea now points past a count word ($0022, 34) to 34 entries ($1DAEDC-$1DAFEC; team 32 $0EE0 $0880 $000E
+$0008, team 33 $00E0 $0080 $0E0E $0808), then "N4ND", then the goal code and its 34-entry table (visitors $FFFF); the
+crowd code and table are the same bytes in both builds. Played against the base: Autobahn, Barrie and Baytown as in
+trial 1; teams 32 and 33 (HomeTeam set in RAM) their own entries in play, after a replay and the stats, and in period
+3. Goal sounds as in trial 1, 32 and 33 no siren (24 of 24 as their table says); crowd_only the siren at every goal.
