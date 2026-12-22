@@ -14713,3 +14713,33 @@ against 0.6 s (real) before: kept (0.9-1.1) 12 of 38 (32%), cut to under 0.7 0 o
 60-120 ms 15 of 83, 120-200 ms 1 of 16. Heading over the last 0.5 s (real): up the ice 9 of 44, up and outward 13 of
 74, only outward 0 of 6; with the diagonal-outward heading, facing straight up 1 of 13 against diagonal 10 of 55. The
 top scorer's two goals: facing diagonal, d-pad toward the far post 367-383 ms, C 67-100 ms, speed kept or raised.
+
+### NOSE4Web's shots on aim, no bobbles and let-through, NHL 94 Genesis, played (2026-12-22)
+
+`analysis/scoring_map/gen_aim_bobble_through_check.py` (counting copies and the report) over `cvc_record.py` computer
+games, the same 8 seeds and matchups on each ROM (5-minute periods). The builds skip retail's power-on check ($300,
+the jsr to the checksum routine at $FFAC0, whose space they reuse); a changed retail copy needs the same or it stops
+on a black screen. Each build's games start the recording as the opening faceoff drops (the shorter power-on), so
+tests/check_matches.py reports one faceoff won fewer in the list than the game's count in 5 of 8: not the builds.
+
+| 8 games | retail | shots_on_aim | no_bobbles | through_flat_20 | through_ratings_20 |
+|---|---|---|---|---|---|
+| Goals | 22 | 23 | 24 | 50 | 47 |
+| Shots on goal | 243 | 248 | 226 | 205 | 209 |
+| Shooting % | 9.1 | 9.3 | 10.6 | 24.4 | 22.5 |
+| Wide / blocked | 24 / 20 | 4 / 11 | 28 / 19 | 23 / 15 | 24 / 20 |
+| Stick saves | 121 | 147 | 121 | 94 | 106 |
+| Bobbled passes (converter) | 67 of 985 | 64 of 977 | 34 of 1,013 | 53 of 930 | 64 of 957 |
+
+- Shots on aim: doshot's `bne.w .perf` ($C410) taken always. Retail already gives the perfect path to shots within
+  200 ($C414 `cmp #$c8`), so only the far shots change: wide 24 to 4, blocked 20 to 11, goals level (23 against 22)
+  in computer games. Box scores agree with the game's counts.
+- No bobbles: the game's own stick bobble ($15252) 31 in 2 retail games against 9 in 4 games; logged on 3 more games
+  (12): 11 by goalies, 1 by a skater with a shot in flight, both left on the old limit by design; no skater bobbled a
+  pass. The converter's remaining bobbled passes are bounces off the body, which this option doesn't touch. Blocked
+  shots and stick saves as retail; steals 92 against 107 (games diverge).
+- Let-through: flat 20%: 56 of 286 rolls over 12 games (19.6%); ratings 20%: 31 of 190 (16.3%), higher save
+  attributes letting fewer through (10-11: 7 of 24; 20-21: 13 of 94; 25-26: 0 of 7). Of 23 logged let-throughs, 18
+  went in, 1 wide, and 3 were shots from on or behind the goal line that passed the goalie at the post into the side
+  of the net (the converter's "save"), 1 not matched to a shot. Nothing stuck in the goalie. Goals counted and shots
+  on goal agree with the box score in every game.
