@@ -118,6 +118,30 @@ def attempts(f):
               if r != gk and role[f0 * 12 + r] not in ("", " ", "-")]
         # the pad: the C press that shot, its length, and the direction held at the release
         cms = dirx = None
+        nsign = 1 if top else -1
+
+        def rel(dx, dy):
+            """A direction in the shooter's frame: toward the net (net), toward the far post (far), the opposite ways
+            (back, near); 'none' for no direction."""
+            a, b = dy * nsign, dx * -side                # along the net, along the far post
+            if a == 0 and b == 0:
+                return "none"
+            ang = math.degrees(math.atan2(b, a)) % 360   # 0 = straight at the net, 90 = straight toward the far post
+            names = ["net", "net+far", "far", "back+far", "back", "back+near", "near", "net+near"]
+            return names[int(((ang + 22.5) % 360) // 45)]
+
+        tech = {}
+        fq = fac[f0 * 12 + k]
+        if fq.isdigit():
+            th = math.radians(int(fq) * 45)
+            tech["face"] = rel(math.sin(th), math.cos(th))
+        b0 = max(0, f0 - 30)
+        vx0, vy0 = (xy(f0, k)[0] - xy(b0, k)[0]), (xy(f0, k)[1] - xy(b0, k)[1])
+        tech["heading"] = rel(vx0, vy0) if math.hypot(vx0, vy0) > 3 else "none"   # the last 0.5 s (real)
+        b1 = max(0, f0 - 36)
+        sp = lambda q0, q1: math.dist(xy(q1, k), xy(q0, k)) / max(1.0, (t[q1] - t[q0]) / FRAME)  # noqa: E731
+        tech["speed"] = round(sp(max(0, f0 - 6), f0), 2)
+        tech["speed_before"] = round(sp(max(0, b1 - 6), b1), 2)                   # 0.6 s (real) before
         pad = pads.get(team)
         if pad:
             q = f0                                       # the last C press begun at or before the release (within 0.5 s)
@@ -132,6 +156,14 @@ def attempts(f):
             d = pad[f0] & 15
             hx = (1 if d & RIGHT else -1 if d & LEFT else 0)
             dirx = hx * -side                            # +1 = holding toward the far post, -1 = away, 0 = neither
+            padv = lambda q: ((1 if pad[q] & RIGHT else -1 if pad[q] & LEFT else 0),  # noqa: E731
+                              (1 if pad[q] & UP else -1 if pad[q] & DOWN else 0))
+            tech["pad_at"] = rel(*padv(f0))
+            tech["pad_before"] = rel(*padv(max(0, f0 - 15)))          # about 0.25 s (real) before
+            q = f0                                       # how long the pad has pointed toward the far side
+            while q > 0 and f0 - q < 120 and padv(q)[0] * -side > 0:
+                q -= 1
+            tech["far_ms"] = t[f0] - t[q] if q < f0 else 0
         res = sh.get("result")
         out_rows.append({
             "match": Path(f).stem, "team": m["abbr"][team], "f": f0, "result": res, "goal": res == "goal",
@@ -139,7 +171,7 @@ def attempts(f):
             "away": round(away, 2), "net_in": round(net_in, 2), "across": round(across), "crossed": crossed,
             "swing": round(swing, 1), "swing_max": round(max(sw), 1) if sw else None, "turn": turn,
             "mph": round(sh.get("speed", 0) / 23000 * 78), "gOff": sh.get("gOff"), "gctl": sh.get("gctl"),
-            "def_ft": round(min(dd) / 3) if dd else None, "c_ms": cms, "dir_far": dirx, "aim_z": aim.get("z"), **g})
+            "def_ft": round(min(dd) / 3) if dd else None, "c_ms": cms, "dir_far": dirx, "aim_z": aim.get("z"), **g, **tech})
     return out_rows
 
 

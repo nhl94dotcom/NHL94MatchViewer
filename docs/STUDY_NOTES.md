@@ -14704,3 +14704,12 @@ under 3: 9%), dragged toward the shooter's side (10+: 26%, under 5: 9%), still s
 direction held, the swing and the shot's speed hardly differed. The top scorer's game (HFD 7 NYI 2): 2 of 6, both
 goals skating at the net (1.9 and 2.0 a frame) 61-77 out with the computer's goalie dragged 9 toward him; his four
 misses farther out (70-96) or slower, the goalie square. Few goals at a person's goalie (3 of 19): no finding there.
+
+Floater technique (the same 132 attempts, measured in the shooter's frame: attacking up, the far post to the left;
+facing, d-pad and heading as one of 8 directions; times real). Facing at the release: up-and-toward-the-far-post 16 of
+80 (20%), sideways 3 of 16, straight up 3 of 23 (13%). D-pad at the release: straight toward the far post in 82 of 132
+(18%); pointed that way 150-600 ms (real) before the release 19 of 94 (20%), longer 2 of 26 (8%). Speed at the release
+against 0.6 s (real) before: kept (0.9-1.1) 12 of 38 (32%), cut to under 0.7 0 of 14. C held under 60 ms 8 of 32,
+60-120 ms 15 of 83, 120-200 ms 1 of 16. Heading over the last 0.5 s (real): up the ice 9 of 44, up and outward 13 of
+74, only outward 0 of 6; with the diagonal-outward heading, facing straight up 1 of 13 against diagonal 10 of 55. The
+top scorer's two goals: facing diagonal, d-pad toward the far post 367-383 ms, C 67-100 ms, speed kept or raised.
