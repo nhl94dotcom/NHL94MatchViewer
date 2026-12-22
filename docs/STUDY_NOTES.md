@@ -14693,3 +14693,14 @@ $0008, team 33 $00E0 $0080 $0E0E $0808), then "N4ND", then the goal code and its
 crowd code and table are the same bytes in both builds. Played against the base: Autobahn, Barrie and Baytown as in
 trial 1; teams 32 and 33 (HomeTeam set in RAM) their own entries in play, after a replay and the stats, and in period
 3. Goal sounds as in trial 1, 32 and 33 no siren (24 of 24 as their table says); crowd_only the siren at every goal.
+
+Backside floaters in people's games (2026-12-22, `analysis/floater_study.py`; the user asked what sets a top floater
+scorer apart). A floater: a person's wrist shot 45-110 out, the shooter 12+ off the middle, aimed at the far post,
+not drifting toward it. 132 attempts in 52 recorded Genesis games (the user's and the playing sites'; bot sides left
+out), 24 goals (18%). What separated goals from misses, one thing at a time: the goalie off the shot's line (6+: 45%,
+under 3: 9%), dragged toward the shooter's side (10+: 26%, under 5: 9%), still skating hard at the net at the release
+(1.5+ a frame: 24%, 0-1.5: 7%) and close (within 65: 23%, 65-85: 12%, farther: 0 of 7). Skating hard and within 70:
+19 of 65 (29%, xG 15.7); the rest 5 of 67 (xG 10.4). With the goalie dragged 8+ as well: 12 of 34 (35%). C held,
+direction held, the swing and the shot's speed hardly differed. The top scorer's game (HFD 7 NYI 2): 2 of 6, both
+goals skating at the net (1.9 and 2.0 a frame) 61-77 out with the computer's goalie dragged 9 toward him; his four
+misses farther out (70-96) or slower, the goalie square. Few goals at a person's goalie (3 of 19): no finding there.
