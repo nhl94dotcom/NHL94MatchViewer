@@ -52,13 +52,16 @@ def facts(m, me):
     passes = [p for p in m["passes"] if p["team"] == me and p.get("human")]
     done = sum(p["result"] == "completed" for p in passes)
     missed = max((s for s in shots[0] if s["result"] != "goal"), key=lambda s: s.get("xg") or 0, default=None)
-    return {"xg": xg[0], "axg": xg[1], "ot": len(ot[0]), "otg": goal(ot[0]), "aot": len(ot[1]), "aotg": goal(ot[1]),
+    # the season page's and the viewer's expected goals, for the line: every unblocked shot the model played out (the
+    # rules keep their own sum of shots and one-timers, as their numbers from people's games were made)
+    shown = [sum(s["xg"] for s in m["shotList"] if s["team"] == t and "xg" in s and s["result"] != "blocked") for t in (me, 1 - me)]
+    return {"xg": xg[0], "axg": xg[1], "xg_shown": shown[0], "axg_shown": shown[1], "ot": len(ot[0]), "otg": goal(ot[0]), "aot": len(ot[1]), "aotg": goal(ot[1]),
             "low": len(low), "lowg": goal(low), "lost": lost, "ga": len(against), "passes": len(passes),
             "passing": done / len(passes) if passes else 0, "missed": missed}
 
 
 def xg_line(f):
-    return f"Expected goals: you {f['xg']:.1f}, me {f['axg']:.1f}."
+    return f"Expected goals: you {f.get('xg_shown', f['xg']):.1f}, me {f.get('axg_shown', f['axg']):.1f}."
 
 
 def notes(m, me, base=None):

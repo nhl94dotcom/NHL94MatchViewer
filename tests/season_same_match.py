@@ -28,14 +28,14 @@ assert season.MATCHES == HOME / "matches" and H.ROOT == HOME, "not in the tempor
 season.heat_file = lambda name: None
 
 
-def add(name, match_id=None, mode=None, whole=True, seconds=900, **more):
+def add(name, match_id=None, mode=None, whole=True, seconds=900, start=True, score=(1, 0), **more):
     (HOME / "captures" / name).mkdir(parents=True)
     (HOME / "matches").mkdir(exist_ok=True)
     info = {**({"match_id": match_id} if match_id else {}), **({"source": {"mode": mode}} if mode else {}), **more}
     (HOME / "captures" / name / "capture.json").write_text(json.dumps(info))
     (HOME / "matches" / f"{name}.js").write_text("{}")
     s = {"v": season.VERSION, "name": name, "date": name, "system": "genesis", "rom": "x", "abbr": ["AAA", "BBB"],
-         "score": [1, 0], "overtime": False, "finished": whole, "fromStart": True, "seconds": seconds}
+         "score": list(score), "overtime": False, "finished": whole, "fromStart": start, "seconds": seconds}
     (HOME / "matches" / f"{name}.summary.json").write_text(json.dumps(s))
     H.save_index(H.load_index() + [{"name": name, "date": name}])
 
@@ -53,10 +53,20 @@ add("c_live", "C", "watch", False, 500), add("d_replay", "C", "replay")      # t
 add("e_part", "E", "watch", False, 300), add("f_part", "E", "watch", False, 600)     # two parts: the longer
 add("g_bad", "G", "watch", unreliable="resynced"), add("h_replay", "G", "replay")    # unreliable: the other, no mark
 add("i_one", "I", "local"), add("j_two", "I", "local"), add("k_three", "I", "local")     # three times: the first
+# A spectator joined part-way (no match_id): the whole replay of the same teams and score that began before it
+add("m_replay", None, "replay", played_at="2026-12-20T20:00:00Z")
+add("n_joined", None, "watch", start=False, seconds=500, played_at="2026-12-20T20:09:00Z")
+add("o_rematch", None, "replay", played_at="2026-12-20T20:30:00Z", score=(2, 2))      # the next game: another score
+add("p_joined", None, "watch", start=False, seconds=300, played_at="2026-12-20T20:41:00Z", score=(2, 2))
+add("q_cut", None, "watch", False, 200, start=False, played_at="2026-12-20T20:35:00Z", score=(0, 1))   # cut short
+add("s_late", None, "watch", start=False, seconds=300, played_at="2026-12-20T23:00:00Z", score=(2, 2))  # hours later
+add("t_local", None, "local", start=False, seconds=300, played_at="2026-12-20T20:10:00Z")             # played here
 same = H.update_season()
 counted, marks = state()
-check(counted == {"r1", "r2", "b_live", "d_replay", "f_part", "h_replay", "i_one"}, f"each match counts once: {sorted(counted)}")
-want = {"a_replay": "b_live", "c_live": "d_replay", "e_part": "f_part", "j_two": "i_one", "k_three": "i_one"}
+check(counted == {"r1", "r2", "b_live", "d_replay", "f_part", "h_replay", "i_one", "m_replay", "o_rematch", "s_late",
+                  "t_local"}, f"each match counts once: {sorted(counted)}")
+want = {"a_replay": "b_live", "c_live": "d_replay", "e_part": "f_part", "j_two": "i_one", "k_three": "i_one",
+        "n_joined": "m_replay", "p_joined": "o_rematch", "q_cut": "o_rematch"}
 check(marks == want and same == want, f"the game list says which recording counts: {marks}")
 H.save_index([g for g in H.load_index() if g["name"] != "b_live"])
 (HOME / "matches" / "b_live.js").unlink()

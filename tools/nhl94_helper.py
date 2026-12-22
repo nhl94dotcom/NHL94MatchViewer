@@ -680,7 +680,9 @@ def watch():
                     romnames.note_loaded(getattr(emu, 'pid', None), emu.system, rom_path)
                 View = systems.get(emu.system).View
             view = look(emu, View)
-            if not view.live or over(view):                # over: a finished game, come back to from the other emulator
+            # No frame from Port Two yet (the app paused): its memory read now could look like a game, but there is no
+            # frame to begin a recording at
+            if not view.live or over(view) or (hasattr(emu, "session") and emu.session is None):                # over: a finished game, come back to from the other emulator
                 # the scouting screen and the first faceoff: the rolls are made before the scouting screen
                 panel = tonight_panel(emu, systems.get(emu.system), rom_path, view.teams, "pregame") if not view.in_menus else None
                 status.set("ready", "NHL '94 is running; waiting for a game to start", {"tonight": panel} if panel else None)

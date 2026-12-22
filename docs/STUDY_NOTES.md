@@ -14571,7 +14571,9 @@ Automatic goal replay (static review: only the two hooks, the NOPed checksum cal
   recording stops 9 records after it, and the replay starts 379-394 frames after the goal and runs 204-295 frames
   (3.6-4.1 s real before the goal, 0.13-0.15 s after: 220 records, fewer early in a period). Then the faceoff, the
   next period or the game's end as usual. Penalty-shot goals, Shootout-mode goals and the intermission highlights'
-  goals: no mark, no replay.
+  goals: no mark, no replay. (Shootout mode run again on 2026-12-22 after the review found the script's wait for an
+  attempt reading the wrong byte of BA_PS_flags: four rounds, the home goals forced and two away goals scored on
+  their own, no mark and no replay at any of them.)
 - Planes A and B after the replay match the moment before it on the original (the overtime case: 14 cells, the clock
   box's alternating power-play text). The colour differences after it are the ordinary fade: colour 0 runs the same
   fade out and in on the original from the moment before, two frames apart. Window registers 0 before and after.
@@ -14590,7 +14592,7 @@ Practice mode:
 - Play Mode cycles Regular Season, New Playoffs, New Playoffs/7, Shootout, Practice and back, both ways (Continue
   Playoffs skipped with no playoffs saved, as on retail). Shootout's settings (user records, penalties, line changes)
   are saved entering Shootout or Practice and restored leaving, as retail's Shootout; retail too leaves user records
-  Off and Goalies Auto after a Shootout.
+  Off after a Shootout.
 - Started: the Shootout intermission menu; Shootout SetUp shows the person's team (the visitors' on One - Visitor); a
   shooter and a goalie picked there are the ones used. 12-14 attempts on each build and Players choice: the home
   team shoots every time, homeshootnum 0-4 in turn with the five listed shooters, shootoutround stays 1 (the box
@@ -14599,7 +14601,8 @@ Practice mode:
   list's last item and lands on Game Setup with Practice chosen; a new Practice and a Regular Season game from there
   start at 0-0 with the counts cleared ($FFFD02 stays $5052 in the Regular Season game: harmless, the hook also needs
   gmode2 bit 0). Save RAM unchanged.
-- Goalies: with Goalies Auto (what leaving Shootout leaves), the defending person never has the goalie, in retail's
+- Goalies: with Goalies Auto (as at power-on; an earlier version of this note put it down to leaving Shootout, which
+  no run measured), the defending person never has the goalie, in retail's
   Shootout as in Practice; One - Visitor then leaves the person nothing to do. Goalies set to Manual: the person has
   the visitors' goalie.
 - Shootout mode: on nhl94_practice1 and retail the same, 5 rounds then sudden death (a tie through 5, the end after

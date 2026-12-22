@@ -874,7 +874,8 @@ def unreliable(name, captures=None):
 def same_match(games, captures=None):
     """{a recording left out: the one that counts} for the summaries of matches recorded more than once (the same
     "match_id" in capture.json: live as a spectator, and again from its replay). A whole game counts before a part of
-    one, then the longer part, a live recording before a replay's, and the first recorded."""
+    one, then the longer part, a live recording before a replay's, and the first recorded. A spectator's recording
+    joined part-way has no match_id: see below."""
     found, out = {}, {}
     for g in games:
         info = capture(g["name"], captures)
@@ -886,6 +887,26 @@ def same_match(games, captures=None):
     for same in found.values():
         same.sort()
         out.update({name: same[0][1] for _, name in same[1:]})
+    # A spectator who joined part-way has no match_id (its first minute wasn't seen): the same match is a whole game of
+    # the same ROM, teams and score (a part cut short: no more goals) whose start, in the app's own time of play, is
+    # the latest before this part's and less than two hours before it
+    def when(info):
+        try:
+            return datetime.datetime.strptime(info["played_at"], "%Y-%m-%dT%H:%M:%SZ")
+        except (KeyError, TypeError, ValueError):
+            return None
+    shown = {g["name"]: (g, capture(g["name"], captures)) for g in games}
+    wholes = [(when(i), g) for g, i in shown.values() if g.get("fromStart") and g.get("finished") and when(i)
+              and (i.get("source") or {}).get("mode") in ("watch", "replay") and g["name"] not in out]
+    for g, info in shown.values():
+        if g["name"] in out or info.get("match_id") or g.get("fromStart") or (info.get("source") or {}).get("mode") != "watch":
+            continue
+        at, score = when(info), g.get("score") or []
+        fits = [(t, w) for t, w in wholes if at and t <= at and (at - t).total_seconds() < 7200
+                and all(g.get(k) == w.get(k) for k in ("system", "rom", "abbr")) and len(score) == len(w.get("score") or [])
+                and all((a == b) if g.get("finished") else (a <= b) for a, b in zip(score, w["score"]))]
+        if fits:
+            out[g["name"]] = max(fits, key=lambda f: f[0])[1]["name"]
     return out
 
 

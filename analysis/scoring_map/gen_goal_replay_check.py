@@ -370,7 +370,7 @@ def shootout(rom, out):
     snd = Snd(e)
     for n in range(4):
         for t in range(3000):
-            if e.w(0xC2F2) & 4:
+            if e.b(0xC2F2) & 4:                          # BA_PS_flags bit 2 (its high byte): an attempt is on
                 break
             e.run(1, hold=["START"] if t % 300 > 296 else [])
         e.run(60)
@@ -389,7 +389,8 @@ def shootout(rom, out):
             if g.score() != s0:
                 got = True
                 break
-        r = dict(attempt=n, team=team, goal=got, mark=hex(e.w(MARK)), drec=bool(e.b(SF2) & 4))
+        r = dict(attempt=n, team=team, team_long=hex(e.l(0xD594)) if hasattr(e, "l") else None, goal=got, mark=hex(e.w(MARK)),
+                 drec=bool(e.b(SF2) & 4), goals=[e.w(0xD574), e.w(0xD576)], round=e.w(0xD578))
         rep = 0
         for t in range(1500):
             e.run(1)

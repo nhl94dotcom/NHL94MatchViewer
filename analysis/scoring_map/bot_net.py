@@ -496,10 +496,9 @@ def run(folder, version, system="genesis", host=None, rom=None, level=100, pract
             kind, more = (note.lines() if note else None) or (None, None)
             if kind == "xg":
                 talk.say(*more, first=True)
-            elif more:
+            elif more and note.rec is None:             # (a new game already under way: too late for them)
                 last_notes += more
-                if note.rec is None:                    # (a new game already under way: too late for them)
-                    talk.say(*more, AGAIN)
+                talk.say(*more, AGAIN)
             for line in log.new_lines():
                 msg = line.split("] ", 2)[-1].strip()
                 if talk.own(msg):
@@ -606,6 +605,8 @@ def run(folder, version, system="genesis", host=None, rom=None, level=100, pract
                     if over and "result" in over:
                         last_notes = [over["result"]]
                         talk.say(over["result"])
+                    elif over and over.get("started"):  # a new game: the last one's notes and xG no longer answer
+                        last_notes = []
                 t = None
                 if ports.mine in sysm.teams:
                     t = {1: 0, 2: 1}.get(sysm.team_word(emu, sysm.teams[ports.mine]))

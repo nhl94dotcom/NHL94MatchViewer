@@ -71,9 +71,11 @@ Close RetroArch first: while a game is loaded there, the helper doesn't look for
 These recordings say where they come from in their `capture.json`: `source` has the emulator, its version and the mode
 (`local`, `watch` or `replay`), and `played_at` when the game was played, in UTC (missing for replays made before
 December 2026, which are dated when they were watched). `unreliable` says why a recording can't be trusted: its replay
-stopped matching, or netplay had to be resynced during the game. It can be watched, but counts in no season. One that
-has every frame from the opening faceoff through the first game minute also gets a `match_id`, the same for every
-recording of that match, live or from its replay: the season counts a match once, however often it was recorded.
+stopped matching, netplay had to be resynced during the game, or the game went on from a save state. It can be
+watched, but counts in no season. One that has every frame from the opening faceoff through the first game minute also
+gets a `match_id`, the same for every recording of that match, live or from its replay: the season counts a match once,
+however often it was recorded. A live recording joined part-way has none; it counts as the same match as a whole one of
+the same ROM, teams and score that began less than two hours before it.
 
 How it works: [`tools/systems/chaos.py`](tools/systems/chaos.py). `python tools/systems/chaos.py` checks that a game is
 found.
