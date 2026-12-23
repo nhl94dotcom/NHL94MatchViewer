@@ -14799,3 +14799,56 @@ Person-aimed shots from fixed spots, every d-pad aim at both nets, the game's ow
   moment over the seeds (scattered); shots_on_aim's 1-2 (the perfect path). Goals 55 against 91 (+0.30 +- 0.09 a
   moment), wide or over 296 against 152, posts and crossbar 31 against 19. The 6 against 1 of the computer games was
   chance.
+
+#### The SNES World Cup build (WorldCup_20261203_base 77CE524F, SA-1), played (2026-12-23)
+
+`snes_aim_bobble_through_check.py` now takes the SA-1 builds as well (the game's code runs on the SA-1, which can't
+reach bank $7E, so the counters sit in BW-RAM at $40:5000, unused in a base game, and low RAM is read at BW-RAM +$6000;
+cvc_record keeps BW-RAM's last state, bwram_last.bin). 6 computer games a ROM, the same seeds, matchups by
+NHL94_CVC_MATCHUPS=1-0,3-2,5-4,7-6,0-3,2-5 (the World Cup's teams: the default list reached no game). Box scores agree
+with the game's counts except one faceoff short in 4 games on every ROM, the base too (the recording's start), and
+shots_on_aim's game 1, whose last stats snapshot was read after the game had ended (goals 28672): counted to the end
+of regulation instead (2 goals, 51 shots there). A fault in the recording's tail, not the build.
+
+| 6 games | base | shots_on_aim | no_bobbles | through_flat_20 | through_ratings_20 | through_flat_5 |
+|---|---|---|---|---|---|---|
+| Goals | 11 | 22 | 13 | 33 | 33 | 13 |
+| Shots on goal | 254 | 269 | 237 | 222 | 234 | 222 |
+| Shooting % | 4.3 | 8.2 | 5.5 | 14.9 | 14.1 | 5.9 |
+| Wide / blocked / posts | 42 / 48 / 9 | 8 / 57 / 9 | 48 / 55 / 16 | 43 / 49 / 9 | 42 / 41 / 8 | 53 / 45 / 12 |
+| One-timer goals | 5 | 8 | 8 | 7 | 5 | 3 |
+
+- Shots on aim: wide 42 to 8, as on retail; goals 11 to 22 (retail's 6 games went 24 to 16: neither is settled on 6
+  games; the paired one-timers above are the firm result).
+- No bobbles: the game's own stick bobbles 65 (19 skaters with no shot in flight, 26 with one, 20 goalies with one)
+  against 36 (24 skaters and 12 goalies, all with a shot in flight): no skater bobbled a pass.
+- Let-through: flat 20%: 38 of 192 rolls (19.8%); ratings 20%: 30 of 188 (16.0%), $A9 30 5 of 60 (8%), $A9 22-24
+  11 of 55 (20%). Of the 68 let-throughs 40 went in; the rest past the goalie into the post (7), wide (6), the side of
+  the net (12, the converter's "save") or blocked (2). Flat 5%: 13 goals against 11.
+
+#### NHL '95 W18 (W18_base C4DF4C20), played (2026-12-23)
+
+`analysis/scoring_map/gen95_aim_bobble_through_check.py` (counting copies in free work RAM $FFF800, the checksum set;
+gen95_ref_cvc's games: 5-minute periods, penalties On Except Off-sides, line changes off, the same 26 seeds on every
+ROM; no recording, the game's own counts). Base and through_flat_5 are played unchanged except base's counting hooks.
+
+| 26 games | base | shots_on_aim | no_bobbles | through_flat_20 | through_ratings_20 | through_flat_5 |
+|---|---|---|---|---|---|---|
+| Goals | 63 | 79 | 69 | 156 | 116 | 88 (25 games) |
+| Shots on goal | 865 | 899 | 800 | 783 | 773 | 800 |
+| Shooting % | 7.3 | 8.8 | 8.6 | 19.9 | 15.0 | 11.0 |
+
+- Shots on aim ($84CBA's `bne.w` after doshot's btst #4,$BEF0 made `bra.w`, the perfect path): counted at doshot's
+  test, base 569 of 925 shots within 192 perfect (56-66% by 32-unit band, NHL '95 keeps NHL 94's within-200 test), 5
+  of 34 at 192-223, none of 21 beyond; shots_on_aim all 964 perfect, 65 beyond 192 among them. Goals 63 to 79 (+0.6 a
+  game, about 1.3 standard errors).
+- No bobbles (the stick bobble's limit at $7BA6C through NOSE4Web's code at $1DADF6; with a shot in flight the game
+  skips past it): base 330 bobbles, 285 of them skaters with no shot in flight (passes); no_bobbles 36, none of those
+  (goalies 25, skaters 11, with a shot in flight 32).
+- Let-through ($7C1C4, NOSE4Web's roll against rand(9000): flat 90 x setting, ratings 3 x (48 - r) x setting, r the
+  goalie's rating byte for the save's side): flat 20%: 150 of 770 rolls (19.5%), 99 went in; ratings 20%: 116 of 766
+  (15.1%), 68 in, by r 21 27 of 186 (the formula 18%), 26 22 of 162 (14.7%), 27 55 of 370 (14.0%), 5-6 6 of 28. One
+  game played again with the puck followed after each let-through: 2 of 5 in, 3 past the goalie and wide of the post
+  behind the goal line. Nothing stuck in the goalie.
+- Giveaways and takeaways: none counted on any of these ROMs (the totals at $FFEB00 / $FFEE66); NOSE4Web's giveaways
+  come in their own builds, still to arrive. Flat 5% lost one game to the frame limit (25 counted).

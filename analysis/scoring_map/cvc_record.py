@@ -178,6 +178,8 @@ def record_snes(rom, n, folder, fast, full, watch=None):
             e.run(120)
             break
     full.write(struct.pack("<q", frame * 1000 // FPS) + bytes(ram[:snes.RAM_SIZE]))   # the last state, the game over
+    if m.sa1:                                    # and on an SA-1 build its whole BW-RAM (counters a test copy keeps there)
+        (folder / "bwram_last.bin").write_bytes(bytes(m.bw))
     return snes, count, (h, a)
 
 
