@@ -25,16 +25,24 @@ from pathlib import Path
 RAM = 0x10000
 
 
+def free_at(d, size, starts=(0xFFB20, 0x100400)):
+    """The first of these places with size bytes of $FF (a build with giveaways uses $FFB20 on)."""
+    for a in starts:
+        if d[a:a + size] == b"\xff" * size:
+            return a
+    raise SystemExit("no free room for the counting code")
+
+
 def count(rom, out):
     a = bytes.fromhex("48E78080 302F0012 0240003F E548 41F8E300 52700000 5278E3F0 4CDF0101 4EF900011086".replace(" ", ""))
     b = bytes.fromhex("157C0010005E 48E78080 3001 0240003F E548 41F8E300 52700002 5278E3F2 4CDF0101 4E75".replace(" ", ""))
     d = bytearray(Path(rom).read_bytes())
     assert d[0xFFAF6:0xFFAFC] == bytes.fromhex("4eb900011086") and d[0xFFB04:0xFFB0A] == bytes.fromhex("157c0010005e")
-    assert d[0xFFB20:0xFFB90] == b"\xff" * 0x70
-    d[0xFFAF6:0xFFAFC] = bytes.fromhex("4EB9000FFB20")          # the roll: count, then rand
-    d[0xFFB04:0xFFB0A] = bytes.fromhex("4EB9000FFB60")          # the let-through: nopuck 16, count
-    d[0xFFB20:0xFFB20 + len(a)] = a
-    d[0xFFB60:0xFFB60 + len(b)] = b
+    at = free_at(d, 0x70)
+    d[0xFFAF6:0xFFAFC] = bytes.fromhex(f"4EB9{at:08X}")          # the roll: count, then rand
+    d[0xFFB04:0xFFB0A] = bytes.fromhex(f"4EB9{at + 0x40:08X}")   # the let-through: nopuck 16, count
+    d[at:at + len(a)] = a
+    d[at + 0x40:at + 0x40 + len(b)] = b
     Path(out).write_bytes(d)
 
 

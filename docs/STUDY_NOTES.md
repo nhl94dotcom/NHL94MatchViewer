@@ -14852,3 +14852,30 @@ ROM; no recording, the game's own counts). Base and through_flat_5 are played un
   behind the goal line. Nothing stuck in the goalie.
 - Giveaways and takeaways: none counted on any of these ROMs (the totals at $FFEB00 / $FFEE66); NOSE4Web's giveaways
   come in their own builds, still to arrive. Flat 5% lost one game to the frame limit (25 counted).
+
+#### Giveaways with let-through, NHL '95 W18 and NHL 94 (2026-12-23)
+
+NOSE4Web's giveaways builds of 2026-12-23 (w18_giveaways F5563B65, w18_giveaways_through_flat_20 2239BF67,
+nhl94_giveaways_through_flat_20 AA00C82D; the three options themselves went live in NOSE4Web's 93ac3e8). On W18 the
+let-through code stays at $1DADF6 and still ends in `jmp $8142c`, the save path giveaways hooks; giveaways' own hook
+at $7C1BE sits just before let-through's at $7C1C4. On NHL 94 the two hooks sit side by side in puckgoalie ($154EE
+giveaways, $154F4 let-through), and giveaways' code takes the room after $FFB20, so the counting copies now put their
+code in the first free place ($FFB20 or $100400; W18 $1DAF00 or $1DB800).
+
+- **W18, 26 games each** (`gen95_aim_bobble_through_check.py`, the game's own totals at $FFEB00 / $FFEE66, every
+  change logged): giveaways alone 919 giveaways and 688 takeaways (35 and 26 a game), with let-through 950 and 672;
+  every change +1, none down. Goals 55 (2.1 a game) and 164 (6.3); let-through 170 of 802 rolls (21.2%; yesterday's
+  through_flat_20 alone 19.5%), 109 in. 12 of the 170 let-throughs had a count within 120 frames after, fewer than
+  chance (about 29 at the games' rate of count changes).
+- **NHL 94, 8 games** (`gen_giveaways_check.py games` on a counting copy, chunk 1's seeds): ROM counts 447 against
+  the converter's 452, 417 paired event by event (stage 1 in November paired about 55%); none during another game's
+  highlight. Let-through 39 of 210 rolls (18.6%), 55 goals (through_flat_20 alone: 50 in these seeds).
+- **Counts with the puck in the net:** after 2 of the 55 NHL 94 goals (game 6 at P2 0:04 left, game 7 at P1 1:39
+  left, both shots from about 185 out straight in, the second through the goalie's pad stack), giveaways were counted
+  4, 14 and 51 frames after the score changed, the puck lying still in the net, the clock stopped: the ROM's puck
+  carrier changed while the converter's stayed none. Not known whether giveaways alone does it (no NHL 94
+  giveaways-only build in this set).
+- **Same seeds, other games:** these builds don't replay the base's games from a seed. With every ROM in its own
+  process (one core a process: two in one process gave nonsense), the giveaways builds' objects already differ from
+  the base's at the seed (the fixed-length run through the menus and intro ends in another state), and the counting
+  copies part from their plain ROM after a few hundred frames (the hooks' extra cycles). Builds are compared by totals.

@@ -35,7 +35,7 @@ SHOTS = (0xC288, 0xC5EE)
 GIVE = (0xEB00, 0xEE66)                          # giveaways, takeaways at +2
 BASE, SZ = 0xAC62, 0x80
 CTR = 0xF800                                     # $FFF800-$FFFBFF
-CODE = 0x1DAF00                                  # free ROM after NOSE4Web's code
+CODE = (0x1DAF00, 0x1DB800)                      # free ROM after NOSE4Web's code (the first free; giveaways builds use the first)
 H = bytes.fromhex
 
 
@@ -45,8 +45,7 @@ def w16(v):
 
 def copy(kinds, rom, out):
     d = bytearray(Path(rom).read_bytes())
-    assert d[CODE:CODE + 0x100] == b"\xff" * 0x100
-    at = CODE
+    at = next(a for a in CODE if d[a:a + 0x100] == b"\xff" * 0x100)
     c = CTR
 
     def put(code):
@@ -99,6 +98,8 @@ def game(rom, n):
         e.run(6, hold=["START"]); e.run(300)
     e.setl(SEED, (0x2545F491 * (n + 1)) & 0xFFFFFFFF or 1)
     goals, score = [], (e.w(SCORE[0]), e.w(SCORE[1]))
+    gw = [e.w(GIVE[t] + 2 * k) for t in (0, 1) for k in (0, 1)]
+    changes, lets, nlet = [], [], 0
     frame, still, last = 0, 0, None
     while e.w(GSP) < 3 and frame < 60 * 60 * 40:
         if frame % 60 == 0:
@@ -113,6 +114,13 @@ def game(rom, n):
                 lowload.breathe()
         e.run(1, hold=["START"] if still >= 8 and frame % 60 < 2 else [])
         frame += 1
+        g2 = [e.w(GIVE[t] + 2 * k) for t in (0, 1) for k in (0, 1)]
+        if g2 != gw:
+            changes += [[frame, i >> 1, i & 1, g2[i] - gw[i]] for i in range(4) if g2[i] != gw[i]]
+            gw = g2
+        if e.w(CTR + 2) != nlet:
+            nlet = e.w(CTR + 2)
+            lets.append(frame)
         now = (e.w(SCORE[0]), e.w(SCORE[1]))
         if now != score:
             goals += [[t, e.w(GSP), e.w(CLOCK)] for t in (0, 1) if now[t] > score[t]]
@@ -120,7 +128,7 @@ def game(rom, n):
     ctr = bytes(e.ram[CTR:CTR + 0x400])
     return {"game": n, "rom": Path(rom).name, "frames": frame, "reached": e.w(GSP), "goals": goals,
             "score": list(score), "shots": [e.w(a) for a in SHOTS],
-            "give": [[e.w(a), e.w(a + 2)] for a in GIVE], "ctr": ctr.hex()}
+            "give": [[e.w(a), e.w(a + 2)] for a in GIVE], "ctr": ctr.hex(), "changes": changes, "lets": lets}
 
 
 def trace(rom, n):
@@ -192,7 +200,7 @@ def report(files):
             for b in range(32):
                 bands[(b, "all")] += w(0x100 + 2 * b)
                 bands[(b, "scatter")] += w(0x180 + 2 * b)
-            for d1 in range(64):
+            for d1 in range(56):                    # +$3E0 on: the stack reaches it in deep calls
                 attr[(d1 - 15, "rolls")] += w(0x300 + 4 * d1)
                 attr[(d1 - 15, "lets")] += w(0x302 + 4 * d1)
             for i in range(min(w(4), 64)):
