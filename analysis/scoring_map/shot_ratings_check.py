@@ -172,6 +172,8 @@ def end_shot(e, base, x, y, seed, bottom, aim=()):
 def main():
     mode, rom = sys.argv[1], sys.argv[2]
     seeds = int(sys.argv[3]) if len(sys.argv) > 3 else 30
+    import lowload
+    lowload.gentle()
     e = Emu(rom)
     base = live_state(e, 0)
     if mode == "aims":                                   # every d-pad direction at both nets, by passdir
@@ -184,6 +186,7 @@ def main():
                     pad = tuple(DIRPAD[d])
                     shots = [end_shot(e, b, x, y, random.Random(f"{x},{y},{d},{sd}").getrandbits(32), bottom, pad)
                              for sd in range(seeds)]
+                    lowload.breathe()
                     shots = [r for r in shots if r[0] is not None]
                     if not shots:
                         continue
