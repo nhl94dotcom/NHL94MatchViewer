@@ -14772,3 +14772,30 @@ retail too: the recording's start).
   9 of 21, 25-28 13 of 66, 30 11 of 110. Of 69 logged let-throughs 51 went in; the rest went on past the goalie into
   the post (7), wide (4) or the side of the net beside the post (7, the converter's "save"): shots from the side, 50
   to 100 out. Nothing stuck. Flat 5%: goals 26 against retail's 24.
+
+#### Shots on aim with the shooter aimed, and the SNES one-timers (2026-12-23)
+
+Person-aimed shots from fixed spots, every d-pad aim at both nets, the game's own random draws, on each ROM:
+
+| | retail goals | shots_on_aim goals |
+|---|---|---|
+| Genesis wrist, 219-271 out (2,160 shots) | 6 | 0 (all saved) |
+| Genesis wrist, 114-150 out (2,160) | 24 | 12 |
+| Genesis slapshot, 219-271 out (2,160) | 12 | 123 |
+| Genesis slapshot, 114-150 out (2,160) | 71 | 94 |
+| SNES wrist, 208-228 out (8,568) | 36 | 48 |
+| SNES slapshot, 208-228 out (8,568) | 151 | 404 |
+| SNES wrist, 68-148 out (12,528) | 537 | 644 |
+| SNES slapshot, 68-148 out (12,888) | 1,594 | 2,196 |
+
+- Genesis: `shot_ratings_check.py aims ROM 12` (NHL94_SHOT_HOLD=20 the slapshots): the home centre standing at 20 spots,
+  Shot Accuracy 15, Shot Power 20, the computer goalie set. Exact wrist shots go where the set goalie already is
+  (every far one saved); retail's scatter is what slips some past him. Exact slapshots are another matter: ten times
+  the far goals.
+- SNES: `snes_aims_check.py ROM OUT.json 12 4 2` (snes_map_run's job, 25 spots a net, Shot Power and Accuracy 13, the
+  goalie as in games from goalies_snes.json): more goals in every band, slapshots most (far 2.7 times).
+- SNES one-timers (`snes_ot_aim_pair.py`): 120 one-timer moments from 7 retail computer games, each state saved just
+  before the strike, played on both ROMs from the same 8 seeds. Retail's strikes gave 4-8 different puck speeds a
+  moment over the seeds (scattered); shots_on_aim's 1-2 (the perfect path). Goals 55 against 91 (+0.30 +- 0.09 a
+  moment), wide or over 296 against 152, posts and crossbar 31 against 19. The 6 against 1 of the computer games was
+  chance.
