@@ -177,6 +177,7 @@ def record_snes(rom, n, folder, fast, full, watch=None):
         if m.w(GSP) >= 4:
             e.run(120)
             break
+    full.write(struct.pack("<q", frame * 1000 // FPS) + bytes(ram[:snes.RAM_SIZE]))   # the last state, the game over
     return snes, count, (h, a)
 
 

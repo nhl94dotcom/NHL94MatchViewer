@@ -14731,9 +14731,12 @@ tests/check_matches.py reports one faceoff won fewer in the list than the game's
 | Stick saves | 121 | 147 | 121 | 94 | 106 |
 | Bobbled passes (converter) | 67 of 985 | 64 of 977 | 34 of 1,013 | 53 of 930 | 64 of 957 |
 
-- Shots on aim: doshot's `bne.w .perf` ($C410) taken always. Retail already gives the perfect path to shots within
-  200 ($C414 `cmp #$c8`), so only the far shots change: wide 24 to 4, blocked 20 to 11, goals level (23 against 22)
-  in computer games. Box scores agree with the game's counts.
+- Shots on aim: doshot's `bne.w .perf` ($C410) taken always. (Corrected after NOSE4Web's reading: within 200,
+  retail takes the perfect path only when jsr $FEFCC returns negative, $C2FA bit 0 is set or randomd0(16 + ShA) > 14;
+  every other shot scatters, by distance.) Counted in doshot (`aimcount`, 6 more games each): retail 105 of 191 shots
+  within 192 perfect (40-69% by 32-unit band), 1 of 10 at 192-223, none of 7 beyond; shots_on_aim all 203 perfect.
+  Wide 24 to 4, blocked 20 to 11; goals level: 41 against 38 in 14 games each (stick saves up: the shots the
+  computer aims are ones the goalie reaches). Box scores agree with the game's counts.
 - No bobbles: the game's own stick bobble ($15252) 31 in 2 retail games against 9 in 4 games; logged on 3 more games
   (12): 11 by goalies, 1 by a skater with a shot in flight, both left on the old limit by design; no skater bobbled a
   pass. The converter's remaining bobbled passes are bounces off the body, which this option doesn't touch. Blocked
@@ -14743,3 +14746,29 @@ tests/check_matches.py reports one faceoff won fewer in the list than the game's
   went in, 1 wide, and 3 were shots from on or behind the goal line that passed the goalie at the post into the side
   of the net (the converter's "save"), 1 not matched to a shot. Nothing stuck in the goalie. Goals counted and shots
   on goal agree with the box score in every game.
+
+#### The SNES (NHL94.smc retail), played (2026-12-22)
+
+`analysis/scoring_map/snes_aim_bobble_through_check.py` (logging copies, report), 6 computer games a ROM over
+`cvc_record.py snes`, the same seeds; box scores agree in every game (game 5's one faceoff short on every ROM,
+retail too: the recording's start).
+
+| 6 games | retail | shots_on_aim | no_bobbles | through_flat_20 | through_ratings_20 | through_flat_5 |
+|---|---|---|---|---|---|---|
+| Goals | 24 | 16 | 20 | 40 | 46 | 26 |
+| Shots on goal | 239 | 222 | 205 | 209 | 227 | 222 |
+| Shooting % | 10.0 | 7.2 | 9.8 | 19.1 | 20.3 | 11.7 |
+| Wide / blocked / posts | 48 / 41 / 16 | 20 / 53 / 17 | 37 / 43 / 6 | 59 / 51 / 19 | 55 / 42 / 19 | 44 / 43 / 13 |
+
+- Shots on aim: the `beq` at $9E:E306 (after the $15D4 bit $10 test) made two nops, so every shot jumps to $E387, the
+  perfect path. Wide 48 to 20; goals 24 to 16 and one-timer goals 6 to 1, about 1.3 standard errors on 6 games: not
+  settled.
+- No bobbles: the catch test's failure (ldy $91 / lda #8 / sta nopuck at $9E:F714) logged: retail 92 (33 skaters with
+  no shot in flight, 29 skaters and 30 goalies with a shot in flight); no_bobbles 73, no skater without a shot in
+  flight (36 skaters and 36 goalies with one, 1 goalie without). The build's hook leaves sf2shot ($15D8 bit $1000) and
+  goalies on the old test, as on the Genesis.
+- Let-through (NOSE4Web's code at $9B:FFAD from $9E:F0D5, only with sf2shot): flat 20%: 36 of 186 rolls (19.4%);
+  ratings 20%: 33 of 198 (16.7%), by $A9 at the roll (the code's (39 - $A9) x setting against rand(1500)): $A9 21-24
+  9 of 21, 25-28 13 of 66, 30 11 of 110. Of 69 logged let-throughs 51 went in; the rest went on past the goalie into
+  the post (7), wide (4) or the side of the net beside the post (7, the converter's "save"): shots from the side, 50
+  to 100 out. Nothing stuck. Flat 5%: goals 26 against retail's 24.

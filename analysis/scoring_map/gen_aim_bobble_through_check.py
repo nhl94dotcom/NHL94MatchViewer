@@ -4,6 +4,9 @@ converted (cvc_record.py, the same seeds and matchups on every ROM) and summed u
   count ROM OUT    a copy of a let-through build that counts in free work RAM: each roll ($FFE3F0) and each let-through
                    ($FFE3F2), and both by the save attribute + 15 (d1: $FFE300 + 4 x d1, rolls then let-throughs)
   bobcount ROM OUT  a copy counting each stick bobble (puckstick's move.b #8,nopuck at $15252) at $FFE3F4
+  aimcount ROM OUT  a copy counting doshot's aim by distance (d3, 32-unit bands): every shot at the perfect test ($C40A,
+                   $FFE100 + 2 x band; all $FFE3F8) and every shot sent to the scatter ($C442, $FFE000 + 2 x band);
+                   the rest took the perfect path. Retail's power-on check is skipped in the copy, as in the builds.
   log ROM OUT       a counting copy (count's) that also logs each let-through's period and clock ($FFE200 + 4 n, 64 kept)
   report RUN ...   per run folder (cvc_record's OUT): goals, the game's shots on goal, shooting %, xG, one-timers, shot
                    results and save kinds, bobbled passes and passes, steals (pokes and stick steals), and from the last
@@ -45,6 +48,22 @@ def bobcount(rom, out):
     Path(out).write_bytes(d)
 
 
+def aimcount(rom, out):
+    band = "48E7C080 3203 E249 E249 E249 E249 E249 0C41001F 6304 323C001F D241"
+    tot = bytes.fromhex((band + " 5278E3F8 41F8E100 52701000 4CDF0103 08380004C2EA 4E75").replace(" ", ""))
+    sca = bytes.fromhex((band + " 41F8E000 52701000 4CDF0103 4240 102B006D 4E75").replace(" ", ""))
+    d = bytearray(Path(rom).read_bytes())
+    assert d[0xC40A:0xC410] == bytes.fromhex("08380004c2ea") and d[0xC442:0xC448] == bytes.fromhex("4240102b006d")
+    assert d[0xFFD00:0xFFD80] == b"\xff" * 0x80
+    d[0xC40A:0xC410] = bytes.fromhex("4EB9000FFD00")
+    d[0xC442:0xC448] = bytes.fromhex("4EB9000FFD40")
+    d[0xFFD00:0xFFD00 + len(tot)] = tot
+    d[0xFFD40:0xFFD40 + len(sca)] = sca
+    if d[0x300:0x306] == bytes.fromhex("4eb9000ffac0"):
+        d[0x300:0x306] = bytes.fromhex("4E714E714E71")
+    Path(out).write_bytes(d)
+
+
 def log(rom, out):
     count(rom, out)
     d = bytearray(Path(out).read_bytes())
@@ -74,7 +93,7 @@ def load(f):
 def report(runs):
     for run in map(Path, runs):
         tot = Counter()
-        res, saves, by_attr, after = Counter(), Counter(), Counter(), Counter()
+        res, saves, by_attr, after, aim = Counter(), Counter(), Counter(), Counter(), Counter()
         games = sorted((run / "matches").glob("cvc_genesis_*.js"))
         for f in games:
             m = load(f)
@@ -98,6 +117,10 @@ def report(runs):
                 tot["rolls"] += word(ram, 0xFFE3F0)
                 tot["lets"] += word(ram, 0xFFE3F2)
                 tot["stick_bobbles"] += word(ram, 0xFFE3F4)
+                tot["aimed"] += word(ram, 0xFFE3F8)
+                for b in range(32):
+                    aim[(b, "all")] += word(ram, 0xFFE100 + 2 * b)
+                    aim[(b, "scatter")] += word(ram, 0xFFE000 + 2 * b)
                 lets = word(ram, 0xFFE3F2)
                 if word(ram, 0xFFE200) or word(ram, 0xFFE202):  # a logging copy: each let-through's shot
                     for n in range(min(lets, 64)):
@@ -117,6 +140,12 @@ def report(runs):
         print(f"   bobbled passes {tot['bobbles']} of {tot['passes']} passes; steals (pokes and stick steals) {tot['steals']}")
         if tot["stick_bobbles"]:
             print(f"   stick bobbles (the game's own, $15252) {tot['stick_bobbles']}")
+        if tot["aimed"]:
+            print(f"   doshot's aim, {tot['aimed']} shots: by distance (32-unit bands), perfect / scattered")
+            for b in range(32):
+                a_, sc = aim[(b, "all")], aim[(b, "scatter")]
+                if a_:
+                    print(f"     {32 * b:4}-{32 * b + 31:<4} {a_ - sc:4} / {sc:<4} ({100 * (a_ - sc) / a_:.0f}% perfect)")
         if after:
             print(f"   each let-through's shot: {dict(after)}")
         if tot["rolls"] or by_attr:
@@ -127,7 +156,7 @@ def report(runs):
 
 
 if __name__ == "__main__":
-    if sys.argv[1] in ("count", "bobcount", "log"):
-        {"count": count, "bobcount": bobcount, "log": log}[sys.argv[1]](sys.argv[2], sys.argv[3])
+    if sys.argv[1] in ("count", "bobcount", "aimcount", "log"):
+        {"count": count, "bobcount": bobcount, "aimcount": aimcount, "log": log}[sys.argv[1]](sys.argv[2], sys.argv[3])
     else:
         report(sys.argv[2:])
