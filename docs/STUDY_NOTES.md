@@ -14905,3 +14905,35 @@ faceoff**, so giveaways needs no fix for goals.
   396, 353 paired; none in a highlight.
 - Not covered: penalty-shot goals, and games with people. snes_retail_fixed_improved_fighting never reached play in
   cvc_record (its menus).
+
+## The Genesis game's processor time, and a faster build that plays the same (2026-12-24)
+
+The user: could the game run more efficiently without changing how it plays? The Genesis disassembly project already
+has a mod for it (`mods/speed`: faster copies of the sprite list, player update, collision, replay, crowd and
+acceleration routines). Checked here with `gen_speed_check.py` on two builds that differ only in the mod's 11 hooks
+(both with the project's timing probe).
+
+- **Time** (computer games 0 and 1, about 20,000-24,500 loops in play each; one loop a screen refresh is the aim):
+
+| | Original | With the speed mod |
+|---|---|---|
+| Loops that came late (2+ refreshes) | 6.3% (5.1, 7.7) | 0.7% (0.4, 1.1) |
+| Processor busy | 97.3% | 91.5% |
+| Loops with no spare time at all | 69% | 25% |
+| Spare time a loop, mean (a refresh is 262 raster lines) | 8 lines | 22 lines |
+| Late with the puck within 60 of the goal line | 9.5% | 1.4% |
+
+  The project's own figures, other games: 6.6 / 7.8% late against 1.3 / 1.6%.
+- **Late loops go with** the puck near a net, skaters round it (2.7% with none within 40, 10% with five or more) and many
+  new sprite pictures at once.
+- **Is the play the same?** The game's dice read the screen beam's position, so any change of speed changes the rolls.
+  In test copies with the dice tied to a value that holds still for a loop, 113 stretches of 600 frames were played from the
+  same moments on both builds, every skater's and the puck's place, speed, picture and animation compared at each
+  loop's end. The original against itself: the same on all 61,223 loops. The faster build: the same on all 9,251 loops up
+  to the first late one, and **never a difference while the two kept the same timing** (0 of 113 stretches; 109 parted
+  at a loop where one build was late and the other not, 4 were the same to the end).
+- **So** each step of the game is worked out exactly alike. What changes is that fewer steps are late. A late loop moves
+  everything two refreshes at once, so a game can't be both faster and identical from start to finish. Whether fewer
+  late loops shift goals or shots over many games isn't measured (two games a build say nothing about that).
+- Not measured: a real console, people's games, other builds (NOSE4Web's fixes change some of the same routines; the mod's
+  build step skips a routine that has been changed), and where the remaining 91.5% goes.

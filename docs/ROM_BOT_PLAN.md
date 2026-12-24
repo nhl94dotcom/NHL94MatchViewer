@@ -61,9 +61,12 @@ can tell these games and keep them out of the studies of people's play (`tools/b
   (113 tries) to about 55 KB *(estimates)*. Room isn't the problem.
 - **RAM:** free ranges are known, but NOSE4Web's options and the disassembly's mods use parts of them, so the brain's
   block has a movable address, checked on each build.
-- **Processor time is the real limit.** The original already runs about 7% of its game loops a frame late (measured by
-  the disassembly project). The target is at most 0.5 points more. The means: decide once per game loop, spread slow
-  searches over several loops, and hold the last buttons when a loop is already late.
+- **Processor time is the real limit** (measured 2026-12-24, STUDY_NOTES "The Genesis game's processor time"). The
+  original is busy 97% of the time and 6.3% of its game loops come late: there is no room for a brain. With the
+  disassembly project's `speed` mod it is busy 91.5% and 0.7% are late, about 22 raster lines spare a loop (some 10,000
+  processor cycles), and every step is worked out exactly as in the original. **So the speed-up goes in first.** The
+  target with the brain: no more late loops than the original has. The means: decide every second loop, spread slow
+  searches over several, and hold the last buttons when a loop is already late.
 - **Following people's goals frame by frame** is the costly rule: `bot.py` compares each frame with perhaps 2,000
   recorded ones *(estimate)*, more than a whole frame of the console's time. It needs a sorted, thinned library
   and a search spread out, so it comes late.
@@ -83,7 +86,7 @@ Each step ends with a result to look at before the next.
 1. **Can a console-sized bot still win?** No ROM changes: in the harness, `bot.py` cut down to what the ROM could do
    (deciding once per game loop, whole numbers, no library), against GENS Bot 114 and the original computer. This
    settles which rules matter enough to port, before any is ported.
-2. **The empty frame.** The hooks, the reader and a brain that only skates at the puck, in the ROM. Checks: buttons
+2. **The empty frame,** on a build with the speed-up. The hooks, the reader and a brain that only skates at the puck, in the ROM. Checks: buttons
    arrive as from a real pad 2; off = the original game, frame by frame; the cost; and every place where the game asks
    whether pad 2 is in use (pause, records, playoffs, shootouts, penalty shots, the demo).
 3. **ROM Bot 1:** the smallest rule set that step 1 found strong. The user plays it.
