@@ -3,7 +3,8 @@ as a mod of its own, the hooks put in here (each the size of what it replaces, s
 
 python rom_bot_build.py DISASM_COPY MODS...    e.g. speed,rombot (to play), perfprobe,speed and perfprobe,speed,rombot
 (to measure). --ram-e614: the bot's memory at $FFE614, for the check with the
-bot off only (the timing probe's log lies over $FFEA00 there). The ROMs land in DISASM_COPY/output/nhl94-<mods>.bin. The disassembly's own files are never changed."""
+bot off only (the timing probe's log lies over $FFEA00 there). The ROMs land in DISASM_COPY/output/nhl94-<mods>.bin. In that copy the boot screens (its bootinfo mod) are
+switched off; the clone itself is never touched."""
 import json
 import shutil
 import subprocess
@@ -21,21 +22,26 @@ HOOKS = [       # file, what stands there (once, after the label), what goes in
     ("engine/logic94.asm", ".nopen\t", "\tcmp.w\t(cont2team).w,d0\n", "\tcmp.w\t(rbHuman).w,d0\n"),
     ("engine/logic94.asm", "ReturnGoalies\t", "\tcmp.w\t(cont2team).w,d0\n", "\tcmp.w\t(rbHuman).w,d0\n"),
     ("front/records94.asm", "UserNameEntry\t", "\ttst.w\t(cont2team).w\n", "\ttst.w\t(rbHuman).w\n"),
+    ("front/title94.asm", "\tmovea.l\t#Credits,a1", "\tmovea.l\t#CreditsPages,a1\n.loop3", "\tjmp\t(RomBotCredits).l\nRomBotTitleLoop\n.loop3"),     # ours first
 ]
 
 
-def lay(disasm):
+def lay(disasm, speed=False):
     mod = disasm / "mods" / "rombot"
     (mod / "src").mkdir(parents=True, exist_ok=True)
-    for f in ("rombot94.asm", "brain94.asm"):
+    for f in ("rombot94.asm", "brain94.asm", "credits94.asm"):
         s = (HERE / f).read_bytes()
         if "--ram-e614" in sys.argv:                 # rom_bot_check.py off_a / off_b: clear of the timing probe's log
             s = s.replace(b"PALflag+$B0E", b"PALflag+$722")
+        if speed:                                    # abdulahmad's speed mod, with permission (2026-12-24)
+            s = s.replace(b"'disassembly by'", b"'disassembly and speed-up by'")
         (mod / "src" / f).write_bytes(s)
+    boot = disasm / "mods" / "bootinfo" / "mod.json"     # his boot screens left out, as agreed with him: credits in the title's instead
+    boot.write_text(json.dumps(dict(json.loads(boot.read_text(encoding="utf-8")), always=False), indent=2), encoding="utf-8")
     (mod / "README.md").write_text("The ROM bot of the NHL94 Match Viewer project.\n")
     (mod / "mod.json").write_text(json.dumps(dict(
         title="ROM bot", code="ROMBOT", section="developer", source="NHL94 Match Viewer project",
-        about="The computer's team played by a bot through controller 2.", includeHigh=["rombot94.asm", "brain94.asm"],
+        about="The computer's team played by a bot through controller 2.", includeHigh=["rombot94.asm", "brain94.asm", "credits94.asm"],
         conflicts=["cpu"]), indent=1))
     with tempfile.TemporaryDirectory() as tmp:
         for f in {h[0] for h in HOOKS}:
@@ -45,7 +51,7 @@ def lay(disasm):
             for g, label, old, new in HOOKS:
                 if g == f:
                     # the label at a line's start, the .nopen one being the goalie check's
-                    at = t.index("\n" + label) if label != ".nopen\t" else t.index("\n.nopen\t", t.index("\tst\ttmgoalie(a2)\t\t\t\t;sets to FFFF"))
+                    at = t.index("\n" + label) if label[0] != "." else t.index("\n.nopen\t", t.index("\tst\ttmgoalie(a2)\t\t\t\t;sets to FFFF"))
                     i = t.index(old, at)
                     assert i - at < 9000, (f, label)
                     t = t[:i] + new + t[i + len(old):]
@@ -59,8 +65,8 @@ def lay(disasm):
 
 if __name__ == "__main__":
     disasm = Path(sys.argv[1])
-    lay(disasm)
     for mods in (x for x in sys.argv[2:] if x[0] != "-"):
+        lay(disasm, "speed" in mods.split(","))
         r = subprocess.run(["node", "tools/build.js", "--mods", mods], cwd=disasm, capture_output=True, text=True)
         log = r.stdout + r.stderr
         print(mods, "exit", r.returncode)

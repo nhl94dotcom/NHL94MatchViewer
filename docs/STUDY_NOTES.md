@@ -15081,3 +15081,42 @@ on the original ROM and five league ROMs, nor in a tour of the menus on those fi
 
 **Not checked:** a person playing it, NOSE4Web's options that ask whether a player is a person's (no flip passes, hold A to change
 lines, the charged punch, the punch out of a grab, Practice), save states, 4-Way Play, a whole playoff run, a real console.
+
+## ROM Bot 2: the deke on free runs (2026-12-24)
+
+The user played ROM Bot 1 (the faster build "ran great") and saw it look for the one-timer on every free run at their goal, never a
+successful deke. ROM Bot 1 had 99's breakaway rule left out. ROM Bot 2 has it, in the twin and the assembly:
+
+- **A free run:** in on goal, nobody of theirs within 45, nor goal-side within 90. No passing then: up the lane to (-45, 140), or
+  mirrored on the right, at the goalie, across at distance 62, and the shot back 14 frames later.
+- **Not always:** 1 free run in 5 is the usual play; each stopped deke makes that likelier (4 in 5 after three), a deke goal resets it.
+- One timing for both sides and both hands. GENS Bot 114's own numbers (distance 85, lag 13) scored 8% mirrored here: worth trying the new ones in `bot.py`.
+
+**The harness misled on the timing.** There the bot decides on every frame, in the ROM once a game loop, and 1 loop in 6 is late on
+the normal ROM. The deke's 14 decisions took about 17 frames, and the shot left when he was level with the net: 1 of 15 penalty shots
+(ROM Bot 1 4 of 5). So the reader now passes on the frames since the last loop (the game's own d7) and the deke counts those: 10 of 11.
+**Any split-second rule must be timed in frames and tried in the ROM itself** (`rom_bot_break.py play:ROM`).
+
+**Free runs in the ROM itself,** the same made-up starts, goals (143 to 150 runs each):
+
+| Goalie | ROM Bot 1 | ROM Bot 1, faster | ROM Bot 2 | ROM Bot 2, faster |
+|---|---|---|---|---|
+| the game's own | 29% | 19% | 45% | 50% |
+| the bot's goalie play, 0.2 s (real) late | 42% | 33% | 75% | 64% |
+| the bot's goalie play | 24% | 18% | 15% | 13% |
+
+ROM Bot 1 passed on more than half of them and tried two dekes in 896 runs; ROM Bot 2 dekes on 7 in 10. The deke's lag tried in the ROM at 10, 12, 14 and 16
+frames: 14 the best on both builds. A goalie who plays it perfectly stops it, hence the stop count: ten runs in a row by one bot in the
+harness gave 18% against him, not measurably back to ROM Bot 1's 22%.
+
+**Whole games** (harness): +3.44 +- 0.52 against the computer (27 of 32 won), -0.33 +- 0.42 against GENS Bot 114 (20 of 40 won, 19 lost). Paired with ROM Bot 1
+from the same starts (the first 24 and all 40): -0.04 +- 0.70 and -0.28 +- 0.72, so no change to see. Free runs are few in whole games.
+**Penalty shots** (harness, 88 moments, `rom_bot_penshot.py`): ROM Bot 2 43% on the computer's goalie (ROM Bot 1 9%), 91% on an idle person's (81%), 1% on the bot's own (6%).
+
+**Checks on the final build:** 338,580 decisions in 12 ROM games and 23,000 made up, all as Python's; bot off the same as the original in 104 windows
+(58,795 loops), with and without the speed-up; every way into a game as before. A decision takes 13 to 15 lines (median). Late loops 13 to 18.5%, with the speed-up 3.4 to 5.5%.
+The check script pressed START past the disassembly's two boot screens; without them it ran through Game Setup, so it now looks for them in the symbols.
+
+**Credits:** abdulahmad's boot screens left out (agreed), four pages of credits first in the title's scroll instead (`credits94.asm`).
+
+**Not checked:** a person playing it, and ROM Bot 1's list above.

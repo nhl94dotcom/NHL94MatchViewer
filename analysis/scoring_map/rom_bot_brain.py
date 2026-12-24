@@ -1,4 +1,4 @@
-"""ROM Bot 1's brain (docs/ROM_BOT_PLAN.md step 3): the Python twin of the assembly, GENS Bot 114's lean rules in whole
+"""ROM Bot 2's brain (docs/ROM_BOT_PLAN.md step 3): the Python twin of the assembly, GENS Bot 114's lean rules in whole
 numbers as the 68000 has them: 16-bit words, 32-bit products, no roots, no angles, no lists. It sees only the block the
 ROM's reader makes. Speeds are in 1/256 of a rink unit a frame (the game's speed word >> 4), chances in 1/256.
 
@@ -6,6 +6,9 @@ Left out of the lean rules: the scripted EA Special (a plan on 6% of the attacks
 slides on slapshots. Rough distance everywhere: the longer side + 3/8 of the shorter (within 7%).
 
 RomBot is the brain in the harness (rom_bot_trial.py's trial "brain")."""
+import os
+
+VERSION = int(os.environ.get("NHL94_ROMBOT", 2))        # 1: ROM Bot 1's rules, for comparing
 UP, DOWN, LEFT, RIGHT, B, C, A = 1, 2, 4, 8, 16, 32, 64
 PADS = (UP, UP | RIGHT, RIGHT, DOWN | RIGHT, DOWN, DOWN | LEFT, LEFT, UP | LEFT)       # directions 0-7, 0 up, clockwise
 NET = 264
@@ -52,6 +55,8 @@ class Brain:
         self.open_shot = self.slap_aim = 0
         self.slap75 = -1                             # not drawn on this visit to the zone
         self.cycle = 0
+        self.brk = 0                                 # a free run: 1 the deke up the left, -1 up the right, 3 the usual play
+        self.deked = self.stops = 0                  # a deke whose end isn't known yet; dekes stopped since the last goal by one (0-3)
         self.gk_on = self.gk_take = self.poke_seen = self.poked = self.back_c = self.switch_b = self.faceoff_f = 0
         self.gk_n = self.gk_wait = self.gk_b = self.b_down = self.poke_pick = self.cb_at = self.cb = self.waited = 0
         self.events = None                           # the harness's only: shots by kind
@@ -101,7 +106,10 @@ class Brain:
 
     # ---- the decision
 
-    def step(self, sk, puck, carrier, ps):
+    def step(self, sk, puck, carrier, ps, ticks=1):
+        """ticks: the frames since the last decision, 1 to 7: the ROM decides once a game loop, and some loops come late."""
+        if self.phase == SWING:                      # the deke by frames, not decisions: two or three late and he is past the net
+            self.t += ticks - 1
         self.frame = (self.frame + 1) & 0xFFFF
         self.sk, self.pk = sk, puck
         self.owner = carrier if 0 <= carrier < 12 else -1
@@ -270,6 +278,7 @@ class Brain:
         if self.phase in (FREE, SHOT):
             self.set(CARRY)
             self.lastx, self.lasty, self.stuck = m.x, m.y, 0
+            self.brk = 0
         self.t += 1
         self.near, nk = 9999, self.gi
         for o in self.theirs:
@@ -278,22 +287,32 @@ class Brain:
                 if d < self.near:
                     self.near, nk = d, o
         self.ahead = s * (sk[nk].y - m.y) > -5
+        if self.phase == CARRY and VERSION > 1:
+            if not self.alone():
+                self.brk = 0
+            elif not self.brk:
+                self.brk = -1 if ax > 0 else 1
+                if self.deked:                       # no faceoff since the last one: it didn't go in
+                    self.deke_over(False)
+                if self.rnd() < 51 * (1 + self.stops):       # not always the deke: 1 in 5, 4 in 5 after three stopped
+                    self.brk = 3
         if self.phase == CARRY:
             a = self.carry()
             if a >= 0:
                 return a
         if self.phase == DRIVE:
-            if hyp(m.x - g.x, m.y - g.y) > 60:
-                return self.view(1 if self.vxa < 128 + ((ay - 140) * 177 >> 7) else 0)
+            if hyp(m.x - g.x, m.y - g.y) > 62:
+                return self.side(1 if self.across() < 128 + ((ay - 140) * 177 >> 7) else 0)
             self.set(SWING)
         if self.phase == SWING:                      # the deke: across, then the shot back
-            lag = 13 if m.left else 16
+            lag = 14
             if self.t < lag:
-                return self.view(7)
+                return self.side(7)
             if self.t < lag + 4:
-                return C | self.view(6)
+                return C | self.side(6)
             self.shot("deke")
-            return self.view(6)
+            self.deked = 1
+            return self.side(6)
         if self.phase == PASS:
             if self.me == self.mate or self.t > 4:   # it never left him, or it has arrived
                 self.set(CARRY)
@@ -314,6 +333,46 @@ class Brain:
             self.shot("slap")
             return PADS[self.slap_aim]
         return 0
+
+    def deke_over(self, goal):
+        self.deked, self.stops = 0, 0 if goal else min(3, self.stops + 1)
+
+    def side(self, d):
+        """A direction of the deke, mirrored on a free run up the right."""
+        return self.view(-d & 7 if self.brk < 0 else d)
+
+    def across(self):
+        return -self.vxa if self.brk < 0 else self.vxa
+
+    def alone(self):
+        """In on goal, none of them near or in the way but the goalie (92's ALONE92)."""
+        m = self.m
+        if not (60 <= self.out <= NET and abs(self.ax) < 80 and self.vya > 102):
+            return False
+        for o in self.theirs:
+            q = self.sk[o]
+            if not self.off(q):
+                d = hyp(q.x - m.x, q.y - m.y)
+                if d < 45 or d < 90 and self.s * (q.y - m.y) > 0:
+                    return False
+        return True
+
+    def free_run(self):
+        """No passing: to the deke's gate, (-45, 140) or mirrored."""
+        off = (-self.ax if self.brk < 0 else self.ax) + 45
+        if self.ay > 125 and abs(off) < 40 and -80 < self.across() < 282 and self.vya > 307:
+            self.set(DRIVE)
+            return -1
+        return self.lane_in()
+
+    def lane_in(self):
+        """Up the lane at -55, that bends in to the gate at (-45, 140)."""
+        ax, vxa = -self.ax if self.brk < 0 else self.ax, self.across()
+        if self.ay < 40:
+            return self.side(dir8(-55 - ax, 80))
+        k = min(256, (self.ay - 40) * 771 >> 8)
+        want = (k >> 1) + ((k * 10 >> 8) - 55 - ax) * 8
+        return self.side(1 if vxa < want - 31 else 7 if vxa > want + 31 else 0)
 
     def wrist(self):
         m, g = self.m, self.g
@@ -341,6 +400,10 @@ class Brain:
             if self.t % 30 == 29:
                 self.stuck = 0
             return self.view(2 if ax < 0 else 6)
+        if self.brk in (1, -1):
+            if ay < 175:
+                return self.free_run()
+            self.brk = 3                             # past the gate: the usual play
         if 60 <= out <= 100 and abs(ax) < 45:
             k = self.front_mate()
             if k >= 0:
@@ -372,11 +435,7 @@ class Brain:
             return self.zone()
         if ay < -250 and abs(ax) < 55:               # behind his own net
             return self.view(dir8((-80 if ax <= 0 else 80) - ax, 10))
-        if ay < 40:
-            return self.view(dir8(-55 - ax, 80))
-        k = min(256, (ay - 40) * 771 >> 8)           # the lane bends in to the gate at (-45, 140)
-        want = (k >> 1) + ((k * 10 >> 8) - 55 - ax) * 8
-        return self.view(1 if self.vxa < want - 31 else 7 if self.vxa > want + 31 else 0)
+        return self.lane_in()
 
     def hold_len(self):
         n = 74 if self.ay < -89 else 53 if self.ay > 89 else 94
@@ -598,6 +657,8 @@ class Brain:
             d = hyp(pk.x - m.x, pk.y - m.y)
             if pk.z < 0:                             # in the referee's hand
                 self.faceoff_f = self.frame
+                if self.deked:                       # at centre ice: it went in
+                    self.deke_over(abs(pk.x) < 20 and abs(pk.y) < 20)
                 if d >= 40:
                     return 0
             if pk.z < 0 or abs(pk.vx) + abs(pk.vy) < 13 and self.since(self.faceoff_f) < 60 and d < 30:

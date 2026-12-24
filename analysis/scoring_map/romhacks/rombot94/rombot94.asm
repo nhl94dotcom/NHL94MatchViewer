@@ -8,7 +8,7 @@
 ;		four tests of cont2team -> rbHuman	line changes, the goalie pull, name entry: the bot's team as
 ;							the computer's
 
-RB_VERSION	equ	1					;ROM Bot 1 (from GENS Bot 114): brain94.asm
+RB_VERSION	equ	2					;ROM Bot 2 (from GENS Bot 114): brain94.asm
 
 rb		equ	PALflag+$B0E				;$FFEA00 to $FFEAE5: NOSE4Web keeps it clear
 rbOn		equ	rb+0					;b the bot has pad 2
@@ -20,6 +20,8 @@ rbCarrier	equ	rb+8					;w the puck's carrier, negative = loose
 rbHv0		equ	rb+10					;w the beam when the read began
 rbHv1		equ	rb+12					;w and when the decision was made
 rbTeam		equ	rb+14					;b its team 1 / 2
+rbBreak		equ	rb+15					;b a free run: bits 0-1 1 the deke up the left, 2 up the right,
+									;3 the usual play; bit 2 a deke's end not known yet; 3-4 dekes stopped
 rbSeed		equ	rb+16					;w its dice
 rbFrame		equ	rb+18					;w decisions, its clock
 rbT		equ	rb+20					;w frames at what the carrier is at
@@ -62,7 +64,7 @@ rbCb		equ	rb+73					;b
 rbTurn		equ	rb+75					;b whose ratings are read next
 rbState		equ	rbSeed					;cleared when the bot joins
 rbStateEnd	equ	rb+74
-rbShot1		equ	rb+74					;b a penalty shot
+rbShot1		equ	rb+74					;b bit 0 a penalty shot, bits 1-3 the frames since the last loop (1-7)
 rbSk		equ	rb+76					;12 skaters, rkSize bytes each
 rkX		equ	0
 rkY		equ	2
@@ -103,6 +105,7 @@ RomBotJoin								;the end of FigureJoy: movem / rts after this
 	move.w	(HVcount).l,d1
 	eor.w	d1,(rbSeed).w
 	move.w	#1000,(rbFrame).w
+	clr.b	(rbBreak).w
 	move.b	#-1,(rbCrossAim).w
 	move.b	#-1,(rbSlap75).w
 .x	bsr.s	RomBotHuman
@@ -207,5 +210,13 @@ RomBotRead
 	btst	#10,d0
 	beq.s	.3
 	moveq	#1,d1
-.3	move.b	d1,(rbShot1).w
+.3	moveq	#7,d0
+	cmp.w	d0,d7
+	bcc.s	.4
+	move.w	d7,d0
+	bne.s	.4
+	moveq	#1,d0
+.4	add.w	d0,d0
+	or.b	d0,d1
+	move.b	d1,(rbShot1).w
 	rts

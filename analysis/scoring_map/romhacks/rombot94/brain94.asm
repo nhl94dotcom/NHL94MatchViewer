@@ -1,4 +1,4 @@
-;	ROM Bot 1's brain: rom_bot_brain.py in assembly, routine for routine, every decision checked against it
+;	ROM Bot 2's brain: rom_bot_brain.py in assembly, routine for routine, every decision checked against it
 ;	(rom_bot_check.py play). It sees the reader's block and its own state, nothing of the game's.
 ;	Speeds in 1/256 of a rink unit a frame, chances in 1/256, "seen" = as if attacking up the screen.
 ;	Everywhere: a4 = the bot's skater, a5 = their goalie, a6 = the decision's frame. d0-d3 / a0-a3 are anyone's.
@@ -257,7 +257,14 @@ RomBotBrain
 	rts
 
 BrStep
-	addq.w	#1,(rbFrame).w
+	cmp.b	#phSwing,(rbPhase).w				;the deke by frames, not decisions
+	bne.s	.frame
+	moveq	#0,d0
+	move.b	(rbShot1).w,d0
+	lsr.w	#1,d0
+	subq.w	#1,d0
+	add.w	d0,(rbT).w
+.frame	addq.w	#1,(rbFrame).w
 	lea	(rbSk).w,a0
 	lea	(rbSk+6*rkSize).w,a1
 	cmp.b	#1,(rbTeam).w
@@ -285,7 +292,7 @@ BrStep
 	moveq	#5,d1
 .3	btst	#3,rkBits(a4)
 	beq.s	.4
-	tst.b	(rbShot1).w
+	btst	#0,(rbShot1).w
 	beq.s	.5
 	cmp.b	#$FF,rkPos(a4)
 	bne.s	.5
@@ -293,7 +300,7 @@ BrStep
 	dbf	d1,.3
 	moveq	#0,d0						;none
 	rts
-.5	tst.b	(rbShot1).w
+.5	btst	#0,(rbShot1).w
 	beq.s	.6
 	tst.b	rkPos(a4)					;in goal at a penalty shot
 	bne.s	.7
@@ -696,7 +703,7 @@ BrOffence
 	move.w	#264,d4
 	sub.w	d1,d4
 	move.w	d4,rfOut(a6)
-	tst.b	(rbShot1).w					;an open net?
+	btst	#0,(rbShot1).w					;an open net?
 	bne.s	.no
 	move.b	(rbPhase).w,d1
 	beq.s	.1
@@ -743,6 +750,7 @@ BrOffence
 	bne.s	.7
 .6	moveq	#phCarry,d0
 	bsr.w	BrSet
+	and.b	#$FC,(rbBreak).w
 	move.w	rkX(a4),(rbLastX).w
 	move.w	rkY(a4),(rbLastY).w
 	clr.b	(rbStuck).w
@@ -776,6 +784,7 @@ BrOffence
 
 	cmp.b	#phCarry,(rbPhase).w
 	bne.s	.12
+	bsr.w	BrFree
 	bsr.w	BrCarry
 	tst.w	d0
 	bpl.w	.x
@@ -784,39 +793,39 @@ BrOffence
 	bne.s	.14
 	movea.l	a5,a1						;the deke: at him
 	bsr.w	BrToMe
-	cmp.w	#60,d0
+	cmp.w	#62,d0
 	ble.s	.13
+	bsr.w	BrAcross
 	move.w	rfAY(a6),d1
 	sub.w	#140,d1
 	muls	#177,d1
 	asr.l	#7,d1
 	add.w	#128,d1
 	moveq	#1,d0
-	cmp.w	rfVXA(a6),d1
-	bgt.w	BrView
+	cmp.w	d2,d1
+	bgt.w	BrSide
 	moveq	#0,d0
-	bra.w	BrView
+	bra.w	BrSide
 .13	moveq	#phSwing,d0
 	bsr.w	BrSet
 	moveq	#phSwing,d0
 .14	cmp.b	#phSwing,d0
 	bne.s	.17
-	moveq	#16,d1						;across, then the shot back
-	btst	#7,rkWeight(a4)
-	beq.s	.15
-	moveq	#13,d1
-.15	move.w	(rbT).w,d2
+	move.w	(rbT).w,d2					;across, then the shot back
 	moveq	#7,d0
-	cmp.w	d1,d2
-	blt.w	BrView
-	addq.w	#4,d1
+	cmp.w	#14,d2
+	blt.w	BrSide
+	cmp.w	#18,d2
+	bge.s	.15
 	moveq	#6,d0
-	cmp.w	d1,d2
-	blt.w	BrViewC
-	moveq	#phShot,d0
+	bsr.w	BrSide
+	or.b	#btC,d0
+	rts
+.15	moveq	#phShot,d0
 	bsr.w	BrSet
+	or.b	#4,(rbBreak).w
 	moveq	#6,d0
-	bra.w	BrView
+	bra.w	BrSide
 .17	cmp.b	#phPass,d0
 	bne.s	.20
 	move.w	a4,d1						;it never left him, or it has arrived
@@ -860,6 +869,82 @@ BrOffence
 	rts
 .24	moveq	#0,d0
 .x	rts
+
+BrSide								;d0 = a direction of the deke, mirrored up the right
+	move.b	(rbBreak).w,d1
+	and.b	#3,d1
+	cmp.b	#2,d1
+	bne.w	BrView
+	neg.w	d0
+	and.w	#7,d0
+	bra.w	BrView
+
+BrAcross							;d1, d2 = his place and speed across, mirrored up the right
+	move.w	rfAX(a6),d1
+	move.w	rfVXA(a6),d2
+	move.b	(rbBreak).w,d0
+	and.b	#3,d0
+	cmp.b	#2,d0
+	bne.s	.x
+	neg.w	d1
+	neg.w	d2
+.x	rts
+
+BrDekeOver							;a deke stopped: up to 3 counted
+	and.b	#$FB,(rbBreak).w
+	cmp.b	#$18,(rbBreak).w
+	bcc.s	.x
+	addq.b	#8,(rbBreak).w
+.x	rts
+
+BrFree								;a free run? rbBreak set
+	move.w	rfOut(a6),d0
+	cmp.w	#60,d0
+	blt.w	.no
+	cmp.w	#264,d0
+	bgt.w	.no
+	bsr.w	BrAbsAX
+	cmp.w	#80,d0
+	bge.w	.no
+	cmp.w	#102,rfVYA(a6)
+	ble.s	.no
+	movea.l	rfTheirs(a6),a1
+	moveq	#5,d5
+.0	BroffW	a1,.1
+	bsr.w	BrToMe
+	cmp.w	#45,d0
+	blt.s	.no
+	cmp.w	#90,d0
+	bge.s	.1
+	move.w	rkY(a1),d0					;goal-side of him?
+	sub.w	rkY(a4),d0
+	muls	rfS(a6),d0
+	bgt.s	.no
+.1	lea	rkSize(a1),a1
+	dbf	d5,.0
+	move.b	(rbBreak).w,d0
+	and.b	#3,d0
+	bne.s	.x
+	btst	#2,(rbBreak).w
+	beq.s	.2
+	bsr.w	BrDekeOver					;no faceoff since the last one: it didn't go in
+.2	bsr.w	BrRnd
+	moveq	#0,d1
+	move.b	(rbBreak).w,d1
+	lsr.b	#3,d1
+	addq.w	#1,d1
+	mulu	#51,d1
+	moveq	#3,d2						;the usual play: 1 in 5, 4 in 5 after three stopped
+	cmp.w	d1,d0
+	bcs.s	.3
+	moveq	#1,d2
+	tst.w	rfAX(a6)
+	ble.s	.3
+	moveq	#2,d2
+.3	or.b	d2,(rbBreak).w
+.x	rts
+.no	and.b	#$FC,(rbBreak).w
+	rts
 
 BrViewC								;d0 = a direction as seen, with C
 	bsr.w	BrView
@@ -940,7 +1025,31 @@ BrCarry
 	bpl.w	BrView
 	moveq	#2,d0
 	bra.w	BrView
-.3	move.w	rfOut(a6),d0
+.3	move.b	(rbBreak).w,d0
+	and.b	#3,d0
+	beq.s	.35
+	cmp.b	#3,d0
+	beq.s	.35
+	move.w	rfAY(a6),d3
+	cmp.w	#175,d3
+	bge.s	.32
+	cmp.w	#125,d3						;the deke's gate
+	ble.w	BrLaneIn
+	bsr.w	BrAcross
+	add.w	#45,d1
+	bpl.s	.31
+	neg.w	d1
+.31	cmp.w	#40,d1
+	bge.w	BrLaneIn
+	cmp.w	#-80,d2
+	ble.w	BrLaneIn
+	cmp.w	#282,d2
+	bge.w	BrLaneIn
+	cmp.w	#307,rfVYA(a6)
+	ble.w	BrLaneIn
+	bra.w	.drive
+.32	or.b	#3,(rbBreak).w					;past it: the usual play
+.35	move.w	rfOut(a6),d0
 	cmp.w	#60,d0
 	blt.s	.4
 	cmp.w	#100,d0
@@ -1045,37 +1154,44 @@ BrCarry
 .11	sub.w	rfAX(a6),d0
 	moveq	#10,d1
 	bra.w	BrGoSeen
-.12	cmp.w	#40,d1
-	bge.s	.13
+.12	bra.w	BrLaneIn
+.x	rts
+
+BrLaneIn								;up the lane at -55, that bends in to the gate at (-45, 140)
+	bsr.w	BrAcross
+	move.w	d1,d4
+	move.w	d2,d5
+	move.w	rfAY(a6),d1
+	cmp.w	#40,d1
+	bge.s	.0
 	moveq	#-55,d0
-	sub.w	rfAX(a6),d0
+	sub.w	d4,d0
 	moveq	#80,d1
-	bra.w	BrGoSeen
-.13	sub.w	#40,d1						;the lane bends in to the gate at (-45, 140)
+	bsr.w	BrDir
+	bra.w	BrSide
+.0	sub.w	#40,d1
 	mulu	#771,d1
 	lsr.l	#8,d1
 	cmp.w	#256,d1
-	bls.s	.14
+	bls.s	.1
 	move.w	#256,d1
-.14	move.w	d1,d2
+.1	move.w	d1,d2
 	lsr.w	#1,d2
 	mulu	#10,d1
 	lsr.w	#8,d1
 	sub.w	#55,d1
-	sub.w	rfAX(a6),d1
+	sub.w	d4,d1
 	lsl.w	#3,d1
 	add.w	d1,d2						;the speed across he wants
-	move.w	rfVXA(a6),d1
-	sub.w	d2,d1
+	sub.w	d2,d5
 	moveq	#1,d0
-	cmp.w	#-31,d1
-	blt.w	BrView
+	cmp.w	#-31,d5
+	blt.w	BrSide
 	moveq	#7,d0
-	cmp.w	#31,d1
-	bgt.w	BrView
+	cmp.w	#31,d5
+	bgt.w	BrSide
 	moveq	#0,d0
-	bra.w	BrView
-.x	rts
+	bra.w	BrSide
 
 BrAbsAX
 	move.w	rfAX(a6),d0
@@ -1801,6 +1917,20 @@ BrDefence
 	tst.w	(rbPuck+4).w
 	bpl.s	.2
 	move.w	(rbFrame).w,(rbFaceoff).w			;in the referee's hand
+	btst	#2,(rbBreak).w					;after a deke: at centre ice it went in
+	beq.s	.1
+	move.w	(rbPuck).w,d1
+	add.w	#19,d1
+	cmp.w	#38,d1
+	bhi.s	.stop
+	move.w	(rbPuck+2).w,d1
+	add.w	#19,d1
+	cmp.w	#38,d1
+	bhi.s	.stop
+	and.b	#3,(rbBreak).w
+	bra.s	.1
+.stop	bsr.w	BrDekeOver
+.1
 	cmp.w	#40,d0
 	blt.s	.mash
 	moveq	#0,d0

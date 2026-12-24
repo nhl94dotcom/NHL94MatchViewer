@@ -80,6 +80,20 @@ the same ROM, teams and score that began less than two hours before it.
 How it works: [`tools/systems/chaos.py`](tools/systems/chaos.py). `python tools/systems/chaos.py` checks that a game is
 found.
 
+## Credits
+
+Much of what this project knows about the games comes from **abdulahmad's disassemblies** of NHL '94 for the Genesis
+([NHL94Genesis](https://github.com/abdulahmad/NHL94Genesis)) and the SNES
+([NHL94SNES](https://github.com/abdulahmad/NHL94SNES)), and of NHL '95
+([NHL95Genesis](https://github.com/abdulahmad/NHL95Genesis)): its names, its notes and its build are used in the
+documents, the tools and the ROM work here. The bot inside the ROM
+([plan](docs/ROM_BOT_PLAN.md)) is built over NHL94Genesis, and its faster build includes that project's
+`speed` mod, with abdulahmad's permission.
+
+The people that project credits: **chaos, StaticEck, McMarkis (Mhopkinsinc) and Drezz**, with special thanks to
+**smozoma** and **kingraph**. The SNES SA-1 and 2 MB builds are read with the help of McMarkis's
+[NHL94SNES-SA1](https://github.com/Mhopkinsinc/NHL94SNES-SA1).
+
 ## Licence
 
 MIT: see [LICENSE](LICENSE). It covers this project's own code and documents, not NHL '94 itself: the ROMs, and the

@@ -125,7 +125,7 @@ def begin(rom, game, folder, nop, seed=True, **options):
     folder.mkdir(parents=True, exist_ok=True)
     e = Emu(rom)
     e.run(600)
-    for _ in range(5):
+    for _ in range(5 if "bootinfo" in symbols(Path(rom).with_suffix(".sym")) else 2):      # the disassembly's two boot screens
         e.run(4, hold=["START"])
         e.run(260)
     h, a = teams_for(game)
@@ -214,6 +214,7 @@ STATE = dict(Seed="seed", Frame="frame", T="t", Mate="mate", Passer="passer", La
              Stuck="stuck", Draws="draws", ShootOK="shoot_ok", Drawn="drawn", Plan="plan", CrossSlap="cross_slap",
              CrossSide="cross_side", CrossAim="cross_aim", OpenShot="open_shot", SlapAim="slap_aim", Slap75="slap75", Cycle="cycle",
              GkN="gk_n", GkB="gk_b", BDown="b_down", PokePick="poke_pick", Cb="cb")
+BREAK = AT["Break"][0]                               # three of the twin's in one byte: brk, deked, stops
 UNSIGNED = {"Seed", "Frame", "PlanF", "GkOn", "GkTake", "PokeSeen", "Poked", "BackC", "SwitchB", "Faceoff", "CbAt"}
 
 
@@ -227,6 +228,8 @@ def state(e):
         elif k not in UNSIGNED and v >= 128 << 8 * (n - 1):
             v -= 256 << 8 * (n - 1)
         out[name] = v
+    v = e.b(BREAK)
+    out.update(brk=(0, 1, -1, 3)[v & 3], deked=v >> 2 & 1, stops=v >> 3)
     return out
 
 
@@ -315,7 +318,7 @@ def play(rom, out, game, kind="bot", frames=45000):
                     tot["twin started"] += 1
                 else:
                     was = dict(twin.__dict__)
-                    got = twin.step(*objects(sk, puck), carrier, bool(e.b(AT["Shot1"][0])))
+                    got = twin.step(*objects(sk, puck), carrier, bool(e.b(AT["Shot1"][0]) & 1), e.b(AT["Shot1"][0]) >> 1)
                     diff = {k: (v, getattr(twin, k)) for k, v in now.items() if getattr(twin, k) != v}
                     ok = got == pad and not diff
                     tot["decisions checked"] += 1
@@ -444,6 +447,11 @@ def penalty_shots(rom, out, shooter, game):
             who["goalie" if 0 <= me < 12 and e.b(OBJ + 0x80 * me + 0x35) == 0 else "shooter" if me == e.w(P.BA_SKTR) else "none" if me < 0 else "other"] += 1
             e.run(1)
             f += 1
+            if os.environ.get("NHL94_PS_TRACE") and f % 8 == 0:
+                st, q = state(e), OBJ + 0x80 * me
+                g = next(k for k in range(12) if e.b(OBJ + 0x80 * k + 0x35) == 0 and k // 6 != max(me, 0) // 6)
+                print("   ", f, "me", me, "phase", st["phase"], "t", st["t"], "brk", st["brk"], "carrier", e.sw(0xB7AA), "at", e.sw(q), e.sw(q + 0x14), "speed", e.sw(q + 0x28) >> 4, e.sw(q + 0x2A) >> 4,
+                      "puck", e.sw(OBJ + 0x700), e.sw(OBJ + 0x714), "goalie", e.sw(OBJ + 0x80 * g), e.sw(OBJ + 0x80 * g + 0x14), "pad", hex(e.b(RB + 1)))
             if f == 60:
                 e.screenshot(folder / f"ps{i}.png")
         clock, back = e.w(0xC468), None
@@ -501,9 +509,19 @@ def situation(r):
               phase=r.choice((0, 1, 1, 1, 1, 1, 2, 3, 4, 5, 6, 7, 8, 9)), c_left=r.choice((0, 0, 1, 3)), relief=b(), stuck=r.choice((0, 0, 1, 2)),
               draws=r.randint(0, 2), shoot_ok=b(.7), drawn=b(.7), plan=b(.4), cross_slap=b(), cross_side=r.choice((-1, 0, 1)),
               cross_aim=r.choice((-1, 1, 7)), open_shot=b(.2), slap_aim=r.choice((2, 6)), slap75=r.choice((-1, 0, 1)),
-              cycle=r.choice((-1, 0, 1)), gk_n=r.choice((1, 39, 40)), gk_b=b(), b_down=b(), poke_pick=b(), cb=b(.3))
+              cycle=r.choice((-1, 0, 1)), gk_n=r.choice((1, 39, 40)), gk_b=b(), b_down=b(), poke_pick=b(), cb=b(.3),
+              brk=r.choice((0, 0, 1, 1, -1, -1, 3)), deked=b(.3), stops=r.randint(0, 3))
     for k in ("plan_f", "gk_on", "gk_take", "poke_seen", "poked", "back_c", "switch_b", "faceoff_f"):
         st[k] = near_by(frame)
+    if r.random() < .2 and sk[me][4]:                # a free run: in on their goalie, the others mostly behind
+        their = sk[6 - base]
+        s = 1 if their[1] > 0 else -1
+        sk[me][:4] = [r.randint(-85, 85), s * r.randint(-10, 210), int(r.gauss(0, 170)), s * r.randint(80, 600)]
+        for k in range(6 - base + 1, 12 - base):
+            if r.random() < .93:
+                sk[k][:2] = [r.randint(-128, 128), sk[me][1] - s * r.randint(40, 200)]
+        carrier, puck[:3] = me, [sk[me][0], sk[me][1], 0]
+        st["phase"] = r.choice((0, 1, 1, 1, 1, 3, 6, 7))
     return sk, puck, carrier, team, int(r.random() < .06), st
 
 
@@ -526,10 +544,10 @@ def made_up(rom, seed, n=20000):
         e.run(1)
         done = (e.w(RB + 4) - asked[0]) & 0xFFFF if asked else 0
         if asked and done == 1 and e.w(hv1):
-            _, sk, puck, carrier, team, ps, st = asked
+            _, sk, puck, carrier, team, ps, st, ticks = asked
             twin = rom_bot_brain.Brain(team - 1)
             twin.__dict__.update(st)
-            got, now, pad = twin.step(*objects(sk, puck), carrier, bool(ps)), state(e), e.b(RB + 1)
+            got, now, pad = twin.step(*objects(sk, puck), carrier, bool(ps), ticks), state(e), e.b(RB + 1)
             diff = {k: (v, getattr(twin, k)) for k, v in now.items() if getattr(twin, k) != v}
             tot["decisions checked"] += 1
             tot["as Python's"] += got == pad and not diff
@@ -550,6 +568,7 @@ def made_up(rom, seed, n=20000):
             asked = None
             continue
         sk, puck, carrier, team, ps, st = situation(r)
+        ticks = r.choice((1, 1, 1, 1, 2, 2, 3, 7))
         for k, q in enumerate(sk):
             for i in range(4):
                 e.setw(at + 12 * k + 2 * i, q[i] & 0xFFFF)
@@ -570,9 +589,9 @@ def made_up(rom, seed, n=20000):
             if not x & 1:
                 e.setw(x, byte[x] << 8 | byte.get(x + 1, 0))
         e.setw(RB + 8, carrier & 0xFFFF)
-        e.setw(RB + 14, team << 8)
-        e.setw(AT["Shot1"][0], ps << 8)
-        asked = (e.w(RB + 4), sk, puck, carrier, team, ps, st)
+        e.setw(RB + 14, team << 8 | {0: 0, 1: 1, -1: 2, 3: 3}[st["brk"]] | st["deked"] << 2 | st["stops"] << 3)
+        e.setw(AT["Shot1"][0], (ps | ticks << 1) << 8)
+        asked = (e.w(RB + 4), sk, puck, carrier, team, ps, st, ticks)
     print("made up", seed, dict(tot))
     for w in wrong:
         print("   ", *w)
