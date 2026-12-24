@@ -334,7 +334,10 @@ def play(rom, out, game, kind="bot", frames=45000):
                     ok = got == decided(e) and not diff
                     late = rom_bot_brain.LATE[now["level"]]
                     decs[now["frame"]] = got
-                    if now["frame"] - late in decs:
+                    if 0 <= me < 12 and e.b(OBJ + 0x80 * me + 0x63) & 1:      # the patch's own buttons in a fight (fight94.asm)
+                        tot["in a fight"] += 1
+                        decs.clear()
+                    elif now["frame"] - late in decs:
                         tot["buttons as late as the level says"] += pad == decs[now["frame"] - late]
                         tot["of"] += 1
                     tot["decisions checked"] += 1
@@ -375,7 +378,8 @@ def play(rom, out, game, kind="bot", frames=45000):
 
 
 WAYS = dict(demo=(0, {}), home=(1, {}), away=(2, {}), together=(3, {}), two=(4, {}), names=(1, dict(RECORDS=0)),
-            lines=(1, dict(LINES=0)), playoffs=(7, dict(PLAYMODE=2)), playoffs_two=(4, dict(PLAYMODE=2)), shootout=(1, dict(PLAYMODE=4)))
+            lines=(1, dict(LINES=0)), playoffs=(7, dict(PLAYMODE=2)), playoffs_two=(4, dict(PLAYMODE=2)), shootout=(1, dict(PLAYMODE=4)),
+            practice=(1, dict(PLAYMODE=5)), practice_away=(2, dict(PLAYMODE=5)))         # practice: NOSE4Web's builds
 
 
 def ways(rom, out, name):

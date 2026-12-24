@@ -15152,6 +15152,18 @@ each (16 against Bot 114, 16 against the computer): first shots 0.8 and 0.3 a ga
 the faster one. The figures above are from before this change; all the checks below were run again after it (780,000 decisions in 28 games, 40,000
 made up, bot off, ways in, penalty shots): the same outcome.
 
+**The ROM bot as a patch (2026-12-24, for NOSE4Web; `rom_bot_patch.py`).** The block assembled against retail's addresses at four places: the same 8,120 bytes
+at each. The hooks were found by the code round them on every NHL '94 ROM of NOSE4Web's tried, at retail's addresses; refused on NHL '95 and on two builds whose
+game loop is another. Patched retail (the block at three places, a bad level byte) and builds with no flip passes, hold A, the charged punch
+and the punch out of a grab (retail and a league ROM), Practice (the same two) and the season shootout: 26 whole games, 772,000 decisions,
+all as the twin's; 16,000 made up; every way into a game, Practice with the person at home and away; penalty shots both ways; taken out again, three
+builds were as before, byte for byte.
+
+**Fights.** The bot knew nothing of them (the original has none): against a fighter doing nothing it won 2 of 9 and mostly landed no punch. Fixed patterns from ten
+fight starts, both fighters' rating 14: C pressed fast (2 decisions down, 2 up) and a step in from more than 22 away won 20 of 20, idle
+fighter and the game's own; hits land at 16 to 22. 8 down and 8 up against the game's own fighter is about even (1 won, 1 lost, 8 undecided): Easy and Medium
+do that. In whole games with the rule: 22 of 22 won against an idle fighter. Not tested: the rosters' own fighting ratings, a person fighting back.
+
 **Method, twice nearly fooled:** the harness always put the bot at home, so at the top net, and the ROM check always visiting, at the bottom net: the
 first EA Special was only ever tried at one net (`NHL94_BREAK_AWAY`, `NHL94_BREAK_HAND` in `rom_bot_break.py` now). And a hand changed in RAM
 reached the ROM's reader up to 12 loops late, which looked like right-handers not trying it.

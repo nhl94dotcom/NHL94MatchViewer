@@ -138,6 +138,10 @@ Each step ends with a result to look at before the next.
    - **To deliver with the patch (2026-12-24):** the level byte's place from the marker; the version byte's top bit set in the patch ($83) and clear in our own ROMs
      ($03), so that NOSE4Web leaves ours alone; a test ROM (retail with only the patch in) or its CRC32 for each level, which it matches byte for byte; the final
      size. Then it sends trial ROMs, a league ROM and one with fighting among them. A ROM without room is refused.
+   - **Built (2026-12-24): `rom_bot_patch.py`** (build, apply, crc, pack; NOSE4Web gets the block, the list of hooks and the CRC32s). 8,120 bytes, the same at
+     every address, so no list of places to adjust. Any level byte but 0, 2, 3 and 4 is Expert. New in it, and only in it: a rule for fights (`fight94.asm`),
+     which ROMs with chaos's fighting need. Checked on retail and seven of NOSE4Web's builds: STUDY_NOTES "The ROM bot as a patch". Next: NOSE4Web's
+     trial ROMs (a league ROM, one with fighting).
    - The original bytes at each hook in the patch, so that it can be taken out again.
    - The speed-up: abdulahmad's, and allowed since 2026-12-24 with credit. Not in the first patch; to be tested on league ROMs before it is offered.
    - **Credit is a condition** (NHL94Genesis README, "Credits and derivative works"): in the README, in every release's notes and in any text file
@@ -173,7 +177,10 @@ Each step ends with a result to look at before the next.
        byte with the Genesis's names and values.
      - **Genesis (2026-12-24):** $FFEA00-$FFEAF4 is the bot's (checked by NOSE4Web with its 130 options on). The level byte: 0 Expert, 2 Easy, 3 Medium, 4 Hard; anything
        else is Expert; "Original" isn't offered (it is the bot off). Under 8 KB: CDL Season 12 with nearly every option on has no room for 8 KB.
-   - **Next:** SNES Bot 9 cut down in the harness (step 1 for the SNES), then its whole-number twin, then the assembly.
+   - **Step 1 done (2026-12-24): a small bot is enough.** On the SA-1 build with retail teams, manual goalies: SNES Bot 9 without its two libraries, the scripted
+     deke, the lane slapshot, the burst for a loose puck and the side step (`nn=0,otp=0,sdeke=0,lane=0,chase=0,evade=0`) against the whole of it: +0.29 +- 0.19 goals
+     a game (24 games); against the computer +2.50 +- 0.47 (14-1-3). Without the libraries only: -0.46 +- 0.37.
+   - **Next:** its whole-number twin, then the assembly.
    - **The rules:** SNES Bot 9 runs on `bot.py`'s code through `snes_view.py`, with its own switches, button holds, lane
      slapshot and deke, so `rom_bot_twin.py` cuts it down the same way. Then step 1 again for it: which of its rules a
      console-sized version needs.
