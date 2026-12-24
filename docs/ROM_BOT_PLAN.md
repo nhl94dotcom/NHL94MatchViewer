@@ -146,6 +146,14 @@ Each step ends with a result to look at before the next.
    - To test with it: no flip passes, hold A to change lines, charged punch, punch out of a grab, Practice.
 8. **The SNES bot in the SNES ROM** (the user, 2026-12-24: planned, not optional), after ROM Bot 1 plays on the Genesis:
    - **Time first:** the SNES game's spare processor time, for the original and for the SA-1 builds apart, before any code.
+     **Done for the SA-1 build (2026-12-24): there is room.** The base is the SA-1 source's branch with the original 26 teams (`t3/sa1-94teams`; the
+     user's choice: SA-1, retail teams). `snes_spare_time.py` wastes a set time on the SA-1 before `updateplayers` in every frame of a computer
+     game: 40 raster lines, no late frame; 60, 0.1%; 80, 1.4%; 100, 10%. The Genesis bot's decision takes 14 lines there, 99% within 40.
+     In Snes9x only: the source's own count in Mesen leaves about 66 lines on average. The original 1 MB game runs at 30 frames a
+     second for want of time and isn't a candidate.
+   - **The hook:** `DoGameFrame` gives the SA-1 one job, `updateplayers`; the bot goes in front of it in the same job. Free banks $B9-$BF.
+     The SA-1 sees ROM, I-RAM and BW-RAM only, so the bot's state goes in BW-RAM (a free place to be measured).
+   - **Next:** SNES Bot 9 cut down in the harness (step 1 for the SNES), then its whole-number twin, then the assembly.
    - **The rules:** SNES Bot 9 runs on `bot.py`'s code through `snes_view.py`, with its own switches, button holds, lane
      slapshot and deke, so `rom_bot_twin.py` cuts it down the same way. Then step 1 again for it: which of its rules a
      console-sized version needs.

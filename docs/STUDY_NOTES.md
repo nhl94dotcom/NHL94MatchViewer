@@ -15163,3 +15163,15 @@ and Easy; penalty shots both ways (the bot 7 of 10). Late loops: 13 to 18% on th
 
 **The release** (`rom_bot_release.py`): BPS patches for the original ROM, so nothing of EA's is handed out, with a README and the credits; each patch is
 applied again and must give the tested ROM back.
+
+## The SNES SA-1 game's spare time (2026-12-24)
+
+For the bot in the SNES ROM: the SA-1 build with the original teams (its branch `t3/sa1-94teams`, built in a scratch copy), a loop of a set length
+before `updateplayers` on the SA-1, computer games of about 4,000 live TV frames each (`snes_spare_time.py`, Snes9x):
+
+| Raster lines wasted a frame | 0 | 20 | 40 | 60 | 80 | 100 | 130 | 160 |
+|---|---|---|---|---|---|---|---|---|
+| TV frames late | 0% | 0% | 0% | 0.1% | 1.4% | 10% | 19% | 26% |
+
+So about 60 of the 262 lines are free. Late frames came one at a time. Snes9x doesn't slow the SA-1 down when both processors read the ROM, so a
+console or Mesen may leave less; the source's own Mesen count is 66 lines free on average, with 0.7% of frames already late.
