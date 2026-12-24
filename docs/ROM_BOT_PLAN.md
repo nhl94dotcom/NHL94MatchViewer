@@ -1,0 +1,124 @@
+# The bot inside the ROM: plan
+
+The aim (the user, 2026-12-24): a computer opponent in the ROM itself that plays like our bot, planned so that each
+improvement of the bot can be carried into a new version with little work. Genesis first. Nothing is built yet; the
+figures marked *(estimate)* are to be measured in step 1.
+
+## The main decision: the ROM presses the bot's buttons
+
+Two ways to do it:
+
+| | A. Rewrite the computer's decisions | B. The ROM plays controller 2 |
+|---|---|---|
+| How | New shot, pass and skating code in the computer's own routines | The computer's team is given to pad 2, and our code writes pad 2's buttons each frame |
+| A new bot rule | Thought out again in terms of the game's routines | The same rule, the same answer: a direction and buttons |
+| Checking a version | Only by results over many games | Frame by frame: the ROM's buttons against `bot.py`'s from the same moment |
+| Fairness | The computer's advantages stay (its carrier accelerates twice as fast, its shots are aimed for it) | A person's rules, as in games against the bot today |
+| Limit | Reaches all five skaters | One skater at a time; his teammates stay the game's own |
+
+**B is the base, with A for the teammates later.** The game takes pad 2 from one byte (`PadRaw2`, read by `ReadJoy2`),
+and the bot already plays through that pad in the harness, so B's play is known to work; what's new is only running it
+on the console's processor. The teammates (getting open for a one-timer, guarding the slot) are what the bot could
+never control. They come as a separate layer with its own switch, so that each layer's worth can be measured.
+
+## Four parts that change at different speeds
+
+1. **The hooks** (assembly, small; should hardly ever change): the call each game loop, pad 2's byte, giving the team
+   to pad 2 at the start of a game and taking it back at the end, the menu line.
+2. **The reader** (one per game build): copies what the bot looks at into one fixed block: for each skater the place,
+   speed, position, facing, flags, hand, animation, Shot Power and weight; the puck and its carrier; the score. Every
+   address is in one settings file. A moved address, a league ROM or the SNES changes this part only.
+3. **The brain**: that block in, a direction and buttons out. It knows nothing of the ROM. This is the part that
+   follows the bot.
+4. **The numbers** (generated, never typed in): the rules' settings, taken from `bot.py`'s own dictionaries by a
+   script, and the libraries of people's plays packed from their JSON files. A re-tuned bot is then a rebuild with no
+   new code.
+
+**One source for the brain.** Written in plain C with whole numbers only, compiled twice: for the Genesis processor
+into the ROM, and for the PC, where the harness can play it straight away. The two can't drift apart, and most of the
+testing needs no ROM. The compilers can run in Docker, already on the computer, so nothing is installed in Windows. If
+compiled C proves too slow, the busiest routines are rewritten in assembly and checked against the C.
+
+## Carrying a new bot version over
+
+1. In the ledger below, sort the bot's change: **numbers** (rebuild), **rule** (port it), **library** (repack), or
+   **left out**, with the reason.
+2. Port it behind its own switch, one switch a rule, all off = the last version.
+3. **Same moments, same buttons:** the PC build against `bot.py` on a fixed set of recorded moments, random draws
+   fed in alike. Differences are allowed only where the ledger says the rule was simplified.
+4. **ROM against PC build:** the buttons must match on every frame of a few whole games.
+5. **Strength:** paired games on the same seeds and matchups with the sides swapped, new against last version, and
+   against the original computer.
+6. **Cost:** late game loops against the original ROM.
+7. Number it, note it in the ledger, keep the build's recipe. The user plays it before it becomes the default.
+
+Names: **ROM Bot N (from GENS Bot M)**, numbered apart from the bots. The number is written in the ROM, so the helper
+can tell these games and keep them out of the studies of people's play (`tools/bot_games.py`).
+
+## Room and time
+
+- **ROM:** the game is 1 MB and can grow to 2 MB. The goal library (86 goals) packs to about 40 KB and the EA Specials
+  (113 tries) to about 55 KB *(estimates)*. Room isn't the problem.
+- **RAM:** free ranges are known, but NOSE4Web's options and the disassembly's mods use parts of them, so the brain's
+  block has a movable address, checked on each build.
+- **Processor time is the real limit.** The original already runs about 7% of its game loops a frame late (measured by
+  the disassembly project). The target is at most 0.5 points more. The means: decide once per game loop, spread slow
+  searches over several loops, and hold the last buttons when a loop is already late.
+- **Following people's goals frame by frame** is the costly rule: `bot.py` compares each frame with perhaps 2,000
+  recorded ones *(estimate)*, more than a whole frame of the console's time. It needs a sorted, thinned library
+  and a search spread out, so it comes late.
+
+## What already exists
+
+The Genesis disassembly project has a `cpu` mod with a "Human-like" level (its `mods/cpu/`): approach A, with quicker
+thinking, good shots taken at once, better faceoffs and an earlier goalie pull. Its own 48-game test: 1.46 goals a game
+for and 1.52 against, where its unchanged computer had 1.19 and 1.69. It is our second yardstick after the original
+computer. Its test also warns that quick shots alone gave more goals against. We copy none of its code without asking.
+Its `difficulty` mod raises ratings; ours would not.
+
+## Steps
+
+Each step ends with a result to look at before the next.
+
+1. **Can a console-sized bot still win?** No ROM changes: in the harness, `bot.py` cut down to what the ROM could do
+   (deciding once per game loop, whole numbers, no library), against GENS Bot 114 and the original computer. This
+   settles which rules matter enough to port, before any is ported.
+2. **The empty frame.** The hooks, the reader and a brain that only skates at the puck, in the ROM. Checks: buttons
+   arrive as from a real pad 2; off = the original game, frame by frame; the cost; and every place where the game asks
+   whether pad 2 is in use (pause, records, playoffs, shootouts, penalty shots, the demo).
+3. **ROM Bot 1:** the smallest rule set that step 1 found strong. The user plays it.
+4. **ROM Bot 2 and up,** a few rules at a time from the ledger.
+5. **Difficulty:** the online bot's method (reacting some frames late, its dials turned down: `bot_level.py`), not
+   changed ratings.
+6. **The teammates' layer,** measured with the brain both on and off.
+7. **Handing it on:** a patch with its addresses as settings for NOSE4Web, as `intreport94s_patch.asm` is.
+8. **The SNES:** the reader, the button table and the hooks are new; the rules carry over as they did from the
+   Genesis bot to the SNES bot. Its processor needs another compiler, so whether the same C source serves is open.
+
+## The ledger
+
+What each part of GENS Bot 114 was worth, where measured, and the plan for it. The gains are mostly the bot against
+an older version of itself, so step 1 measures them again for a console-sized bot.
+
+| Bot rule | Kind | Evidence | Planned for |
+|---|---|---|---|
+| Carry, wrist shot away from the goalie, shot at an open net | rule + numbers | the base of every version | Bot 1 |
+| Breakaway deke, staying off the crease (99) | rule + numbers | +1.0 xG a game over 89 | Bot 1 |
+| Defence: chase, burst, switching with B, covering the slot | rule + numbers | not measured apart | Bot 1 |
+| Bursting for a loose puck (CHASE116) | rule | to be measured | Bot 1 |
+| Taking its own goalie against a carrier (GK112) | rule + numbers | +2.31 ± 0.41 goals a game, manual goalies on | Bot 2 |
+| Slapshots by Shot Power, aimed at the far side | rule + numbers | no harm, more on goal | Bot 2 |
+| One-timer passes: rules (68) | rule + numbers | as strong as without, closer to people | Bot 2 |
+| C or CB check by the weights | rule | not measured apart | Bot 2 |
+| People's one-timer passes (108) | library, small (12 KB) | as strong as 105; more one-timer goals | Bot 3 |
+| Following people's goals (105) | library, slow | +0.96 ± 0.17 goals a game over 103 | Bot 3, if it fits |
+| Tricks against a goalie who stops it (WISE114) | rule | level with 112 | later |
+| People's EA Special (110) | library, slow | as strong as 109 | later |
+
+## Open questions
+
+- Manual or automatic goalies: the bot's best single gain needs manual goalies. With automatic ones the game keeps the
+  net.
+- Whether the brain's compiled C is fast enough: known after step 2.
+- Whether this becomes a build of its own, a NOSE4Web option, or a mod for the disassembly project: the four parts suit
+  all three, so it can wait until ROM Bot 1 plays.
