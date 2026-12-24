@@ -14479,6 +14479,21 @@ grab-back fix kept, the computer punching out of about one grab in three.
   frames or more, 16 wound up as the punch ended and 3 later, the computer having grabbed him just before (the
   wind-up began the moment he was loose); in one he was hit as he came free; four were held 45 frames, let go as he
   came free. B kept down never wound up (6).
+- A held charge waits for the release (charge5, 2026-12-24, NHL '94 4F80ACF8 and CDL 12 6F3F096A; against charge4 the six
+  bytes of `cmpi.b #$78` / `bcc` gone and the branches after them moved, nothing else but the checksum):
+  `gen_fight_charge_check.py held`, 12 saved moments on NHL '94 and four on CDL 12, both fighters driven. C held 100, 125,
+  300, 600 and 900 frames (up to 15 s real): the arm stays back, the frame count stops at 255, and the punch lands 2
+  frames after letting go for 2 (80 of 80). Hit or grabbed after 60 to 800 frames of holding: the charge is gone, a new
+  wind-up starts after it with C still down, a 2 on letting go (128 of 128). The fight's time running out (it has 1,245
+  frames, 21 s real, from the first moment to punch) with nobody, either or both holding, or both letting go from 12
+  frames before its end to 40 after: 224 of 224 come free 412-751 frames after, as with nobody holding, the
+  charge bits cleared, and play goes on; a punch let go 3 frames before the end still lands, from 2 before on none.
+  Knocked out while holding, and by long holds let go (eight 2s): 32 of 32 play on. Early presses, let-gos and grabs
+  against charge4, 5,226 cases: 27 punches of another size, all but one let go 27-29 frames after he was free (the
+  charge's edge), the rest the same or a frame or so off; taps held to 118 frames 3,239 of 3,264 the same, 24 a frame
+  off, one at the 28-frame edge. The computer against itself from the saved moments: never winds up more than 30 frames
+  on either build. Whole games: 7 of the computer (26 fights) and 10 with pad 1 fighting by chance (13), no freeze.
+  START pressed during a stoppage pauses the game: the first run's clock that would not restart was the test's own.
 - Real fighting ratings: `NHL94_FIGHT_REAL=2` holds every rating at 14 so fights start, and gives each fighter his own
   rating back (read when he first appears) while pf2fight is set. 6 games, 16 fights (ratings mostly 2-4): every one a
   knockout, 689 frames, 9.9 hits, 35 punches; the higher-rated fighter won 8 of 15.

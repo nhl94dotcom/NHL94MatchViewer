@@ -10,6 +10,9 @@ early ROM OUT.json STATES        a C pressed K frames into each kind of animatio
                                  it; a hit while winding up; C held 260 frames; a grab then C or B kept down
 before ROM OUT.json GAMES [FIRST] games with pad 1 (fights as in gen_fight_moves_check): each fight rewound a moment and
                                  entered with C already held, then let go and pressed again; and C pressed during the square-off
+held ROM OUT.json STATES [I/K]   (charge5, 2026-12-24: a held charge waits for the release) C held up to 15 s (real) and let go;
+                                 hit or grabbed after a long hold; the fight run out of time with one or both holding, let go around
+                                 its end or long after; knocked out while holding: each played on till the clock runs again
 report OUT.json [OTHER.json]     the cases summed up, two ROMs side by side"""
 import json
 import sys
@@ -182,11 +185,81 @@ def before(rom, out, games, first):
     print(rom, len(res), "fights entered with C held")
 
 
+def aftermath(e, meta, c2, mine, theirs, start, limit=9000):
+    """On from a fight's last frames with the buttons as they are, then the pads as in a one-player game: when both are free
+    of the fight, when the clock runs again, how far it runs after."""
+    me, them = meta["me"], meta["them"]
+    out, clock, given = dict(free=None, runs=None, ran=0), e.w(F.CLOCK), False
+    for i in range(start, start + limit):
+        fighting = [bool(e.b(F.R(k) + 0x63) & 1) for k in (me, them)]
+        if not given and (not any(fighting) or F.s16(e.w(F.PENCNTDWN)) < 0 and i > start + 30):
+            e.setw(C2PLAYER, c2[0])                     # the visitor back to the computer
+            e.setw(CONT2, c2[1])
+            e.setb(F.R(them) + 0x62, e.b(F.R(them) + 0x62) & ~8)
+            given = True
+        if not any(fighting) and out["free"] is None:
+            out["free"], out["t2_free"] = i, [e.w(F.R(k) + 0x42) for k in (me, them)]
+        now = e.w(F.CLOCK)
+        if now != clock:
+            out["ran"] += 1
+            if out["runs"] is None:
+                out["runs"] = i
+        clock = now
+        e.run(1, hold=mine(i, []), hold2=() if given else theirs(i, []))
+        if out["ran"] >= 40:
+            break
+    out["fighting"] = [bool(e.b(F.R(k) + 0x63) & 1) for k in (me, them)]
+    return out
+
+
+def held(rom, out, sdir, part="1/1"):
+    lowload.gentle()
+    i0, k0 = map(int, part.split("/"))
+    e, res = Emu(rom), []
+    for st in sorted(Path(sdir).glob("**/ready_*.state"))[i0 - 1::k0]:
+        meta, base = json.loads(st.with_suffix(".json").read_text()), st.read_bytes()
+        e.unserialize(base)
+        c2 = e.w(C2PLAYER), e.w(CONT2)
+
+        def add(case, rows, **more):
+            res.append({"st": st.stem, "case": case, **more, **told(rows)})
+        for n in (100, 125, 300, 600, 900):
+            add("long hold", play(e, meta, base, n + 80, span("C", (10, 10 + n)), NONE), n=n)
+        for at in (60, 150, 400, 800):                  # hit, or grabbed, after so long; C kept down 90 frames more, let go
+            for b in "CA":
+                add("hit holding" if b == "C" else "grabbed holding",
+                    play(e, meta, base, at + 210, span("C", (10, at + 130)), span(b, (at, at + 2))), at=at, up=at + 130)
+        for name, up1, up2 in (("nobody", 0, 0), ("pad 1", 9999, 0), ("pad 2", 0, 9999), ("both", 9999, 9999),
+                               *((f"both, let go {d:+d}", d, d) for d in (-12, -3, -2, -1, 0, 1, 2, 3, 12, 40))):
+            e.unserialize(base)
+            left = F.s16(e.w(F.PENCNTDWN))              # frames of the fight left
+            last = lambda up: left + up if up < 9999 else left + 300
+            mine = span("C", (10, last(up1))) if up1 or "let go" in name else NONE
+            theirs = span("C", (10, last(up2))) if up2 or "let go" in name else NONE
+            rows = play(e, meta, base, left + 6, mine, theirs)
+            over = next((i for i, x in enumerate(rows) if not (x["me"]["fight"] and x["them"]["fight"])), None)
+            add("time out", rows, who=name, left=left, over=over, after=aftermath(e, meta, c2, mine, theirs, left + 6))
+        for name, mine, theirs in (("the one holding", span("C", (10, 9999)), lambda i, rows: ("C",) if i % 30 < 2 else ()),
+                                   ("by a long hold let go", lambda i, rows: ("C",) if i % 100 > 9 else (), span("C", (10, 9999)))):
+            e.unserialize(base)
+            rows = play(e, meta, base, 1200, mine, theirs)
+            ko = next((i for i, x in enumerate(rows) if min(x["me"]["t3"], x["them"]["t3"]) < 0), None)
+            if ko is None:
+                res.append({"st": st.stem, "case": "knockout", "who": name, "none": True})
+                continue
+            rows = play(e, meta, base, ko + 5, mine, theirs)
+            keep = lambda f: lambda i, rows: f(i, rows) if i < ko + 200 else ()
+            add("knockout", rows, who=name, ko=ko, after=aftermath(e, meta, c2, keep(mine), keep(theirs), ko + 5))
+        lowload.breathe()
+    Path(out).write_text(json.dumps(res))
+    print(rom, len(res), "cases")
+
+
 def report(*paths):
     for p in paths:
         L = json.loads(Path(p).read_text())
         print("=====", Path(p).name, len(L))
-        by = defaultdict(list)
+        by, spans = defaultdict(list), defaultdict(list)
         for r in L:
             by[r["case"]].append(r)
         for case, rs in by.items():
@@ -194,6 +267,18 @@ def report(*paths):
             for r in rs:
                 if r.get("none"):
                     c["the animation never came"] += 1
+                elif case == "long hold":
+                    late = [[h[0] - 10 - r["n"], h[1]] for h in r["hits"]]
+                    c[f"held {r['n']:3d}: hits (frames after letting go, size) {late}, wind-ups {[w[1] - w[0] + 1 for w in r['winds']]}, most {max(v & 255 for v in r['t2'])}"] += 1
+                elif case in ("hit holding", "grabbed holding"):
+                    w = [x for x in r["winds"] if x[0] > r["at"]]
+                    c[f"at {r['at']:3d}: taken {[h[1] for h in r['taken']]}, wind-ups before {len(r['winds']) - len(w)}, after {len(w)}, hits before letting go {[h[1] for h in r['hits'] if h[0] < r['up']]}, after {[h[1] for h in r['hits'] if h[0] >= r['up']]}"] += 1
+                elif case in ("time out", "knockout"):
+                    a = r["after"]
+                    end = r["left"] if case == "time out" else r["ko"]
+                    c[f"{r['who']}: free {a['free'] is not None and not any(a['fighting'])}, the clock runs again {a['runs'] is not None}, 40 s run {a['ran'] >= 40}, hits {[[h[0] - end, h[1]] for h in r['hits']][-2:] if case == 'time out' else [h[1] for h in r['hits']]}, charge left when free {any(v & 0xE000 for v in a.get('t2_free', []))}"] += 1
+                    spans[case, r["who"]].append((a["free"] or 9999) - end)
+                    spans[case, r["who"] + ", the clock"].append((a["runs"] or 9999) - end)
                 elif case.startswith("early"):
                     w = next((w for w in r["winds"] if w[0] >= r["at"]), None)
                     after = [h for h in r["hits"] if h[0] > r["free"]]
@@ -220,11 +305,16 @@ def report(*paths):
             print(f"-- {case} ({len(rs)})")
             for k, n in sorted(c.items()):
                 print(f"   {n:4d}  {k}")
+            for (k, who), v in spans.items():
+                if k == case:
+                    print(f"         {who}: {min(v)} to {max(v)} frames after the end")
 
 
 if __name__ == "__main__":
     if sys.argv[1] == "early":
         early(*sys.argv[2:5])
+    elif sys.argv[1] == "held":
+        held(*sys.argv[2:6])
     elif sys.argv[1] == "before":
         before(sys.argv[2], sys.argv[3], int(sys.argv[4]), int(sys.argv[5]) if len(sys.argv) > 5 else 0)
     else:
