@@ -101,6 +101,17 @@ class Whole:
     def __init__(self, team):
         from rom_bot_brain import RomBot
         self.bot, self.counts = RomBot(team), Counter({0: 1})
+        self.own, self.shots, self.score = 0xCA3E if team else 0xC6DA, [], None
+
+    def step(self, e):
+        """Each shot too: its kind, how far out it was let go, and 1 for a goal within 90 frames of it, no other shot between."""
+        now, n = e.w(self.own), len(self.bot.log)
+        if self.score is not None and now > self.score and self.shots and self.bot.frame - self.shots[-1][3] < 90:
+            self.shots[-1][2] = 1
+        self.score = now
+        out = self.bot.step(e)
+        self.shots += [[q["kind"], self.bot.brain.out, 0, q["f"]] for q in self.bot.log[n:] if q["ev"] == "shot"]
+        return out
 
     def __getattr__(self, name):
         return getattr(self.bot, name)
@@ -136,6 +147,8 @@ def play(spec, foe, first, games, path):
                    sf=r["shots"][side], sa=r["shots"][1 - side], pen=r["penalties"][side], secs=round(time.time() - t),
                    dist=[round(S.mean(c), 1), c[int(.99 * (len(c) - 1))], c[-1]],
                    kinds=r["shot_kinds"] if side == 0 else None)
+        if spec == "brain":
+            row["taken"] = [q[:3] for q in made[0].shots]
         with open(path, "a") as out:
             out.write(json.dumps(row) + "\n")
 
@@ -154,6 +167,10 @@ def report(files):
               f"won {sum(x > 0 for x in d)} lost {sum(x < 0 for x in d)}; distances a decision {S.mean(r['dist'][0] for r in v):.0f}, "
               f"99% {max(r['dist'][1] for r in v)}, most {max(r['dist'][2] for r in v)}; {m('secs'):.0f} s a game"
               + (f"; not finished {len(by[k]) - len(v)}" if len(v) < len(by[k]) else ""))
+        taken = [q for r in v for q in r.get("taken", ())]
+        if taken:
+            print("      goals of shots, a game's number, how far out:", ", ".join(f"{a} {sum(q[2] for q in w)} of {len(w)} ({len(w) / len(v):.1f}; {S.median(q[1] for q in w):.0f})"
+                  for a in sorted({q[0] for q in taken}) for w in [[q for q in taken if q[0] == a]]))
 
 
 if __name__ == "__main__":

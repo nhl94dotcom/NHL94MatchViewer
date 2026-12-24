@@ -34,7 +34,8 @@ import rom_bot_brain
 from cvc_record import teams_for
 from emu import Emu
 
-RB = int(os.environ.get("NHL94_ROMBOT_RAM", "EA00"), 16)          # E614 for the builds with --ram-e614
+RB = int(os.environ.get("NHL94_ROMBOT_RAM", "EA00"), 16)          # E602 for the builds with --ram-e602
+LEVEL = os.environ.get("NHL94_ROMBOT_LEVEL")          # Game Setup's Difficulty in play and ways: the ROM's word, 0 Expert, 1 Original, 2 Easy ...
 OBJ, CONT = 0xB04A, 0xC328
 
 
@@ -133,6 +134,9 @@ def begin(rom, game, folder, nop, seed=True, **options):
     want.update({globals()[k]: v for k, v in options.items()})
     for addr, v in want.items():
         e.setw(addr, v)
+    if LEVEL is not None:
+        e.setw(AT["Level"][0], int(LEVEL))
+        e.setw(AT["Magic"][0], 0x5242)
     e.screenshot(folder / "setup.png")
     if seed:
         n = e.w(S.PROBE + 6)
@@ -213,9 +217,9 @@ STATE = dict(Seed="seed", Frame="frame", T="t", Mate="mate", Passer="passer", La
              Faceoff="faceoff_f", GkWait="gk_wait", CbAt="cb_at", Waited="waited", Phase="phase", CLeft="c_left", Relief="relief",
              Stuck="stuck", Draws="draws", ShootOK="shoot_ok", Drawn="drawn", Plan="plan", CrossSlap="cross_slap",
              CrossSide="cross_side", CrossAim="cross_aim", OpenShot="open_shot", SlapAim="slap_aim", Slap75="slap75", Cycle="cycle",
-             GkN="gk_n", GkB="gk_b", BDown="b_down", PokePick="poke_pick", Cb="cb")
+             GkN="gk_n", GkB="gk_b", BDown="b_down", PokePick="poke_pick", Cb="cb", EaF="ea_f", Ea="ea")
 BREAK = AT["Break"][0]                               # three of the twin's in one byte: brk, deked, stops
-UNSIGNED = {"Seed", "Frame", "PlanF", "GkOn", "GkTake", "PokeSeen", "Poked", "BackC", "SwitchB", "Faceoff", "CbAt"}
+UNSIGNED = {"Seed", "Frame", "PlanF", "GkOn", "GkTake", "PokeSeen", "Poked", "BackC", "SwitchB", "Faceoff", "CbAt", "EaF"}
 
 
 def state(e):
@@ -229,8 +233,14 @@ def state(e):
             v -= 256 << 8 * (n - 1)
         out[name] = v
     v = e.b(BREAK)
+    out["level"] = e.w(AT["Level"][0])
     out.update(brk=(0, 1, -1, 3)[v & 3], deked=v >> 2 & 1, stops=v >> 3)
     return out
+
+
+def decided(e):
+    """The last decision, before an easier level holds it back."""
+    return e.b(AT["Late"][0] + (e.w(AT["Frame"][0]) & 7))
 
 
 def as_block(e):
@@ -277,7 +287,7 @@ def play(rom, out, game, kind="bot", frames=45000):
     tot, lines, loops, phases, hooks = Counter(), [], Counter(), Counter(), []
     f, n0, p0, vs0, rec = 0, e.w(RB + 4), e.w(S.PROBE + 6), None, as_block(e)
     twin, team, hand = None, None, None
-    pad0, wrong, br = e.b(RB + 1), [], Breaks(e)
+    pad0, wrong, br, decs = e.b(RB + 1), [], Breaks(e), {}
     whole = False                                    # the last loop had ended when the frame did
     while f < int(frames) and e.w(0xC466) < 3:
         if kind == "cpu" and f % 60 == 0:
@@ -320,7 +330,12 @@ def play(rom, out, game, kind="bot", frames=45000):
                     was = dict(twin.__dict__)
                     got = twin.step(*objects(sk, puck), carrier, bool(e.b(AT["Shot1"][0]) & 1), e.b(AT["Shot1"][0]) >> 1)
                     diff = {k: (v, getattr(twin, k)) for k, v in now.items() if getattr(twin, k) != v}
-                    ok = got == pad and not diff
+                    ok = got == decided(e) and not diff
+                    late = rom_bot_brain.LATE[now["level"]]
+                    decs[now["frame"]] = got
+                    if now["frame"] - late in decs:
+                        tot["buttons as late as the level says"] += pad == decs[now["frame"] - late]
+                        tot["of"] += 1
                     tot["decisions checked"] += 1
                     tot["buttons and state as Python's"] += ok
                     phases[twin.phase] += 1
@@ -506,22 +521,28 @@ def situation(r):
     st = dict(seed=r.randint(0, 65535), frame=frame, t=r.choice((r.randint(0, 50), r.randint(0, 130), 29, 28, 59)), mate=base + r.randint(0, 5),
               passer=me if b(.8) else base + r.randint(0, 5), lastx=sk[me][0] + r.randint(-9, 9), lasty=sk[me][1] + r.randint(-9, 9),
               hold=r.randint(0, 120), waited=r.randint(0, 46), gk_wait=r.choice((0, 0, 0, 1, 900)), cb_at=(frame + r.choice((1, 1, 2, 4))) & 0xFFFF,
-              phase=r.choice((0, 1, 1, 1, 1, 1, 2, 3, 4, 5, 6, 7, 8, 9)), c_left=r.choice((0, 0, 1, 3)), relief=b(), stuck=r.choice((0, 0, 1, 2)),
+              phase=r.choice((0, 1, 1, 1, 1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11)), c_left=r.choice((0, 0, 1, 3)), relief=b(), stuck=r.choice((0, 0, 1, 2)),
               draws=r.randint(0, 2), shoot_ok=b(.7), drawn=b(.7), plan=b(.4), cross_slap=b(), cross_side=r.choice((-1, 0, 1)),
               cross_aim=r.choice((-1, 1, 7)), open_shot=b(.2), slap_aim=r.choice((2, 6)), slap75=r.choice((-1, 0, 1)),
               cycle=r.choice((-1, 0, 1)), gk_n=r.choice((1, 39, 40)), gk_b=b(), b_down=b(), poke_pick=b(), cb=b(.3),
-              brk=r.choice((0, 0, 1, 1, -1, -1, 3)), deked=b(.3), stops=r.randint(0, 3))
+              brk=r.choice((0, 0, 1, 1, -1, -1, 3)), deked=b(.3), stops=r.randint(0, 3), level=r.choice((0, 0, 2, 3, 4)), ea=r.choice((0, 0, 1, 1, 2)))
     for k in ("plan_f", "gk_on", "gk_take", "poke_seen", "poked", "back_c", "switch_b", "faceoff_f"):
         st[k] = near_by(frame)
+    st["ea_f"] = (frame - r.choice((5, 30, 73, 74, 75, 76, 500))) & 0xFFFF
     if r.random() < .2 and sk[me][4]:                # a free run: in on their goalie, the others mostly behind
         their = sk[6 - base]
         s = 1 if their[1] > 0 else -1
-        sk[me][:4] = [r.randint(-85, 85), s * r.randint(-10, 210), int(r.gauss(0, 170)), s * r.randint(80, 600)]
+        sk[me][:4] = [r.randint(-122, 122), s * r.randint(-60, 210), int(r.gauss(0, 170)), s * r.randint(80, 600)]
         for k in range(6 - base + 1, 12 - base):
             if r.random() < .93:
                 sk[k][:2] = [r.randint(-128, 128), sk[me][1] - s * r.randint(40, 200)]
+        if r.random() < .4:                          # on or by the EA Special's line, on his own wing
+            h, a = 1 if sk[me][7] & 0x80 else -1, r.randint(-90, 6)
+            sk[me][:4] = [s * h * (86 - a * 7 // 10) + r.randint(-20, 20), s * (184 + a * 7 // 10 + r.randint(-20, 20)), -s * h * r.randint(-50, 400), s * r.randint(100, 500)]
+            sk[me][0] = max(-124, min(124, sk[me][0]))
+            st["ea"], st["brk"] = 1, h * -1 if r.random() < .9 else st["brk"]
         carrier, puck[:3] = me, [sk[me][0], sk[me][1], 0]
-        st["phase"] = r.choice((0, 1, 1, 1, 1, 3, 6, 7))
+        st["phase"] = r.choice((0, 1, 1, 1, 1, 1, 1, 3, 6, 7, 10))
     return sk, puck, carrier, team, int(r.random() < .06), st
 
 
@@ -547,12 +568,12 @@ def made_up(rom, seed, n=20000):
             _, sk, puck, carrier, team, ps, st, ticks = asked
             twin = rom_bot_brain.Brain(team - 1)
             twin.__dict__.update(st)
-            got, now, pad = twin.step(*objects(sk, puck), carrier, bool(ps), ticks), state(e), e.b(RB + 1)
+            got, now, pad = twin.step(*objects(sk, puck), carrier, bool(ps), ticks), state(e), decided(e)
             diff = {k: (v, getattr(twin, k)) for k, v in now.items() if getattr(twin, k) != v}
             tot["decisions checked"] += 1
             tot["as Python's"] += got == pad and not diff
             own = carrier in twin.mine
-            kind = ("puck: " + "free carry pass shot wrist slap drive swing dump goalie".split()[st["phase"]]) if carrier == getattr(twin, "me", -2) \
+            kind = ("puck: " + "free carry pass shot wrist slap drive swing dump goalie ea ea2".split()[st["phase"]]) if carrier == getattr(twin, "me", -2) \
                 else "a mate has it" if own else "loose" if carrier < 0 else "theirs"
             lines.setdefault(kind, []).append((S.line(e.w(hv1)) - S.line(e.w(hv0))) % 262)
             if (got != pad or diff) and len(wrong) < 6:
@@ -590,6 +611,7 @@ def made_up(rom, seed, n=20000):
                 e.setw(x, byte[x] << 8 | byte.get(x + 1, 0))
         e.setw(RB + 8, carrier & 0xFFFF)
         e.setw(RB + 14, team << 8 | {0: 0, 1: 1, -1: 2, 3: 3}[st["brk"]] | st["deked"] << 2 | st["stops"] << 3)
+        e.setw(AT["Level"][0], st["level"])
         e.setw(AT["Shot1"][0], (ps | ticks << 1) << 8)
         asked = (e.w(RB + 4), sk, puck, carrier, team, ps, st, ticks)
     print("made up", seed, dict(tot))

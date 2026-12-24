@@ -109,10 +109,16 @@ Each step ends with a result to look at before the next.
 4. **ROM Bot 2 and up,** a few rules at a time from the ledger.
    **ROM Bot 2 built (2026-12-24, STUDY_NOTES "ROM Bot 2").** The deke on free runs, both sides, and less of it after stops.
    In the ROM itself 45 to 50% of free runs scored on the game's goalie (ROM Bot 1 19 to 29%). **Next: the user plays it.**
-   People's EA Special: not ported; for variety only, since 110 was no stronger than 109. The rule for every port: time split-second
+   The user played it (2026-12-24): the dekes pretty good, no slapshots seen.
+   **ROM Bot 3 built (2026-12-24, STUDY_NOTES "ROM Bot 3").** A scripted EA Special on free runs up his forehand's wing (half its tries
+   score, on a goalie played people's way too, where the deke scores 13%), slapshots from the slot by strong shooters (about 2 a game),
+   and the difficulty line of step 5. Level with GENS Bot 114, 30 of 32 won against the computer. **Next: the user plays and posts it**
+   (`rom_bot_release.py`: patch files, never the ROM). The rule for every port: time split-second
    moves in frames, not decisions, and try them in the ROM itself.
 5. **Difficulty:** the online bot's method (reacting some frames late, its dials turned down: `bot_level.py`), not
-   changed ratings.
+   changed ratings. **Done in ROM Bot 3:** Game Setup's last line, Expert (the default), Original (no bot), Easy, Medium, Hard. An easier
+   level presses its buttons 8, 4 or 2 decisions late and takes its own goalie less often. Against the computer: Expert +3.5 goals a game, Hard
+   +2.1, Medium +1.3, Easy -0.1.
 6. **More people** (the user, 2026-12-24: wanted, up to four players on the Genesis and five on the SNES, but **the better
    single-player game comes first**: nothing here may delay it or make it worse):
    - **People together against the computer:** the bot has the computer's team on a controller nobody uses. Now it only
@@ -123,6 +129,8 @@ Each step ends with a result to look at before the next.
      both teams alike. It changes the game's logic, so its own option, off by default; measured with the brain on and off.
 7. **Handing it on:** a patch with its addresses as settings for NOSE4Web, as `intreport94s_patch.asm` is.
    Agreed with NOSE4Web (2026-12-24):
+   - ROM Bot 3 needs 15 bytes more, to $FFEAF4 (the level, its late buttons, the EA Special): **to be agreed**. In NOSE4Web's patch the level can be
+     set by a byte too, where a menu line isn't wanted.
    - RAM $FFEA00-$FFEAE5, which it keeps clear on NHL '94 (its NHL '95 options use it). Its shot map and QR code use the first place.
    - The seven hooks only, each the size of what it replaces: its own changes sit close by at $F69C, $F758 and $F7CA.
    - On 3 MB fighting ROMs the code below $1F9A00. EVO refused: its code differs at the hooks.
@@ -132,6 +140,9 @@ Each step ends with a result to look at before the next.
    - **Credit is a condition** (NHL94Genesis README, "Credits and derivative works"): in the README, in every release's notes and in any text file
      in a release's zip, name abdulahmad with the link, chaos, StaticEck, McMarkis (Mhopkinsinc) and Drezz, with special thanks to smozoma and
      kingraph. Pages in the title's credits are welcome, not required; the boot screens are not needed.
+     NOSE4Web agreed (2026-12-24): README, Help page, the Hacks page when either option is turned on, and any release's notes; title credits left alone.
+   - With the speed-up NOSE4Web wants what the bot's patch has: the places it changes with their original bytes, the RAM it uses, a version number,
+     and which of its options it was tested with.
    - To test with it: no flip passes, hold A to change lines, charged punch, punch out of a grab, Practice.
 8. **The SNES bot in the SNES ROM** (the user, 2026-12-24: planned, not optional), after ROM Bot 1 plays on the Genesis:
    - **Time first:** the SNES game's spare processor time, for the original and for the SA-1 builds apart, before any code.
@@ -160,6 +171,7 @@ an older version of itself, so step 1 measures them again for a console-sized bo
 | People's one-timer passes (108) | library, small (12 KB) | as strong as 105; more one-timer goals | Bot 3 |
 | Following people's goals (105) | library, slow | +0.96 ± 0.17 goals a game over 103 | Bot 3, if it fits |
 | Tricks against a goalie who stops it (WISE114) | rule | no gain in step 1 | Bot 2: fewer dekes after stops; the rest later |
+| EA Special, scripted (version 8's, a new spot) | rule + numbers | half its tries score, at both nets, on any goalie | **Bot 3, done** |
 | People's EA Special (110) | library, slow | as strong as 109 | later |
 
 ## Open questions

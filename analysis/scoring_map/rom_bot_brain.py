@@ -8,11 +8,18 @@ slides on slapshots. Rough distance everywhere: the longer side + 3/8 of the sho
 RomBot is the brain in the harness (rom_bot_trial.py's trial "brain")."""
 import os
 
-VERSION = int(os.environ.get("NHL94_ROMBOT", 2))        # 1: ROM Bot 1's rules, for comparing
+VERSION = int(os.environ.get("NHL94_ROMBOT", 3))        # 1: ROM Bot 1's rules, for comparing
+EA_P = int(os.environ.get("NHL94_EA_P", 160))          # of 256: a free run up his own wing is an EA Special (38 more a stopped deke)
+EA_AT = (-84, 184, 181, 181)                         # both nets: a right-hander's release from his left, the way in (1/256)
+EA_TURN = (80, 105)                                  # how far before the spot he turns in: a left-hander, a right-hander
+SLAP_P = int(os.environ.get("NHL94_SLAP_P", 115))      # of 256: a slot slapshot drawn (3: before the passes)
+LEVEL = int(os.environ.get("NHL94_ROMBOT_LEVEL", 0))    # the ROM's word: 0 Expert, 1 Original (the game's own computer), 2 Easy, 3 Medium, 4 Hard
+LATE = (0, 0, 8, 4, 2)                               # its buttons, decisions late, by level (as bot_level.py's 25, 50, 75)
+GK_TRY = (256, 256, 64, 128, 192)                    # of 256: it takes its goalie against a rush
 UP, DOWN, LEFT, RIGHT, B, C, A = 1, 2, 4, 8, 16, 32, 64
 PADS = (UP, UP | RIGHT, RIGHT, DOWN | RIGHT, DOWN, DOWN | LEFT, LEFT, UP | LEFT)       # directions 0-7, 0 up, clockwise
 NET = 264
-FREE, CARRY, PASS, SHOT, WRIST, SLAP, DRIVE, SWING, DUMP, GOALIE = range(10)          # what the carrier is at
+FREE, CARRY, PASS, SHOT, WRIST, SLAP, DRIVE, SWING, DUMP, GOALIE, EA, EA2 = range(12)          # what the carrier is at
 G, OFF = 0, 255                                                                       # positions: goalie, off the ice
 # a hold's length by a random 0-31: 16 x its half-life count, -log2(1 - (i + .5) / 32)
 HOLD = (0, 1, 2, 3, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 17, 18, 20, 22, 24, 26, 28, 31, 33, 37, 41, 45, 51, 59, 71, 96)
@@ -56,6 +63,8 @@ class Brain:
         self.slap75 = -1                             # not drawn on this visit to the zone
         self.cycle = 0
         self.brk = 0                                 # a free run: 1 the deke up the left, -1 up the right, 3 the usual play
+        self.level = LEVEL
+        self.ea = self.ea_f = 0                      # 1 this free run is an EA Special, 2 its first shot has left (at ea_f)
         self.deked = self.stops = 0                  # a deke whose end isn't known yet; dekes stopped since the last goal by one (0-3)
         self.gk_on = self.gk_take = self.poke_seen = self.poked = self.back_c = self.switch_b = self.faceoff_f = 0
         self.gk_n = self.gk_wait = self.gk_b = self.b_down = self.poke_pick = self.cb_at = self.cb = self.waited = 0
@@ -108,7 +117,7 @@ class Brain:
 
     def step(self, sk, puck, carrier, ps, ticks=1):
         """ticks: the frames since the last decision, 1 to 7: the ROM decides once a game loop, and some loops come late."""
-        if self.phase == SWING:                      # the deke by frames, not decisions: two or three late and he is past the net
+        if self.phase in (SWING, WRIST, SLAP):       # shots by frames, not decisions: a deke two or three late and he is past the net
             self.t += ticks - 1
         self.frame = (self.frame + 1) & 0xFFFF
         self.sk, self.pk = sk, puck
@@ -194,6 +203,9 @@ class Brain:
         if threat and not self.gk_wait:
             self.gk_n = self.gk_n + 1 if self.since(self.gk_take) == 1 else 1
             self.gk_take = self.frame
+            if self.gk_n == 1 and self.level and self.rnd() >= GK_TRY[self.level]:
+                self.gk_wait = 120                   # an easier level: not against this rush
+                return -1
             if self.gk_n > 40:                       # B doesn't bring him: automatic goalies
                 self.gk_wait = 3600
                 return -1
@@ -279,6 +291,9 @@ class Brain:
             self.set(CARRY)
             self.lastx, self.lasty, self.stuck = m.x, m.y, 0
             self.brk = 0
+            if self.ea == 2 and self.since(self.ea_f) < 75 and out < 90 and ay < NET:
+                self.set(EA2)                        # the follow-up, at once
+            self.ea = 0
         self.t += 1
         self.near, nk = 9999, self.gi
         for o in self.theirs:
@@ -294,7 +309,10 @@ class Brain:
                 self.brk = -1 if ax > 0 else 1
                 if self.deked:                       # no faceoff since the last one: it didn't go in
                     self.deke_over(False)
-                if self.rnd() < 51 * (1 + self.stops):       # not always the deke: 1 in 5, 4 in 5 after three stopped
+                self.ea = 0
+                if VERSION > 2 and self.ea_room() and self.rnd() < EA_P + 38 * self.stops:
+                    self.ea, self.brk = 1, -1 if m.left else 1
+                elif self.rnd() < 51 * (1 + self.stops):     # not always the deke: 1 in 5, 4 in 5 after three stopped
                     self.brk = 3
         if self.phase == CARRY:
             a = self.carry()
@@ -314,13 +332,25 @@ class Brain:
             self.deked = 1
             return self.side(6)
         if self.phase == PASS:
-            if self.me == self.mate or self.t > 4:   # it never left him, or it has arrived
+            if self.me == self.mate or self.t > 4 + LATE[self.level]:   # it never left him, or it has arrived
                 self.set(CARRY)
                 return self.view(0)
             q = sk[self.mate]
             return (B if self.t < 3 else 0) | self.go(q.x - m.x, q.y - m.y)
         if self.phase == WRIST:
             return self.wrist()
+        if self.phase == EA:                         # the first shot, aimed across: the rebound is the point
+            if self.t < 4:
+                return C | self.side(2)
+            self.shot("ea")
+            self.ea, self.ea_f = 2, self.frame
+            return self.side(2)
+        if self.phase == EA2:                        # the rebound, at once
+            d = PADS[2 if m.x > 0 else 6]            # the post on his side
+            if self.t < 4:
+                return C | d
+            self.shot("ea follow")
+            return d
         if self.phase == DUMP:
             d = self.view(1 if ax < 0 else 7)
             if self.t < 4:
@@ -347,7 +377,7 @@ class Brain:
     def alone(self):
         """In on goal, none of them near or in the way but the goalie (92's ALONE92)."""
         m = self.m
-        if not (60 <= self.out <= NET and abs(self.ax) < 80 and self.vya > 102):
+        if not ((40 if self.ea == 1 else 60) <= self.out <= NET and abs(self.ax) < (125 if VERSION > 2 else 80) and self.vya > 102):
             return False
         for o in self.theirs:
             q = self.sk[o]
@@ -356,6 +386,35 @@ class Brain:
                 if d < 45 or d < 90 and self.s * (q.y - m.y) > 0:
                     return False
         return True
+
+    def ea_room(self):
+        """Far enough out, on his own wing's side, to get onto the EA Special's line."""
+        x, y = EA_AT[:2]
+        return self.ay < y - EA_TURN[not self.m.left] + 20 and (-self.ax if self.m.left else self.ax) < -20
+
+    def ea_run(self):
+        """Up the wing, then in along the line; C at the spot (bot.py's version 8)."""
+        x, y, ux, uy = EA_AT
+        bx, vx, by, vy = -self.ax if self.brk < 0 else self.ax, self.across(), self.ay, self.vya
+        dx, dy = bx - x, by - y
+        a, off = (dx * ux + dy * uy) >> 8, (dy * ux - dx * uy) >> 8        # along the line (negative: before the spot), across it
+        sp = hyp(vx, vy)
+        if a > -((sp >> 6) + 2) and abs(off) < 24:
+            self.set(EA)
+            return -1
+        if a > 0 or a > -12 and abs(off) >= 24:
+            self.ea, self.brk = 0, 3                 # missed the line: the usual play
+            return self.lane_in()
+        if by < y - EA_TURN[not self.m.left]:
+            wx, wy = max(-205, min(205, (-110 - bx) * 8)) - vx, 486 - vy
+        else:
+            wx = (435 * ux >> 8) + (5 * off * uy >> 8) - vx
+            wy = (435 * uy >> 8) - (5 * off * ux >> 8) - vy
+        if hyp(wx, wy) < 31:
+            return 0
+        d = dir8(wx, wy)
+        d = {3: 2, 5: 6}.get(d, d)                   # never back down the ice: glide
+        return 0 if d == 4 else self.side(d)
 
     def free_run(self):
         """No passing: to the deke's gate, (-45, 140) or mirrored."""
@@ -401,9 +460,13 @@ class Brain:
                 self.stuck = 0
             return self.view(2 if ax < 0 else 6)
         if self.brk in (1, -1):
+            if self.ea:
+                return self.ea_run()
             if ay < 175:
                 return self.free_run()
             self.brk = 3                             # past the gate: the usual play
+        if VERSION > 2 and self.slot_slap():         # before he looks for a pass
+            return -1
         if 60 <= out <= 100 and abs(ax) < 45:
             k = self.front_mate()
             if k >= 0:
@@ -535,6 +598,17 @@ class Brain:
         side = -self.m.x if abs(self.m.x) >= 8 else self.m.vx or 1
         return 2 if side > 0 else 6
 
+    def slot_slap(self):
+        """A strong shooter's slapshot, skating across the slot on his forehand; drawn once a visit to the zone."""
+        if abs(self.m.vx) < 128 or self.m.shp < 18 or self.out <= 40 or not self.slot() or not self.forehand():
+            return False
+        if self.slap75 < 0:
+            self.slap75 = int(self.rnd() < SLAP_P)
+        if self.slap75:
+            self.set(SLAP)
+            self.slap_aim = self.far_side()
+        return bool(self.slap75)
+
     def slot_shot(self, passed):
         """In the slot: a one-timer pass, a strong shooter's slapshot, a wrist shot, or 0."""
         if not passed:
@@ -542,13 +616,8 @@ class Brain:
             if k >= 0:
                 self.pass_to(k)
                 return PASS
-        if abs(self.m.vx) >= 128 and self.m.shp >= 18 and self.out > 40 and self.slot() and self.forehand():
-            if self.slap75 < 0:
-                self.slap75 = int(self.rnd() < 128)
-            if self.slap75:
-                self.set(SLAP)
-                self.slap_aim = self.far_side()
-                return SLAP
+        if self.slot_slap():
+            return SLAP
         return WRIST if self.ay > 200 and abs(self.ax) < 40 and self.open() else 0
 
     def zone(self):
@@ -781,13 +850,15 @@ class RomBot:
 
     def __init__(self, team, version=None):
         self.team, self.brain, self.log, self.frame = team, None, [], 0
+        self.late = [0] * LATE[LEVEL]
 
     def step(self, e):
         if self.brain is None:
             self.brain = Brain(self.team, e.w(0xD068) | 1)
             self.brain.events = []
         self.frame += 1
-        out = self.brain.step(*read(e))
+        self.late.append(self.brain.step(*read(e)))
+        out = self.late.pop(0)
         for kind in self.brain.events:
             self.log.append(dict(f=self.frame, ev="shot", kind=kind))
         self.brain.events.clear()

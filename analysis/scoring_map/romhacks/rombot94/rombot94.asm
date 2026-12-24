@@ -8,7 +8,7 @@
 ;		four tests of cont2team -> rbHuman	line changes, the goalie pull, name entry: the bot's team as
 ;							the computer's
 
-RB_VERSION	equ	2					;ROM Bot 2 (from GENS Bot 114): brain94.asm
+RB_VERSION	equ	3					;ROM Bot 3 (from GENS Bot 114): brain94.asm
 
 rb		equ	PALflag+$B0E				;$FFEA00 to $FFEAE5: NOSE4Web keeps it clear
 rbOn		equ	rb+0					;b the bot has pad 2
@@ -76,6 +76,13 @@ rkShot		equ	10					;b shotspd
 rkWeight	equ	11					;b, bit 7: shoots left
 rkSize		equ	12
 rbPuck		equ	rbSk+12*rkSize				;x, y, z, vx, vy (words)
+rbLevel		equ	rb+230					;w Game Setup's Difficulty: 0 Expert, 1 Original (the game's
+									;own computer), 2 Easy, 3 Medium, 4 Hard
+rbMagic		equ	rb+232					;w RBKEY once rbLevel is set (RAM isn't cleared at power on)
+rbLate		equ	rb+234					;8 b its last decisions, by rbFrame: pressed late on easier levels
+rbEaF		equ	rb+242					;w rbFrame when an EA Special's first shot left
+rbEa		equ	rb+244					;b 1 this free run is an EA Special, 2 its first shot has left
+RBKEY		equ	$5242
 
 	even
 RomBotName	dc.b	'ROMBOT94'				;the helper finds the bot by this
@@ -94,6 +101,9 @@ RomBotJoin								;the end of FigureJoy: movem / rts after this
 	bne.s	.x						;a second person
 	tst.b	(RomBotSwitch).l
 	beq.s	.x
+	bsr.w	RomBotKey
+	cmp.w	#1,(rbLevel).w
+	beq.s	.x						;Original
 	moveq	#3,d1
 	sub.w	d0,d1						;the other team
 	move.w	d1,(cont2team).w
@@ -106,9 +116,13 @@ RomBotJoin								;the end of FigureJoy: movem / rts after this
 	eor.w	d1,(rbSeed).w
 	move.w	#1000,(rbFrame).w
 	clr.b	(rbBreak).w
+	clr.b	(rbEa).w
+	clr.w	(rbEaF).w
+	clr.l	(rbLate).w
+	clr.l	(rbLate+4).w
 	move.b	#-1,(rbCrossAim).w
 	move.b	#-1,(rbSlap75).w
-.x	bsr.s	RomBotHuman
+.x	bsr.w	RomBotHuman
 	movem.l	(sp)+,d0-d3/a0-a1
 	rts
 
@@ -131,21 +145,67 @@ RomBotJoy2								;as ReadJoy2 and the moveq #2,d4 after it
 	rts
 
 RomBotFrame								;once a game loop, d7 = its frames
-	bsr.s	RomBotHuman
+	bsr.w	RomBotHuman
 	tst.b	(rbOn).w
-	beq.s	.x
+	beq.w	.x
 	tst.w	(cont2team).w
-	beq.s	.x						;highlights of other games: no pads
+	beq.w	.x						;highlights of other games: no pads
 	movem.l	d0-d7/a0-a6,-(sp)
 	clr.w	(rbHv1).w					;0 = a decision under way, for the checks
 	move.w	(HVcount).l,(rbHv0).w
-	bsr.s	RomBotRead
+	bsr.w	RomBotRead
 	bsr.w	RomBotBrain
-	move.b	d0,(rbPad).w
+	lea	(rbLate).w,a0
+	move.w	(rbLevel).w,d3
+	moveq	#0,d2
+	move.b	RomBotLags(pc,d3.w),d2
+	moveq	#7,d3
+	move.w	(rbFrame).w,d1
+	move.w	d1,d4
+	sub.w	d2,d4
+	and.w	d3,d1
+	and.w	d3,d4
+	move.b	0(a0,d4.w),d5					;what it decided d2 decisions ago
+	move.b	d0,0(a0,d1.w)
+	tst.w	d2
+	bne.s	.late
+	move.b	d0,d5
+.late	move.b	d5,(rbPad).w
 	addq.w	#1,(rbCount).w
 	move.w	(HVcount).l,(rbHv1).w
 	movem.l	(sp)+,d0-d7/a0-a6
 .x	jmp	(PenaltyManager).l
+
+RomBotLags	dc.b	0,0,8,4,2,0				;by rbLevel
+
+RomBotKey								;rbLevel the first time: Expert
+	cmp.w	#RBKEY,(rbMagic).w
+	beq.s	.x
+	clr.w	(rbLevel).w
+	move.w	#RBKEY,(rbMagic).w
+.x	rts
+
+RomBotChange							;the setup menu's line (setuplines): d2 = the step, 0 none
+	move.w	d0,-(sp)
+	bsr.s	RomBotKey
+	move.w	(rbLevel).w,d0
+	add.w	d2,d0
+	bpl.s	.1
+	moveq	#4,d0
+.1	cmp.w	#4,d0
+	bls.s	.2
+	moveq	#0,d0
+.2	move.w	d0,(rbLevel).w
+	move.w	(sp)+,d0
+	rts
+
+RomBotLevels							;its values, 20 letters as the menu's own
+	String	'Expert              '
+	String	'Original            '
+	String	'Easy                '
+	String	'Medium              '
+	String	'Hard                '
+	even
 
 ;	---- the reader: every address of the game's is here or above ----
 

@@ -20,7 +20,7 @@ RomBotCredits
 	jmp	(RomBotTitleLoop).l
 
 RomBotPages
-	String	'ROM Bot 2 by'
+	String	'ROM Bot 3 by'
 	String	'NHL94 Match Viewer'
 	String	CC_PageEnd
 

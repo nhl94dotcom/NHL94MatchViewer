@@ -5,7 +5,8 @@ Goalies: cpu (the game's), bot (the ROM bot's own goalie play on pad 2, taken wi
 12 frames, 0.2 s real, late: nearer a person's reactions).
 
 NHL94_BREAK=L- (R-, L+, R+): every shooter of that hand, up that side (- the left, seen going up); NHL94_BREAK_LONG=1:
-starts from further back too. NHL94_BREAK_SESSION=1: ten runs in a row by one bot, which remembers its stopped dekes as in a game.
+starts from further back too. NHL94_BREAK_WIDE=1: up his forehand's wing from the neutral zone. NHL94_BREAK_HAND=L or R: the shooter's hand.
+NHL94_BREAK_AWAY=1: the bot visiting, so at the bottom net, as it always is in the ROM (the harness: the top net). NHL94_BREAK_SESSION=1: ten runs in a row by one bot, which remembers its stopped dekes as in a game.
 
 python rom_bot_break.py play cpu|bot|late FIRST N OUT.jsonl      (NHL94_ROMBOT=1 for ROM Bot 1's rules)
 python rom_bot_break.py play:ROM cpu|bot|late FIRST N OUT.jsonl  (the bot in the ROM itself presses, visiting; a build with the
@@ -25,7 +26,7 @@ from paths import WORK
 
 
 FORCE, LONG = os.environ.get("NHL94_BREAK", ""), os.environ.get("NHL94_BREAK_LONG")
-SESSION = os.environ.get("NHL94_BREAK_SESSION")
+SESSION, WIDE, AWAY, HAND = (os.environ.get("NHL94_BREAK_" + k) for k in ("SESSION", "WIDE", "AWAY", "HAND"))
 
 
 def place(e, k, x, y, vx, vy):
@@ -37,7 +38,8 @@ def play(goalie, first, n, path, rom=None):
     import bot_run as R
     import rom_bot_brain as W
     lowload.gentle()
-    out, stops, base = open(path, "a"), 0, 6 if rom else 0
+    out, stops, pad2 = open(path, "a"), 0, bool(rom or AWAY)          # the bot on pad 2, visiting: the bottom net
+    base = 6 if pad2 else 0
     foes = range(6 - base, 12 - base)
     if rom:
         import rom_bot_check as K
@@ -70,6 +72,15 @@ def play(goalie, first, n, path, rom=None):
         s = 1 if e.sw(rec(opp) + 0x14) > 0 else -1
         me = r.choice([k for k in range(base, base + 6) if e.b(rec(k) + 0x35) in (3, 4, 5)])
         x, y, side = r.uniform(-60, 60), r.uniform(-40 if LONG else 40, 85), r.choice((-1, 1))
+        if HAND:
+            a, b = e.b(rec(me) + 0x76), e.b(rec(me) + 4)
+            e.setb(rec(me) + 0x76, a | 1 if HAND == "L" else a & ~1)
+            e.setb(rec(me) + 4, b & ~8 if HAND == "L" else b | 8)
+            if rom:                                     # the reader comes round to him only every 12th loop
+                w = K.RB + 76 + 12 * me + 11
+                e.setb(w, e.b(w) & 0x7F | (0x80 if HAND == "L" else 0))
+        if WIDE:                                        # up his own wing: a right-hander's left
+            x, y = (1 if e.b(rec(me) + 0x76) & 1 else -1) * s * r.uniform(60, 108), r.uniform(-60, 40)
         if FORCE:                                       # e.g. L-: a left-hander coming up the left (seen going up)
             h, a, b = FORCE[0] == "L", e.b(rec(me) + 0x76), e.b(rec(me) + 4)
             e.setb(rec(me) + 0x76, a | 1 if h else a & ~1)
@@ -90,27 +101,28 @@ def play(goalie, first, n, path, rom=None):
         for k in range(12):
             f = e.b(rec(k) + 0x62)
             e.setb(rec(k) + 0x62, f | 8 if k == me else f & ~8)
-        e.setw(0xC322 if rom else 0xC320, me)
+        e.setw(0xC322 if pad2 else 0xC320, me)
         e.setw(PUCKC, me)
         e.setw(rec(14) + 0x60, me)
-        for a, b in ((0xC328, 1 if goalie != "cpu" else 0), (0xC32A, 2)) if rom else ((0xC328, 1), (0xC32A, 0 if goalie == "cpu" else 2)):
+        for a, b in ((0xC328, 1 if goalie != "cpu" else 0), (0xC32A, 2)) if pad2 else ((0xC328, 1), (0xC32A, 0 if goalie == "cpu" else 2)):
             e.setw(a, b)
         away = None
         if goalie != "cpu":
             k = next(k for k in foes if e.b(rec(k) + 0x35) == 4)
             e.setb(rec(k) + 0x62, e.b(rec(k) + 0x62) | 8)
-            e.setw(0xC320 if rom else 0xC322, k)
-            away = W.RomBot(0 if rom else 1)
-        own = 0xCA3E if rom else 0xC6DA
-        bot, wait, score = None if rom else W.RomBot(0), [[]] * (12 if goalie == "late" else 0), e.w(own)
+            e.setw(0xC320 if pad2 else 0xC322, k)
+            away = W.RomBot(0 if pad2 else 1)
+        own = 0xCA3E if pad2 else 0xC6DA
+        bot, wait, score = None if rom else W.RomBot(1 if pad2 else 0), [[]] * (12 if goalie == "late" else 0), e.w(own)
         if rom:                                         # the ROM's bot starts afresh, its dice from the run
             e.setb(K.BREAK, 0)
             e.setb(K.AT["Phase"][0], 0)
+            e.setb(K.AT["Ea"][0], 0)
             e.setw(K.AT["Seed"][0], r.getrandbits(16) | 1)
             shots, was, brk = [], 0, 0
         if SESSION and bot:
             stops = stops if i % 10 else 0
-            bot.brain = W.Brain(0, e.w(0xD068) | 1)     # (as RomBot's first step makes it)
+            bot.brain = W.Brain(1 if pad2 else 0, e.w(0xD068) | 1)     # (as RomBot's first step makes it)
             bot.brain.events, bot.brain.stops = [], stops
         lost, passed, had, res, mode, at = 0, 0, 0, None, 0, None
         for f in range(420):
@@ -125,7 +137,7 @@ def play(goalie, first, n, path, rom=None):
                 mode = max(mode, abs(q["brk"]))
                 if q["phase"] != was:
                     if q["phase"] == W.SHOT:
-                        shots.append({W.SWING: "deke", W.WRIST: "wrist", W.PASS: "pass", W.SLAP: "slap", W.DUMP: "dump"}.get(was, "other"))
+                        shots.append({W.SWING: "deke", W.WRIST: "wrist", W.PASS: "pass", W.SLAP: "slap", W.DUMP: "dump", W.EA: "ea", W.EA2: "ea follow"}.get(was, "other"))
                     passed += q["phase"] == W.PASS
                     if q["phase"] == W.PASS:
                         shots.append("pass")
@@ -137,7 +149,7 @@ def play(goalie, first, n, path, rom=None):
                 at = [sg * b.ax, sg * b.vxa, b.vya]
             if bot:
                 passed += bot.brain.phase == W.PASS and bot.brain.t <= 1
-                e.run(1, hold=hold, hold2=hold2)
+                e.run(1, hold=hold2 if pad2 else hold, hold2=hold if pad2 else hold2)
             if e.w(own) != score:
                 res = "goal"
                 break
@@ -158,7 +170,7 @@ def play(goalie, first, n, path, rom=None):
             stops = bot.brain.stops
             shots = [q["kind"] for q in bot.log if q["ev"] == "shot"]
         out.write(json.dumps(dict(i=i, v=Path(rom).parent.name + "/" + Path(rom).stem if rom else W.VERSION, goalie=goalie, had=had, res=res or "time", first=shots[0] if shots else None, shots=shots, passed=passed, mode=mode, at=at,
-                                  left=e.b(rec(me) + 0x76) & 1, x=round(s * x), f=f, stops=before)) + "\n")
+                                  left=e.b(rec(me) + 0x76) & 1, x=round(s * x), f=f, stops=before, net=s)) + "\n")
         out.flush()
         if i % 10 == 9:
             lowload.breathe()

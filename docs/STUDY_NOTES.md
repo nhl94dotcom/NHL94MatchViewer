@@ -15120,3 +15120,46 @@ The check script pressed START past the disassembly's two boot screens; without 
 **Credits:** abdulahmad's boot screens left out (agreed), four pages of credits first in the title's scroll instead (`credits94.asm`).
 
 **Not checked:** a person playing it, and ROM Bot 1's list above.
+
+## ROM Bot 3: the EA Special, slot slapshots, difficulty (2026-12-24)
+
+The user asked for EA Specials, longer slapshots from the slot by strong shooters ("a bit" more often) and a difficulty setting in Game Setup.
+All three are in the twin (`rom_bot_brain.py`) and the assembly, as ROM Bot 3.
+
+![An EA Special by the ROM's own bot: the first shot across the goalie, the rebound put in at the open side](img/rom_bot_ea_special.gif)
+
+**The EA Special.** On a free run up his forehand's wing (a right-hander's left): up at 110 out from the middle, then in at 45 degrees, C aimed
+across the goalie from 84 out and 184 up the ice, straight to the rebound, C again at the post on his side. No library: bot.py's version 8 play
+with a new spot. Version 8's own spot for the bottom net (88 out, 212 up, flatter) scored on 10% of tries and is dropped: the top net's
+angle does as well at the bottom net. Four spots compared at both nets on 480 runs each, all about half: 84 / 196 49%, 84 / 184 51%,
+92 / 184 44%, 84 / 172 53%.
+
+| Up the wing, of tries | EA Special scored | Deke scored |
+|---|---|---|
+| The game's goalie | about half | about 70% (harness) |
+| The bot's goalie play, taken with B | about half (50%) | 10% |
+
+So it is the better move against a person in goal, and it gets 160 chances in 256 on such a run (38 more a stopped deke). In the ROM, up the wing (both hands, two goalies):
+52% of tries scored on the faster build, 37% on the normal one, where late loops spoil the timing. On the normal build half the runs
+came in 20 or so off the line, turning late, and no shot followed; allowing 24 off the line, not 16, gave half as many again with the
+same share of goals. In whole games it needs a free run, so it is rare: about one every two games against Bot 114 (15 in 32 games, 8 goals), one
+in ten against the computer.
+
+**Method, twice nearly fooled:** the harness always put the bot at home, so at the top net, and the ROM check always visiting, at the bottom net: the
+first EA Special was only ever tried at one net (`NHL94_BREAK_AWAY`, `NHL94_BREAK_HAND` in `rom_bot_break.py` now). And a hand changed in RAM
+reached the ROM's reader up to 12 loops late, which looked like right-handers not trying it.
+
+**Slapshots:** drawn once a zone visit for a skater with working Shot Power 18 or more moving across the slot: 1.7 to 2.4 a game, before 0.3 to 0.6.
+They score 14% on the computer's goalie and hardly ever on the bot's.
+
+**Difficulty:** a line in Game Setup (abdulahmad's `setuplines` mod). An easier level's buttons come 8, 4 or 2 decisions late (Easy, Medium, Hard)
+and it takes its own goalie on 64, 128 or 192 of 256 rushes. Goals a game against the computer (harness): Expert +3.50 +- 0.46 (30 of 32 won), Hard
++2.12 +- 0.36, Medium +1.25 +- 0.60, Easy -0.06 +- 0.46 (16 games each; Hard before the EA Special). Against GENS Bot 114: Expert 0.00 +- 0.56 (32
+games). Original leaves the game's own computer team alone.
+
+**Checks (all in the ROM):** 40,000 made-up decisions and 28 whole games, both builds, home and away, all levels: every decision, the state after it
+and the late buttons as the twin's. Bot off = the original in all 104 windows (58,703 loops). Every way into a game, on Expert, Original
+and Easy; penalty shots both ways (the bot 7 of 10). Late loops: 13 to 18% on the normal build, 3 to 7% on the faster one.
+
+**The release** (`rom_bot_release.py`): BPS patches for the original ROM, so nothing of EA's is handed out, with a README and the credits; each patch is
+applied again and must give the tested ROM back.

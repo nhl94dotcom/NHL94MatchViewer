@@ -2,7 +2,7 @@
 as a mod of its own, the hooks put in here (each the size of what it replaces, so no address in the game moves).
 
 python rom_bot_build.py DISASM_COPY MODS...    e.g. speed,rombot (to play), perfprobe,speed and perfprobe,speed,rombot
-(to measure). --ram-e614: the bot's memory at $FFE614, for the check with the
+(to measure). --ram-e602: the bot's memory at $FFE602, for the check with the
 bot off only (the timing probe's log lies over $FFEA00 there). The ROMs land in DISASM_COPY/output/nhl94-<mods>.bin. In that copy the boot screens (its bootinfo mod) are
 switched off; the clone itself is never touched."""
 import json
@@ -31,8 +31,8 @@ def lay(disasm, speed=False):
     (mod / "src").mkdir(parents=True, exist_ok=True)
     for f in ("rombot94.asm", "brain94.asm", "credits94.asm"):
         s = (HERE / f).read_bytes()
-        if "--ram-e614" in sys.argv:                 # rom_bot_check.py off_a / off_b: clear of the timing probe's log
-            s = s.replace(b"PALflag+$B0E", b"PALflag+$722")
+        if "--ram-e602" in sys.argv:                 # rom_bot_check.py off_a / off_b: clear of the timing probe's log
+            s = s.replace(b"PALflag+$B0E", b"PALflag+$710")
         if speed:                                    # abdulahmad's speed mod, with permission (2026-12-24)
             s = s.replace(b"'disassembly by'", b"'disassembly and speed-up by'")
         (mod / "src" / f).write_bytes(s)
@@ -42,7 +42,21 @@ def lay(disasm, speed=False):
     (mod / "mod.json").write_text(json.dumps(dict(
         title="ROM bot", code="ROMBOT", section="developer", source="NHL94 Match Viewer project",
         about="The computer's team played by a bot through controller 2.", includeHigh=["rombot94.asm", "brain94.asm", "credits94.asm"],
-        conflicts=["cpu"]), indent=1))
+        needs=["setuplines"], defines=dict(ROMBOT=1), conflicts=["cpu"]), indent=1))
+    lines = disasm / "mods" / "setuplines"             # abdulahmad's mod for more Game Setup lines: ours the last
+    menu, patch = lines / "src" / "front" / "setuplines94.asm", lines / "src.patch"
+    s = menu.read_bytes().decode("latin-1")
+    if "ROMBOT" not in s:
+        nl = "\r\n" if "\r\n" in s else "\n"
+        assert s.count("+ROSTERS\t") == 1 and s.count("LgRosterStrings" + nl + "\tENDIF" + nl) == 1
+        s = s.replace("+ROSTERS\t", "+ROSTERS+ROMBOT\t").replace("LgRosterStrings" + nl + "\tENDIF" + nl, nl.join((
+            "LgRosterStrings", "\tENDIF", "\tIF ROMBOT", "\tdc.l\tRomBotChange,rbLevel,RomBotLevels", "\tENDIF", "")))
+        menu.write_bytes(s.encode("latin-1"))
+        d = patch.read_bytes().decode("latin-1")
+        a = "+\t\tString\t'Roster       '\r\n+\t\tENDIF\r\n"
+        assert d.count(a) == 1 and d.count(" +800,26 @@") == 1
+        d = d.replace(a, a + "+\t\tIF ROMBOT\r\n+\t\tString\t'Difficulty   '\r\n+\t\tENDIF\r\n").replace(" +800,26 @@", " +800,29 @@")
+        patch.write_bytes(d.encode("latin-1"))
     with tempfile.TemporaryDirectory() as tmp:
         for f in {h[0] for h in HOOKS}:
             raw = (disasm / "src" / f).read_bytes().decode("latin-1")

@@ -1,4 +1,4 @@
-;	ROM Bot 2's brain: rom_bot_brain.py in assembly, routine for routine, every decision checked against it
+;	ROM Bot 3's brain: rom_bot_brain.py in assembly, routine for routine, every decision checked against it
 ;	(rom_bot_check.py play). It sees the reader's block and its own state, nothing of the game's.
 ;	Speeds in 1/256 of a rink unit a frame, chances in 1/256, "seen" = as if attacking up the screen.
 ;	Everywhere: a4 = the bot's skater, a5 = their goalie, a6 = the decision's frame. d0-d3 / a0-a3 are anyone's.
@@ -13,6 +13,8 @@ phDrive		equ	6
 phSwing		equ	7
 phDump		equ	8
 phGoalie	equ	9
+phEa		equ	10					;an EA Special's first shot, its follow-up
+phEa2		equ	11
 btB		equ	16
 btC		equ	32
 
@@ -257,8 +259,14 @@ RomBotBrain
 	rts
 
 BrStep
-	cmp.b	#phSwing,(rbPhase).w				;the deke by frames, not decisions
+	move.b	(rbPhase).w,d0					;shots by frames, not decisions
+	cmp.b	#phSwing,d0
+	beq.s	.ticks
+	cmp.b	#phWrist,d0
+	beq.s	.ticks
+	cmp.b	#phSlap,d0
 	bne.s	.frame
+.ticks
 	moveq	#0,d0
 	move.b	(rbShot1).w,d0
 	lsr.w	#1,d0
@@ -490,7 +498,7 @@ BrGoalie
 .n	cmpa.l	a2,a4
 	bne.s	.other
 	cmpa.l	rfOwn(a6),a4
-	beq.s	.none
+	beq.w	.none
 	tst.w	d7
 	beq.s	.let
 	move.w	(rbFrame).w,(rbGkOn).w
@@ -501,9 +509,9 @@ BrGoalie
 	moveq	#btB,d0
 .x	rts
 .other	tst.w	d7
-	beq.s	.w
+	beq.w	.w
 	tst.w	(rbGkWait).w
-	bne.s	.w
+	bne.w	.w
 	move.w	(rbFrame).w,d0
 	move.w	d0,d1
 	sub.w	(rbGkTake).w,d0
@@ -512,17 +520,29 @@ BrGoalie
 	beq.s	.8
 	clr.b	(rbGkN).w
 .8	addq.b	#1,(rbGkN).w
-	cmp.b	#40,(rbGkN).w
+	cmp.b	#1,(rbGkN).w
+	bne.s	.9
+	move.w	(rbLevel).w,d1					;an easier level: not against every rush
+	beq.s	.9
+	bsr.w	BrRnd
+	moveq	#0,d2
+	move.b	BrGkTry(pc,d1.w),d2
+	cmp.w	d2,d0
+	bcs.s	.9
+	move.w	#120,(rbGkWait).w
+	bra.s	.none
+.9	cmp.b	#40,(rbGkN).w
 	bhi.s	.auto
 	moveq	#btB,d0
 	rts
 .auto	move.w	#3600,(rbGkWait).w				;B doesn't bring him: automatic goalies
 	bra.s	.none
 .w	tst.w	(rbGkWait).w
-	beq.s	.none
+	beq.w	.none
 	subq.w	#1,(rbGkWait).w
 .none	moveq	#-1,d0
 	rts
+BrGkTry	dc.b	255,255,64,128,192,0				;by rbLevel, of 256
 
 BrNetFront							;between the puck and the net's middle, 14 out
 	move.w	(rbPuck).w,d4					;d6 = the net, d7: the post too
@@ -754,6 +774,19 @@ BrOffence
 	move.w	rkX(a4),(rbLastX).w
 	move.w	rkY(a4),(rbLastY).w
 	clr.b	(rbStuck).w
+	cmp.b	#2,(rbEa).w					;an EA Special's rebound?
+	bne.s	.65
+	move.w	(rbFrame).w,d0
+	sub.w	(rbEaF).w,d0
+	cmp.w	#75,d0
+	bcc.s	.65
+	cmp.w	#90,rfOut(a6)
+	bge.s	.65
+	cmp.w	#264,rfAY(a6)
+	bge.s	.65
+	moveq	#phEa2,d0
+	bsr.w	BrSet
+.65	clr.b	(rbEa).w
 .7	addq.w	#1,(rbT).w
 	move.w	#9999,d4					;the nearest of theirs
 	movea.l	a5,a2
@@ -831,8 +864,13 @@ BrOffence
 	move.w	a4,d1						;it never left him, or it has arrived
 	cmp.w	(rbMate).w,d1
 	beq.s	.18
-	cmp.w	#4,(rbT).w
-	ble.s	.19
+	moveq	#0,d1						;(longer on a level that presses late)
+	move.w	(rbLevel).w,d2
+	lea	(RomBotLags).l,a1
+	move.b	0(a1,d2.w),d1
+	addq.w	#4,d1
+	cmp.w	(rbT).w,d1
+	bge.s	.19
 .18	moveq	#phCarry,d0
 	bsr.w	BrSet
 	moveq	#0,d0
@@ -864,10 +902,30 @@ BrOffence
 	bge.s	.shot
 	or.b	#btC,d0
 	rts
+.24	cmp.b	#phEa,d0
+	bne.s	.25
+	moveq	#2,d0						;the first shot, aimed across: the rebound is the point
+	bsr.w	BrSide
+	cmp.w	#4,(rbT).w
+	blt.s	.c
+	move.b	#2,(rbEa).w
+	move.w	(rbFrame).w,(rbEaF).w
+	bra.s	.shot
+.25	cmp.b	#phEa2,d0
+	bne.s	.26
+	moveq	#2,d0						;the rebound, at once, at the post on his side
+	tst.w	rkX(a4)
+	bgt.s	.27
+	moveq	#6,d0
+.27	bsr.w	BrPad
+	cmp.w	#4,(rbT).w
+	bge.s	.shot
+.c	or.b	#btC,d0
+	rts
 .shot	move.b	#phShot,(rbPhase).w
 	clr.w	(rbT).w
 	rts
-.24	moveq	#0,d0
+.26	moveq	#0,d0
 .x	rts
 
 BrSide								;d0 = a direction of the deke, mirrored up the right
@@ -899,36 +957,66 @@ BrDekeOver							;a deke stopped: up to 3 counted
 
 BrFree								;a free run? rbBreak set
 	move.w	rfOut(a6),d0
-	cmp.w	#60,d0
+	moveq	#60,d1
+	cmp.b	#1,(rbEa).w					;an EA Special goes in further
+	bne.s	.00
+	moveq	#40,d1
+.00	cmp.w	d1,d0
 	blt.w	.no
 	cmp.w	#264,d0
 	bgt.w	.no
 	bsr.w	BrAbsAX
-	cmp.w	#80,d0
+	cmp.w	#125,d0
 	bge.w	.no
 	cmp.w	#102,rfVYA(a6)
-	ble.s	.no
+	ble.w	.no
 	movea.l	rfTheirs(a6),a1
 	moveq	#5,d5
 .0	BroffW	a1,.1
 	bsr.w	BrToMe
 	cmp.w	#45,d0
-	blt.s	.no
+	blt.w	.no
 	cmp.w	#90,d0
 	bge.s	.1
 	move.w	rkY(a1),d0					;goal-side of him?
 	sub.w	rkY(a4),d0
 	muls	rfS(a6),d0
-	bgt.s	.no
+	bgt.w	.no
 .1	lea	rkSize(a1),a1
 	dbf	d5,.0
 	move.b	(rbBreak).w,d0
 	and.b	#3,d0
-	bne.s	.x
+	bne.w	.x
 	btst	#2,(rbBreak).w
 	beq.s	.2
 	bsr.w	BrDekeOver					;no faceoff since the last one: it didn't go in
-.2	bsr.w	BrRnd
+.2	clr.b	(rbEa).w
+	move.w	#184-80+20,d1					;an EA Special? from far enough out, on his own wing
+	move.w	rfAX(a6),d0
+	btst	#7,rkWeight(a4)
+	beq.s	.21
+	neg.w	d0
+	bra.s	.22
+.21	sub.w	#105-80,d1
+.22	cmp.w	#-20,d0
+	bge.s	.23
+	cmp.w	rfAY(a6),d1
+	ble.s	.23
+	bsr.w	BrRnd
+	moveq	#0,d1
+	move.b	(rbBreak).w,d1
+	lsr.b	#3,d1
+	mulu	#38,d1						;more of them after stopped dekes
+	add.w	#160,d1
+	cmp.w	d1,d0
+	bcc.s	.23
+	move.b	#1,(rbEa).w
+	moveq	#1,d2
+	btst	#7,rkWeight(a4)
+	beq.s	.3
+	moveq	#2,d2
+	bra.s	.3
+.23	bsr.w	BrRnd
 	moveq	#0,d1
 	move.b	(rbBreak).w,d1
 	lsr.b	#3,d1
@@ -1030,6 +1118,8 @@ BrCarry
 	beq.s	.35
 	cmp.b	#3,d0
 	beq.s	.35
+	tst.b	(rbEa).w
+	bne.w	BrEaRun
 	move.w	rfAY(a6),d3
 	cmp.w	#175,d3
 	bge.s	.32
@@ -1049,7 +1139,9 @@ BrCarry
 	ble.w	BrLaneIn
 	bra.w	.drive
 .32	or.b	#3,(rbBreak).w					;past it: the usual play
-.35	move.w	rfOut(a6),d0
+.35	bsr.w	BrSlotSlap					;before he looks for a pass
+	bne.w	.again
+	move.w	rfOut(a6),d0
 	cmp.w	#60,d0
 	blt.s	.4
 	cmp.w	#100,d0
@@ -1156,6 +1248,108 @@ BrCarry
 	bra.w	BrGoSeen
 .12	bra.w	BrLaneIn
 .x	rts
+
+BrEaAt	dc.w	-84,184,181,181,307,307				;a right-hander's release from his left, the way in (1/256),
+								;its speed
+
+BrEaRun								;up the wing, then in along the line; C at the spot
+	bsr.w	BrAcross
+	move.w	d1,d4						;d4, d5 = place and speed across, d6, d7 = from the spot
+	move.w	d2,d5
+	lea	BrEaAt(pc),a1
+	move.w	d4,d6
+	sub.w	(a1),d6
+	move.w	rfAY(a6),d7
+	sub.w	2(a1),d7
+	move.w	d6,d0						;along the line (negative: before the spot)
+	muls	4(a1),d0
+	move.w	d7,d1
+	muls	6(a1),d1
+	add.l	d1,d0
+	asr.l	#8,d0
+	move.w	d0,rfA(a6)
+	move.w	d7,d0						;across it
+	muls	4(a1),d0
+	move.w	d6,d1
+	muls	6(a1),d1
+	sub.l	d1,d0
+	asr.l	#8,d0
+	move.w	d0,rfB(a6)
+	bpl.s	.1
+	neg.w	d0
+.1	move.w	d0,rfC(a6)
+	move.w	d5,d0
+	move.w	rfVYA(a6),d1
+	bsr.w	BrHyp
+	lsr.w	#6,d0
+	addq.w	#2,d0
+	neg.w	d0
+	move.w	rfA(a6),d1
+	cmp.w	#24,rfC(a6)
+	bge.s	.2
+	cmp.w	d0,d1
+	ble.s	.2
+	moveq	#phEa,d0
+	bsr.w	BrSet
+	moveq	#-1,d0
+	rts
+.2	tst.w	d1
+	bgt.s	.miss
+	cmp.w	#-12,d1
+	ble.s	.3
+	cmp.w	#24,rfC(a6)
+	blt.s	.3
+.miss	clr.b	(rbEa).w					;missed the line: the usual play
+	or.b	#3,(rbBreak).w
+	bra.w	BrLaneIn
+.3	moveq	#-105,d0
+	btst	#7,rkWeight(a4)
+	beq.s	.4
+	moveq	#-80,d0
+.4	cmp.w	d0,d7
+	bge.s	.in
+	moveq	#-110,d0					;up the wing
+	sub.w	d4,d0
+	lsl.w	#3,d0
+	cmp.w	#205,d0
+	ble.s	.5
+	move.w	#205,d0
+.5	cmp.w	#-205,d0
+	bge.s	.6
+	move.w	#-205,d0
+.6	move.w	#486,d1
+	bra.s	.go
+.in	move.w	rfB(a6),d2
+	mulu	#5,d2
+	move.w	d2,d0
+	muls	6(a1),d0
+	asr.l	#8,d0
+	add.w	8(a1),d0
+	muls	4(a1),d2
+	asr.l	#8,d2
+	move.w	10(a1),d1
+	sub.w	d2,d1
+.go	sub.w	d5,d0
+	sub.w	rfVYA(a6),d1
+	move.w	d0,rfA(a6)
+	move.w	d1,rfB(a6)
+	bsr.w	BrHyp
+	cmp.w	#31,d0
+	blt.s	.none
+	move.w	rfA(a6),d0
+	move.w	rfB(a6),d1
+	bsr.w	BrDir
+	cmp.w	#4,d0						;never back down the ice: glide
+	beq.s	.none
+	cmp.w	#3,d0
+	bne.s	.7
+	moveq	#2,d0
+.7	cmp.w	#5,d0
+	bne.w	BrSide
+	moveq	#6,d0
+	bra.w	BrSide
+.none	moveq	#0,d0
+	rts
 
 BrLaneIn								;up the lane at -55, that bends in to the gate at (-45, 140)
 	bsr.w	BrAcross
@@ -1532,6 +1726,35 @@ BrFarSide							;the slapshot's aim
 .2	move.b	d1,(rbSlapAim).w
 	rts
 
+BrSlotSlap							;ne = a strong shooter's slapshot begun, skating across the
+	move.w	rkVX(a4),d0					;slot on his forehand
+	bpl.s	.1
+	neg.w	d0
+.1	cmp.w	#128,d0
+	blt.s	.no
+	cmp.b	#18,rkShot(a4)
+	bcs.s	.no
+	cmp.w	#40,rfOut(a6)
+	ble.s	.no
+	bsr.w	BrSlot
+	beq.s	.no
+	bsr.w	BrForehand
+	beq.s	.no
+	tst.b	(rbSlap75).w
+	bpl.s	.2
+	clr.b	(rbSlap75).w					;drawn once a visit to the zone
+	bsr.w	BrRnd
+	cmp.w	#115,d0
+	bcc.s	.no
+	move.b	#1,(rbSlap75).w
+.2	tst.b	(rbSlap75).w
+	beq.s	.no
+	bsr.w	BrSlap
+	moveq	#1,d0
+	rts
+.no	moveq	#0,d0
+	rts
+
 BrSlotShot							;d0 = 1: the pass was tried. d0 = what he is at now, or a
 	tst.w	d0						;wrist shot to be set, or 0
 	bne.s	.0
@@ -1541,29 +1764,8 @@ BrSlotShot							;d0 = 1: the pass was tried. d0 = what he is at now, or a
 	bsr.w	BrPassTo
 	moveq	#phPass,d0
 	rts
-.0	move.w	rkVX(a4),d0
-	bpl.s	.1
-	neg.w	d0
-.1	cmp.w	#128,d0
-	blt.s	.3
-	cmp.b	#18,rkShot(a4)
-	bcs.s	.3
-	cmp.w	#40,rfOut(a6)
-	ble.s	.3
-	bsr.w	BrSlot
+.0	bsr.s	BrSlotSlap
 	beq.s	.3
-	bsr.w	BrForehand
-	beq.s	.3
-	tst.b	(rbSlap75).w
-	bpl.s	.2
-	clr.b	(rbSlap75).w					;drawn once a visit to the zone
-	bsr.w	BrRnd
-	cmp.w	#128,d0
-	bcc.s	.2
-	move.b	#1,(rbSlap75).w
-.2	tst.b	(rbSlap75).w
-	beq.s	.3
-	bsr.w	BrSlap
 	moveq	#phSlap,d0
 	rts
 .3	cmp.w	#200,rfAY(a6)
