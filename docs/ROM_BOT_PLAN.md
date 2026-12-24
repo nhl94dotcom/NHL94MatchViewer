@@ -1,8 +1,8 @@
 # The bot inside the ROM: plan
 
 The aim (the user, 2026-12-24): a computer opponent in the ROM itself that plays like our bot, planned so that each
-improvement of the bot can be carried into a new version with little work. Genesis first. Nothing is built yet; the
-figures marked *(estimate)* are to be measured in step 1.
+improvement of the bot can be carried into a new version with little work. Genesis first. Steps 1 and 2 are done
+(2026-12-24): the hooks work in a test ROM; its brain only skates at the puck so far.
 
 ## The main decision: the ROM presses the bot's buttons
 
@@ -34,19 +34,20 @@ never control. They come as a separate layer with its own switch, so that each l
    script, and the libraries of people's plays packed from their JSON files. A re-tuned bot is then a rebuild with no
    new code.
 
-**One source for the brain.** Written in plain C with whole numbers only, compiled twice: for the Genesis processor
-into the ROM, and for the PC, where the harness can play it straight away. The two can't drift apart, and most of the
-testing needs no ROM. The compilers can run in Docker, already on the computer, so nothing is installed in Windows. If
-compiled C proves too slow, the busiest routines are rewritten in assembly and checked against the C.
+**The brain is written in assembly** (the user's choice, 2026-12-24: no C compiler and no Docker), with the assembler that
+comes with the disassembly. It is the fastest on the console and needs nothing installed. The price is that each rule is
+written twice, so a **Python twin** holds the two together: the same rule in Python, in whole numbers, working from the
+same block. The twin is tried for strength in the harness first; then `rom_bot_check.py` plays the ROM and works every
+decision out again with the twin. The buttons must be the same every time.
 
 ## Carrying a new bot version over
 
 1. In the ledger below, sort the bot's change: **numbers** (rebuild), **rule** (port it), **library** (repack), or
    **left out**, with the reason.
 2. Port it behind its own switch, one switch a rule, all off = the last version.
-3. **Same moments, same buttons:** the PC build against `bot.py` on a fixed set of recorded moments, random draws
-   fed in alike. Differences are allowed only where the ledger says the rule was simplified.
-4. **ROM against PC build:** the buttons must match on every frame of a few whole games.
+3. **The Python twin first:** its strength in paired games against `bot.py`'s version. Differences are allowed only
+   where the ledger says the rule was simplified.
+4. **ROM against twin:** the buttons must match on every decision of a few whole games (`rom_bot_check.py play`).
 5. **Strength:** paired games on the same seeds and matchups with the sides swapped, new against last version, and
    against the original computer.
 6. **Cost:** late game loops against the original ROM.
@@ -97,6 +98,10 @@ Each step ends with a result to look at before the next.
 2. **The empty frame,** on a build with the speed-up. The hooks, the reader and a brain that only skates at the puck, in the ROM. Checks: buttons
    arrive as from a real pad 2; off = the original game, frame by frame; the cost; and every place where the game asks
    whether pad 2 is in use (pause, records, playoffs, shootouts, penalty shots, the demo).
+   **Done (2026-12-24, STUDY_NOTES "The bot's hooks in the ROM").** All 96,320 decisions as the twin's; off, the game plays
+   as the original does (90,578 loops the same); 6 of 262 raster lines a decision; every way into a game right.
+   Source `analysis/scoring_map/romhacks/rombot94/`, build `rom_bot_build.py`, checks `rom_bot_check.py`. A one-player game
+   gives the computer's team to the bot by itself. Not made yet: a menu line to switch it (now a byte in the ROM).
 3. **ROM Bot 1:** the smallest rule set that step 1 found strong. The user plays it.
 4. **ROM Bot 2 and up,** a few rules at a time from the ledger.
 5. **Difficulty:** the online bot's method (reacting some frames late, its dials turned down: `bot_level.py`), not
@@ -104,7 +109,7 @@ Each step ends with a result to look at before the next.
 6. **The teammates' layer,** measured with the brain both on and off.
 7. **Handing it on:** a patch with its addresses as settings for NOSE4Web, as `intreport94s_patch.asm` is.
 8. **The SNES:** the reader, the button table and the hooks are new; the rules carry over as they did from the
-   Genesis bot to the SNES bot. Its processor needs another compiler, so whether the same C source serves is open.
+   Genesis bot to the SNES bot. Its processor is another one, so the brain is written again, against the same Python twin.
 
 ## The ledger
 
@@ -130,6 +135,6 @@ an older version of itself, so step 1 measures them again for a console-sized bo
 
 - Manual or automatic goalies: the bot's best single gain needs manual goalies. With automatic ones the game keeps the
   net.
-- Whether the brain's compiled C is fast enough: known after step 2.
+- Whether ROM Bot 1's whole brain fits: the empty frame takes 6 lines of the 22 or so to spare.
 - Whether this becomes a build of its own, a NOSE4Web option, or a mod for the disassembly project: the four parts suit
   all three, so it can wait until ROM Bot 1 plays.

@@ -14997,3 +14997,29 @@ but the goalie and the open net ("lean"). Goal difference a game:
   80 every second).
 - This is against the bot and the computer, which don't learn. Rules made for people (the tricks, the variety of the
   libraries) can't show their worth here. One of the 60 base games never finished and is left out.
+
+## The bot's hooks in the ROM (2026-12-24, ROM_BOT_PLAN step 2)
+
+The first ROM with the bot's code in it: hooks, reader and a brain that only skates at the puck (with the puck, at the net),
+in assembly over the disassembly project's faster build (its `speed` mod). Nothing of that project's mod code is copied. Checks by
+`rom_bot_check.py`, on a build with the timing probe:
+
+- **The hooks:** seven, each the size of what it replaces, so nothing in the first megabyte moves. `FigureJoy`'s end gives pad 2
+  the computer's team in a one-player game; `periodicevents` calls the bot once a game loop; `updateplayers` reads the
+  bot's buttons in place of pad 2's, while menus and pauses still read the real pad. Four tests of `cont2team` use a word that
+  is 0 for the bot, so its team keeps the computer's line changes and goalie pull, and nobody is asked for its name.
+- **Buttons:** three whole games, 96,320 decisions, every one the same as worked out again in Python, and the game took them
+  from "pad 2" as from a real pad. The reader's block matched the game's records all 202 times they could be compared.
+- **Off = the original:** 156 windows of 600 frames, computer games and two people pressing at random, 90,578 loops: all the
+  same. The comparison is with the original plus empty instructions of the same length. Against the plain original
+  the windows do part, by timing alone: a loop that reads the pad just before or after the refresh gets another frame's
+  buttons, and a loop comes late in one and not the other.
+- **Cost:** 6 of a frame's 262 raster lines a decision, reading included; 98 processor cycles a loop (a fifth of a line) when off.
+  Late loops 1.4%, 2.9% and 2.1% in the three bot games, 1.2%, 0.6% and 1.0% in computer games on the same ROM (the original 6.3%).
+  Part of the gap may be the play: this bot crowds the net.
+- **Ways into a game:** on in One - Home, One - Visitor, a playoff game with one player, Shootout mode, with name entry and with
+  line changes; off in the demo and with two people, together or against each other. Pad 1 pauses; pad 2's START does
+  nothing in play against the bot. Penalty shots: 4 with the bot shooting, 2 with the person: the bot had its
+  shooter or goalie, and play went on after.
+- **Not checked:** save states, NOSE4Web's builds, the 4-Way Play adaptor, a whole playoff run, a real console, how it feels to a person.
+- RAM `PALflag+$722` to `$80D`, clear of the disassembly's mods; not checked against NOSE4Web's options.
