@@ -87,7 +87,7 @@ def copy(kinds, rom, out):
     Path(out).write_bytes(d)
 
 
-def game(rom, n):
+def game(rom, n, watch=None):
     e = Emu(rom)
     F.to_setup(e)
     e.setb(F.ROW + 3, 0)                       # 5-minute periods
@@ -114,6 +114,8 @@ def game(rom, n):
                 lowload.breathe()
         e.run(1, hold=["START"] if still >= 8 and frame % 60 < 2 else [])
         frame += 1
+        if watch:
+            watch(e, frame)
         g2 = [e.w(GIVE[t] + 2 * k) for t in (0, 1) for k in (0, 1)]
         if g2 != gw:
             changes += [[frame, i >> 1, i & 1, g2[i] - gw[i]] for i in range(4) if g2[i] != gw[i]]

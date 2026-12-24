@@ -14870,12 +14870,38 @@ code in the first free place ($FFB20 or $100400; W18 $1DAF00 or $1DB800).
 - **NHL 94, 8 games** (`gen_giveaways_check.py games` on a counting copy, chunk 1's seeds): ROM counts 447 against
   the converter's 452, 417 paired event by event (stage 1 in November paired about 55%); none during another game's
   highlight. Let-through 39 of 210 rolls (18.6%), 55 goals (through_flat_20 alone: 50 in these seeds).
-- **Counts with the puck in the net:** after 2 of the 55 NHL 94 goals (game 6 at P2 0:04 left, game 7 at P1 1:39
-  left, both shots from about 185 out straight in, the second through the goalie's pad stack), giveaways were counted
-  4, 14 and 51 frames after the score changed, the puck lying still in the net, the clock stopped: the ROM's puck
-  carrier changed while the converter's stayed none. Not known whether giveaways alone does it (no NHL 94
-  giveaways-only build in this set).
+- **Counts with the puck in the net: withdrawn (2026-12-24).** This entry said giveaways were counted after 2 of the 55
+  NHL 94 goals. They weren't: the goals' places were match-file samples (play only) and the counts' places emulator
+  frames, compared as if the same (sample 26479 is emulator frame 47239). See "Counts after a goal" below.
 - **Same seeds, other games:** these builds don't replay the base's games from a seed. With every ROM in its own
   process (one core a process: two in one process gave nonsense), the giveaways builds' objects already differ from
   the base's at the seed (the fixed-length run through the menus and intro ends in another state), and the counting
   copies part from their plain ROM after a few hundred frames (the hooks' extra cycles). Builds are compared by totals.
+
+#### Counts after a goal, NHL 94, NHL '95 W18 and the SNES (2026-12-24)
+
+`gen_goal_counts_check.py`: computer games, every frame from each goal to the next drop (the stoppage flags, the puck
+carrier, NOSE4Web's last carrier and cause, the counts). **No count and no pickup between any of 191 goals and the
+faceoff**, so giveaways needs no fix for goals.
+
+| Build | Games | Goals | Counts in the games | After a goal | Frames from the score to gmpen |
+|---|---|---|---|---|---|
+| NHL 94, giveaways only (E0CA2C9A) | 8 | 28 | 394 | 0 | 0 |
+| NHL 94, with let-through 20% (counting copy) | 8 | 55 | 447 | 0 | 0 |
+| W18, giveaways only | 16 | 33 | 976 | 0 | 0-1 |
+| W18, with let-through 20% | 8 | 48 | 500 | 0 | 0-1 |
+| SNES 2 MB (retail, box-score QR) | 6 | 17 | 262 | 0 | 0-2 |
+| SNES SA-1 (fixed / improved) | 4 | 10 | 195 | 0 | 1 |
+
+- The goal's penalty $E has no minutes, so checkfornewpen (PenaltyManager, first in every game loop) calls Stop4Pen in the
+  next loop, and Stop4Pen sets gmclock and gmpen together: gmclock is no earlier than gmpen. Goal also puts the puck in
+  no-collision mode (pfnc), so nobody can pick it up in between.
+- On NHL 94 gmpen clears about 355 frames after the goal, sflags4 bit 0 a frame later (puckfaceoff2's first call),
+  well before the drop; gmclock stays set until the drop (Endfaceoff). The SNES has no such goal flag.
+- After 29 of the goals the last carrier was kept through the stoppage (pucknorm, whose hook forgets him, doesn't run
+  with the puck in the net). Harmless: 27 had a pickup after the next drop, none counted (the faceoff-win test, sf3fo);
+  the other two goals ended overtime.
+- The giveaways-only build against the converter (`gen_giveaways_check.py games`, the same 8 seeds): ROM 394, converter
+  396, 353 paired; none in a highlight.
+- Not covered: penalty-shot goals, and games with people. snes_retail_fixed_improved_fighting never reached play in
+  cvc_record (its menus).
