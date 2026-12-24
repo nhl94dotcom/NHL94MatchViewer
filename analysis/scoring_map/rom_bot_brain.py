@@ -1,0 +1,747 @@
+"""ROM Bot 1's brain (docs/ROM_BOT_PLAN.md step 3): the Python twin of the assembly, GENS Bot 114's lean rules in whole
+numbers as the 68000 has them: 16-bit words, 32-bit products, no roots, no angles, no lists. It sees only the block the
+ROM's reader makes. Speeds are in 1/256 of a rink unit a frame (the game's speed word >> 4), chances in 1/256.
+
+Left out of the lean rules: the scripted EA Special (a plan on 6% of the attacks) and the count of how a person's goalie
+slides on slapshots. Rough distance everywhere: the longer side + 3/8 of the shorter (within 7%).
+
+RomBot is the brain in the harness (rom_bot_trial.py's trial "brain")."""
+UP, DOWN, LEFT, RIGHT, B, C, A = 1, 2, 4, 8, 16, 32, 64
+PADS = (UP, UP | RIGHT, RIGHT, DOWN | RIGHT, DOWN, DOWN | LEFT, LEFT, UP | LEFT)       # directions 0-7, 0 up, clockwise
+NET = 264
+FREE, CARRY, PASS, SHOT, WRIST, SLAP, DRIVE, SWING, DUMP, GOALIE = range(10)          # what the carrier is at
+G, OFF = 0, 255                                                                       # positions: goalie, off the ice
+# a hold's length by a random 0-31: 16 x its half-life count, -log2(1 - (i + .5) / 32)
+HOLD = (0, 1, 2, 3, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 17, 18, 20, 22, 24, 26, 28, 31, 33, 37, 41, 45, 51, 59, 71, 96)
+
+
+def hyp(x, y):
+    x, y = abs(x), abs(y)
+    return x + (3 * y >> 3) if x > y else y + (3 * x >> 3)
+
+
+def dir8(dx, dy):
+    """The nearest of the 8 directions: a diagonal when the shorter side is over tan 22.5 of the longer."""
+    x, y = abs(dx), abs(dy)
+    if 128 * min(x, y) > 53 * max(x, y):
+        return (1 if dy > 0 else 3) if dx > 0 else (7 if dy > 0 else 5)
+    if x > y:
+        return 2 if dx > 0 else 6
+    return 4 if dy < 0 else 0
+
+
+def div(a, b):
+    """divs: toward zero."""
+    return int(abs(a) // abs(b)) * (1 if (a < 0) == (b < 0) else -1)
+
+
+class Sk:
+    __slots__ = ("x", "y", "vx", "vy", "anim", "pos", "flags", "face", "left", "shp", "wt", "k")
+
+
+class Brain:
+    def __init__(self, team, seed=1):
+        self.mine, self.theirs = (range(6), range(6, 12)) if team == 0 else (range(6, 12), range(6))
+        self.seed, self.frame = seed & 0xFFFF, 1000
+        self.phase, self.t = FREE, 0
+        self.c_left = self.mate = self.passer = self.relief = 0
+        self.lastx = self.lasty = self.stuck = 0
+        self.hold = self.draws = self.shoot_ok = 0
+        self.drawn = self.plan = self.cross_slap = self.cross_side = self.plan_f = 0
+        self.cross_aim = -1                          # none
+        self.open_shot = self.slap_aim = 0
+        self.slap75 = -1                             # not drawn on this visit to the zone
+        self.cycle = 0
+        self.gk_on = self.gk_take = self.poke_seen = self.poked = self.back_c = self.switch_b = self.faceoff_f = 0
+        self.gk_n = self.gk_wait = self.gk_b = self.b_down = self.poke_pick = self.cb_at = self.cb = self.waited = 0
+        self.events = None                           # the harness's only: shots by kind
+
+    # ---- small things
+
+    def rnd(self):
+        self.seed = (self.seed * 25173 + 13849) & 0xFFFF
+        return self.seed >> 8
+
+    def since(self, f):
+        return (self.frame - f) & 0xFFFF
+
+    def go(self, dx, dy):
+        return PADS[dir8(dx, dy)]
+
+    def view(self, d):
+        """A direction seen as attacking up the screen."""
+        return PADS[d if self.s > 0 else d ^ 4]
+
+    def shot(self, kind):
+        self.phase, self.t = SHOT, 0
+        if self.events is not None:
+            self.events.append(kind)
+
+    def set(self, phase):
+        self.phase, self.t = phase, 0
+
+    def off_line(self, q):
+        """How far their goalie is off the line from the carrier to the net: (|cross|, the line's length)."""
+        m = self.m
+        ny = self.s * NET - m.y
+        return abs((q.x - m.x) * ny + (q.y - m.y) * m.x), hyp(m.x, ny)
+
+    def open(self, by=5):
+        c, L = self.off_line(self.g)
+        return c >= by * L
+
+    def off(self, q):
+        return q.pos == G or q.pos == OFF
+
+    def on_path(self, o, dx, dy, L, wide):
+        """Skater o within wide of the line from the carrier along (dx, dy), between its ends."""
+        ox, oy = o.x - self.m.x, o.y - self.m.y
+        d = ox * dx + oy * dy
+        return 0 < d < L * L and abs(ox * dy - oy * dx) < wide * L
+
+    # ---- the decision
+
+    def step(self, sk, puck, carrier, ps):
+        self.frame = (self.frame + 1) & 0xFFFF
+        self.sk, self.pk = sk, puck
+        self.owner = carrier if 0 <= carrier < 12 else -1
+        me = next((k for k in self.mine if sk[k].flags & 8 and not (ps and sk[k].pos == OFF)), -1)
+        if me < 0:
+            return 0
+        self.me, self.m = me, sk[me]
+        m = self.m
+        if ps and m.pos == G and self.owner != me:
+            return self.net_front(14, NET if m.y > 0 else -NET)
+        if not ps:
+            a = self.goalie()
+            if a >= 0:
+                return a
+        self.gi = next((k for k in self.theirs if sk[k].pos == G), self.theirs[-1])
+        self.g = sk[self.gi]
+        self.s = 1 if self.g.y > 0 else -1
+        self.ps = ps
+        if self.owner == me and m.pos == G:
+            self.t = self.t + 1 if self.phase == GOALIE else 0
+            self.phase = GOALIE
+            return self.goalie_pass()
+        if self.phase == GOALIE:
+            self.set(FREE)
+        if self.phase == SHOT and self.c_left > 0:
+            self.c_left -= 1
+            self.t += 1
+            return C | self.view(0)
+        if self.owner == me:
+            if self.phase == SHOT and self.t < 15:
+                self.t += 1
+                return 0
+            return self.offence()
+        if self.phase == PASS and self.t < 70 and self.owner < 0:
+            return self.pass_flies()
+        if self.phase not in (FREE, SHOT):
+            self.set(FREE)
+        elif self.phase == SHOT and self.t > 90:
+            self.phase = FREE
+        self.t += 1
+        return self.defence()
+
+    def pass_flies(self):
+        self.t += 1
+        pk = self.pk
+        r = self.m if self.me != self.passer else self.sk[self.mate]
+        if self.relief:                              # no one-timer: at the puck
+            return self.go(pk.x + (pk.vx >> 6) - r.x, pk.y + (pk.vy >> 6) - r.y)
+        dx, dy = r.x - pk.x, r.y - pk.y
+        d = hyp(dx, dy)
+        close = div((pk.vx - r.vx) * dx + (pk.vy - r.vy) * dy, d or 1)
+        if d < 24 or close > 77 and d << 8 < 23 * close:       # there within 23 frames: the C of the one-timer
+            self.shot("pass")
+            self.c_left = 3
+        return self.view(0)
+
+    # ---- the goalie taken against a carrier coming in (GK112)
+
+    def goalie(self):
+        sk, m, pk, me, owner = self.sk, self.m, self.pk, self.me, self.owner
+        gk = next((k for k in self.mine if sk[k].pos == G), -1)
+        if gk < 0:
+            return -1
+        ny = NET if sk[gk].y > 0 else -NET
+        sn = 1 if ny > 0 else -1
+        threat = False
+        if owner in self.theirs:
+            c = sk[owner]
+            out, wide = abs(ny - c.y), abs(c.x)
+            threat = out <= 120 and wide <= 70 and sn * c.vy > 51 or out <= 80 and wide <= 100 \
+                or me == gk and self.since(self.gk_on) == 1 and out <= 140
+        elif owner < 0 and me == gk:
+            threat = hyp(pk.x, pk.y - ny) < 160
+        if me == gk:
+            if owner == me:
+                return -1
+            if threat:
+                self.gk_on = self.frame
+                return self.net_front(14, ny, post=True)
+            self.gk_b ^= 1                           # let go of him: B until another skater is his
+            return B if self.gk_b else 0
+        if threat and not self.gk_wait:
+            self.gk_n = self.gk_n + 1 if self.since(self.gk_take) == 1 else 1
+            self.gk_take = self.frame
+            if self.gk_n > 40:                       # B doesn't bring him: automatic goalies
+                self.gk_wait = 3600
+                return -1
+            return B
+        if self.gk_wait:
+            self.gk_wait -= 1
+        return -1
+
+    def net_front(self, depth, ny, post=False):
+        """The goalie between the puck and the net's middle, depth out."""
+        m, pk = self.m, self.pk
+        dx, dy = pk.x, pk.y - ny
+        L = hyp(dx, dy) or 1
+        d = min(depth, L >> 1)
+        tx, ty = div(d * dx, L), ny + div(d * dy, L)
+        sn = 1 if ny > 0 else -1
+        if post and sn * (ny - pk.y) < 8:            # at or behind the goal line: the post
+            tx, ty = max(-11, min(11, pk.x)), ny - sn * 4
+        tx, ty = tx - m.x, ty - m.y
+        return 0 if hyp(tx, ty) <= 2 else self.go(tx, ty)
+
+    def goalie_pass(self):
+        m, sk = self.m, self.sk
+        if self.t == 0:
+            self.waited = 0
+        near = 999
+        for o in self.theirs:
+            if not self.off(sk[o]):
+                near = min(near, hyp(sk[o].x - m.x, sk[o].y - m.y))
+        if self.t < 45 and near >= 35:
+            self.waited = self.t + 1
+            return 0
+        if self.t < self.waited or (self.t - self.waited) & 15 >= 3:
+            return 0
+        # the mate farthest up with a clear lane; none: the one with the most room
+        best, far, roomy, most = -1, -999, -1, -1
+        up = 1 if m.y < 0 else -1
+        for k in self.mine:
+            q = sk[k]
+            if k == self.me or self.off(q):
+                continue
+            dx, dy = q.x - m.x, q.y - m.y
+            L, clear, room = hyp(dx, dy), True, 999
+            for o in self.theirs:
+                a = sk[o]
+                if self.off(a):
+                    continue
+                r = hyp(a.x - q.x, a.y - q.y)
+                room = min(room, r)
+                if r < 22 or hyp(a.x - m.x, a.y - m.y) < 22 or self.on_path(a, dx, dy, L, 22):
+                    clear = False
+            if clear and up * q.y > far:
+                best, far = k, up * q.y
+            if room > most:
+                roomy, most = k, room
+        k = best if best >= 0 else roomy
+        if k < 0:
+            return 0
+        return B | self.go(sk[k].x - m.x, sk[k].y - m.y)
+
+    # ---- with the puck
+
+    def pass_to(self, k, relief=0):
+        self.mate, self.relief, self.passer = k, relief, self.me
+        self.set(PASS)
+        q = self.sk[k]
+        return B | self.go(q.x - self.m.x, q.y - self.m.y)
+
+    def offence(self):
+        m, g, s, sk = self.m, self.g, self.s, self.sk
+        self.ax, self.ay = ax, ay = s * m.x, s * m.y
+        self.vxa, self.vya = s * m.vx, s * m.vy
+        self.out = out = NET - ay
+        if self.phase in (CARRY, FREE, DRIVE) and not self.ps and 4 < out <= 150 and abs(ax) <= 15 + (230 * out >> 8) \
+                and hyp(g.x, g.y - s * NET) >= 35 and self.open(25):
+            self.set(WRIST)                          # an open net
+            self.open_shot = 1
+        if self.phase != WRIST:
+            self.open_shot = 0
+        if ay < 89:
+            self.slap75 = -1
+        if self.phase in (FREE, SHOT):
+            self.set(CARRY)
+            self.lastx, self.lasty, self.stuck = m.x, m.y, 0
+        self.t += 1
+        self.near, nk = 9999, self.gi
+        for o in self.theirs:
+            if o != self.gi and sk[o].pos != OFF:
+                d = hyp(sk[o].x - m.x, sk[o].y - m.y)
+                if d < self.near:
+                    self.near, nk = d, o
+        self.ahead = s * (sk[nk].y - m.y) > -5
+        if self.phase == CARRY:
+            a = self.carry()
+            if a >= 0:
+                return a
+        if self.phase == DRIVE:
+            if hyp(m.x - g.x, m.y - g.y) > 60:
+                return self.view(1 if self.vxa < 128 + ((ay - 140) * 177 >> 7) else 0)
+            self.set(SWING)
+        if self.phase == SWING:                      # the deke: across, then the shot back
+            lag = 13 if m.left else 16
+            if self.t < lag:
+                return self.view(7)
+            if self.t < lag + 4:
+                return C | self.view(6)
+            self.shot("deke")
+            return self.view(6)
+        if self.phase == PASS:
+            if self.me == self.mate or self.t > 4:   # it never left him, or it has arrived
+                self.set(CARRY)
+                return self.view(0)
+            q = sk[self.mate]
+            return (B if self.t < 3 else 0) | self.go(q.x - m.x, q.y - m.y)
+        if self.phase == WRIST:
+            return self.wrist()
+        if self.phase == DUMP:
+            d = self.view(1 if ax < 0 else 7)
+            if self.t < 4:
+                return C | d
+            self.shot("dump")
+            return d
+        if self.phase == SLAP:
+            if self.t < 36:
+                return C | PADS[self.slap_aim]
+            self.shot("slap")
+            return PADS[self.slap_aim]
+        return 0
+
+    def wrist(self):
+        m, g = self.m, self.g
+        aim = (2 if self.s * g.x < 0 else 6) ^ (0 if self.s > 0 else 4)                 # the side he leaves
+        if self.cross_aim >= 0:
+            aim = self.cross_aim
+        if self.open(8):                             # he is off the line: the side of the line he isn't on
+            ny = self.s * NET - m.y
+            c = (g.x - m.x) * ny + (g.y - m.y) * m.x
+            aim = 6 if (c > 0) == (ny > 0) and c else 2
+        if self.open_shot:
+            aim = 4
+        if self.t < (12 if self.cross_aim >= 0 else 4):
+            return C | PADS[aim]
+        self.shot("wrist")
+        self.cross_aim = -1
+        return PADS[aim]
+
+    def carry(self):
+        m, ax, ay, out = self.m, self.ax, self.ay, self.out
+        if self.t % 30 == 0:                         # stuck: aside for a moment
+            self.stuck = self.stuck + 1 if hyp(m.x - self.lastx, m.y - self.lasty) < 4 else 0
+            self.lastx, self.lasty = m.x, m.y
+        if self.stuck >= 2:
+            if self.t % 30 == 29:
+                self.stuck = 0
+            return self.view(2 if ax < 0 else 6)
+        if 60 <= out <= 100 and abs(ax) < 45:
+            k = self.front_mate()
+            if k >= 0:
+                return self.pass_to(k)
+        a = self.cross_plan()
+        if a >= 0:
+            return a
+        if 170 < ay < NET and abs(ax) >= 140:
+            return self.view(dir8(-ax, max(0, 215 - ay) + 5))
+        a = self.habits()
+        if a >= 0:
+            return a
+        self.relief = 0
+        if 170 < ay < NET - 10 and abs(ax) < 140 and self.shoot_ok and (self.open() or self.rnd() < 8):
+            k = self.slot_shot(False)
+            if k == PASS or k == SLAP:
+                return -1                            # what it set goes on in this same decision
+            if k == WRIST:
+                self.set(WRIST)
+                return -1
+        else:
+            k = 0
+        dx = abs(ax + 45)
+        if self.shoot_ok and 125 < ay < 175 and (dx < 16 and 51 < self.vxa < 230 and self.vya > 384
+                                                 or dx < 26 and 0 < self.vxa < 282 and self.vya > 307):
+            self.set(DRIVE)
+            return -1
+        if ay > 89:
+            return self.zone()
+        if ay < -250 and abs(ax) < 55:               # behind his own net
+            return self.view(dir8((-80 if ax <= 0 else 80) - ax, 10))
+        if ay < 40:
+            return self.view(dir8(-55 - ax, 80))
+        k = min(256, (ay - 40) * 771 >> 8)           # the lane bends in to the gate at (-45, 140)
+        want = (k >> 1) + ((k * 10 >> 8) - 55 - ax) * 8
+        return self.view(1 if self.vxa < want - 31 else 7 if self.vxa > want + 31 else 0)
+
+    def hold_len(self):
+        n = 74 if self.ay < -89 else 53 if self.ay > 89 else 94
+        return max(8, n * HOLD[self.rnd() >> 3] >> 4)
+
+    def habits(self):
+        """People's carrying: nothing for a while, then a pass, a slapshot, a dump-in or the leave to shoot."""
+        ax, ay, out, att = self.ax, self.ay, self.out, self.ay > 89
+        if att and self.frame % 6 == 0 and self.rnd() < 26:
+            k = self.open_mate()
+            if k >= 0:
+                return self.pass_to(k)
+        if self.t <= 1:
+            self.hold, self.shoot_ok, self.draws = self.hold_len(), 0, 0
+        if ay > 200 and abs(ax) < 40:
+            self.shoot_ok = 1
+        if self.t < self.hold:
+            return -1
+        self.hold = self.t + self.hold_len()
+        if att:
+            k = self.open_mate()
+            if k >= 0:
+                return self.pass_to(k)
+        k = self.relief_mate()
+        if k >= 0 and self.rnd() < (205 if ay < -89 else 141 if att else 179):
+            return self.pass_to(k, 1)
+        if ay > 90 and abs(ax) < 35 and 40 < out < (130 if self.m.shp >= 23 else 110):
+            p = 23 if self.m.shp < 13 else 128       # by Shot Power
+            if abs(self.m.vx) < 128:
+                p = p * 85 >> 8
+            if not self.open():
+                p = p * 77 >> 8
+            p = min(230, 2 * p) if self.forehand() else 0
+            if self.rnd() < p:
+                self.slap_aim = self.far_side()
+                self.set(SLAP)
+                return C | self.view(4)
+        if 30 < ay <= 89 and self.near < 40 and self.ahead and self.rnd() < 128:
+            self.set(DUMP)
+            return C | self.view(1 if ax < 0 else 7)
+        if att and not self.shoot_ok:
+            self.draws += 1
+            self.shoot_ok = int(self.rnd() < 102 or self.draws >= 2)
+        return -1
+
+    def cross_plan(self):
+        """On some visits to the zone: across the slot from the wing, then the shot at the side he comes from."""
+        ax, out, m, s = self.ax, self.out, self.m, self.s
+        if self.ay < 89:
+            self.plan = self.drawn = 0
+            return -1
+        strong = m.shp >= 18
+        if not self.drawn:
+            self.drawn, self.plan_f, self.cross_side = 1, self.frame, 0
+            self.plan = int(self.rnd() < (38 if strong else 31))
+            self.cross_slap = int(self.plan and strong and self.rnd() < 154)
+        if not self.plan:
+            return -1
+        if self.since(self.plan_f) > 180:
+            self.plan = 0
+            return -1
+        side = 1 if ax >= 0 else -1
+        if not self.cross_side:
+            if abs(ax) >= 35 and 95 <= out <= 175:
+                self.cross_side = side
+            elif out < 95 or abs(ax) >= 35:
+                self.plan = 0
+                return -1
+            else:
+                return self.view(dir8(side * 60 - ax, 30))
+        sx = self.cross_side
+        if out < 30:
+            self.plan = 0
+            return -1
+        if self.cross_slap and ax * sx < 30 and out < 120 and self.forehand() and self.slot():
+            self.set(SLAP)
+            self.slap_aim = self.far_side()
+            self.plan = self.cross_slap = 0
+            return C | PADS[self.slap_aim]
+        wx, wy = -sx * 384 - self.vxa, 346 - self.vya
+        a = 0 if hyp(wx, wy) < 31 else self.view(dir8(wx, wy))
+        if ax * sx < 0 and out < 95 and (ax * sx < -8 or self.open()):
+            self.set(WRIST)
+            self.cross_aim = 1 if self.vxa > 0 else 7
+            self.plan = 0
+        return a
+
+    def slot(self):
+        return abs(self.ax) < 35 and 40 <= self.out <= 130
+
+    def forehand(self):
+        """Is the net on the stick's side of the way he faces?"""
+        d = (dir8(-self.m.x, self.s * NET - self.m.y) - self.m.face) & 7
+        return (d if self.m.left else -d & 7) < 4
+
+    def far_side(self):
+        side = -self.m.x if abs(self.m.x) >= 8 else self.m.vx or 1
+        return 2 if side > 0 else 6
+
+    def slot_shot(self, passed):
+        """In the slot: a one-timer pass, a strong shooter's slapshot, a wrist shot, or 0."""
+        if not passed:
+            k = self.open_mate()
+            if k >= 0:
+                self.pass_to(k)
+                return PASS
+        if abs(self.m.vx) >= 128 and self.m.shp >= 18 and self.out > 40 and self.slot() and self.forehand():
+            if self.slap75 < 0:
+                self.slap75 = int(self.rnd() < 128)
+            if self.slap75:
+                self.set(SLAP)
+                self.slap_aim = self.far_side()
+                return SLAP
+        return WRIST if self.ay > 200 and abs(self.ax) < 40 and self.open() else 0
+
+    def zone(self):
+        """Nothing else to do in their zone: to the slot when the way is clear, else round the top of it."""
+        ax, m, s, sk = self.ax, self.m, self.s, self.sk
+        dx, dy = -m.x, s * NET - m.y
+        L, clear = hyp(dx, dy), True
+        for o in self.theirs:
+            if not self.off(sk[o]) and self.on_path(sk[o], dx, dy, L, 30):
+                clear = False
+                break
+        if clear:
+            if self.out > 70:
+                return self.view(dir8(-(ax * 102 >> 8), self.out - 62))
+            k = self.open_mate()
+            if k >= 0:
+                return self.pass_to(k)
+            k = self.slot_shot(True)
+            if k == SLAP:
+                return C | PADS[self.slap_aim]
+            if k == WRIST:
+                self.set(WRIST)
+                return 0
+        if not self.cycle or abs(ax - self.cycle * 55) < 20:
+            self.cycle = -1 if ax >= 0 else 1
+        return self.view(dir8(self.cycle * 55 - ax, self.out - 115))
+
+    # ---- whom to pass to
+
+    def crowded(self, q, room):
+        for o in self.theirs:
+            a = self.sk[o]
+            if o != self.gi and a.pos != OFF and hyp(a.x - q.x, a.y - q.y) < room:
+                return True
+        return False
+
+    def open_mate(self):
+        """For a one-timer across the slot, with the goalie on the carrier's side."""
+        m, s, gx = self.m, self.s, self.g.x
+        if not gx * m.x > 0:
+            return -1
+        for k in self.mine:
+            q = self.sk[k]
+            if k == self.me or self.off(q):
+                continue
+            out = NET - s * q.y
+            if not (30 < out < 120 and abs(q.x) < 60 and 30 < abs(q.x - m.x) < 130):
+                continue
+            dx, dy = q.x - m.x, q.y - m.y
+            L = hyp(dx, dy)
+            if L >= 170 or self.crowded(q, 15):
+                continue
+            if not any(self.sk[o].pos != OFF and self.on_path(self.sk[o], dx, dy, L, 5) for o in self.theirs):
+                return k
+        return -1
+
+    def front_mate(self):
+        """In front of the net, from the high slot."""
+        for k in self.mine:
+            q = self.sk[k]
+            if k == self.me or self.off(q):
+                continue
+            out = NET - self.s * q.y
+            if 4 < out < 75 and abs(q.x) < 35 and out <= self.out - 15 and not self.crowded(q, 18) and self.lane(q):
+                return k
+        return -1
+
+    def relief_mate(self):
+        m, s, best = self.m, self.s, -1
+        for k in self.mine:
+            q = self.sk[k]
+            if k == self.me or self.off(q):
+                continue
+            dx, dy = q.x - m.x, q.y - m.y
+            L = hyp(dx, dy)
+            if L >= 170 or s * dy < -30 or best >= 0 and s * q.y <= s * self.sk[best].y or self.crowded(q, 40):
+                continue
+            if not any(self.sk[o].pos != OFF and self.on_path(self.sk[o], dx, dy, L, 22) for o in self.theirs):
+                best = k
+        return best
+
+    def lane(self, q):
+        """A pass to where q will be, past every defender where he will be when it goes by him."""
+        m = self.m
+        T = 6 + (71 * hyp(q.x - m.x, q.y - m.y) >> 8)
+        dx, dy = q.x + (T * q.vx >> 8) - m.x, q.y + (T * q.vy >> 8) - m.y
+        L = hyp(dx, dy) or 1
+        for o in self.theirs:
+            a = self.sk[o]
+            if o == self.gi or self.off(a):
+                continue
+            ox, oy = a.x - m.x, a.y - m.y
+            for _ in range(2):
+                f = 6 + (71 * max(0, min(L, div(ox * dx + oy * dy, L))) >> 8)
+                ox, oy = a.x + (f * a.vx >> 8) - m.x, a.y + (f * a.vy >> 8) - m.y
+            along = div(ox * dx + oy * dy, L)
+            if 0 < along < L and abs(ox * dy - oy * dx) < (30 if along < 70 else 22) * L:
+                return False
+        return True
+
+    # ---- without it
+
+    def defence(self):
+        m, pk, sk, s, me, owner = self.m, self.pk, self.sk, self.s, self.me, self.owner
+        if owner < 0:
+            d = hyp(pk.x - m.x, pk.y - m.y)
+            if pk.z < 0:                             # in the referee's hand
+                self.faceoff_f = self.frame
+                if d >= 40:
+                    return 0
+            if pk.z < 0 or abs(pk.vx) + abs(pk.vy) < 13 and self.since(self.faceoff_f) < 60 and d < 30:
+                self.b_down ^= 1
+                return (B if self.b_down else 0) | self.view(4)
+            return self.loose()
+        if owner in self.mine:
+            return self.view(0)
+        c = sk[owner]
+        ny = -s * 268
+        dx, dy = -c.x, ny - c.y
+        L = hyp(dx, dy) or 1
+        tx = c.x + div(14 * dx, L) + (6 * c.vx >> 8) - m.x         # 14 on the net's side of him, 6 frames on
+        ty = c.y + div(14 * dy, L) + (6 * c.vy >> 8) - m.y
+        cx, cy = c.x - m.x, c.y - m.y
+        dc = hyp(cx, cy)
+        if s * -cy > 10 and dc > 60:
+            return self.behind(c, tx, ty)
+        near = 999
+        for k in self.mine:                          # the nearest of his mates to the carrier
+            if k != me and not self.off(sk[k]):
+                near = min(near, hyp(sk[k].x - c.x, sk[k].y - c.y))
+        if m.pos == G:
+            dc = 999
+        if min(near, dc) + 25 < dc:
+            a = self.off_puck(ny)
+            if a >= 0:
+                return a
+        if dc < 120:
+            a = self.boards(c, dc)
+            if a >= 0:
+                return a
+        rate = cx * (m.vx - c.vx) + cy * (m.vy - c.vy)             # closing, times the distance
+        out = 0
+        if dc < 28:
+            if self.since(self.poke_seen) > 30:
+                self.poke_pick = int(self.rnd() < 154)
+            self.poke_seen = self.frame
+            sp = hyp(c.vx, c.vy)
+            if self.poke_pick and 51 < sp < 410 and self.since(self.poked) > 60 \
+                    and -(c.vx * cx + c.vy * cy) > 66 * (sp * dc >> 8):          # slow, and coming at him
+                self.poked = self.frame
+                return B | self.go(cx, cy)
+        if dc < (70 if abs(c.x) > 95 or abs(c.y) > 250 else 60) and self.frame % 10 == 0 and rate > 205 * dc:
+            out = C                                  # the check, now and then the B of a CB check on it
+            self.cb_at = self.frame + 4 & 0xFFFF
+            self.cb = int(self.rnd() < 77 and c.wt - m.wt < 16)
+        if self.cb and self.cb_at == self.frame:
+            return B
+        if near + 50 < dc and self.frame % 20 == 0:
+            out |= B
+        return out | self.go(tx, ty)
+
+    def behind(self, c, tx, ty):
+        """The carrier is past him: a mate on the right side of the puck, or a burst back."""
+        m, pk, sk, s = self.m, self.pk, self.sk, self.s
+        sx, sy = pk.x + (pk.vx >> 4), pk.y + (pk.vy >> 4)
+        d = hyp(m.x - sx, m.y - sy)
+        if self.since(self.switch_b) >= 20:
+            for k in self.mine:
+                q = sk[k]
+                if k != self.me and not self.off(q) and s * (q.y - c.y) <= 0 and hyp(q.x - sx, q.y - sy) + 10 < d:
+                    self.switch_b = self.frame
+                    return B
+        sp = hyp(m.vx, m.vy)
+        if sp > 128 and self.since(self.back_c) >= 60 and m.vx * tx + m.vy * ty > 181 * (sp * hyp(tx, ty) >> 8):
+            self.back_c = self.frame
+            return C | self.go(tx, ty)
+        return self.go(tx, ty)
+
+    def off_puck(self, ny):
+        """A mate has the carrier: the nearest other opponent."""
+        m, best, d = self.m, -1, 90
+        for o in self.theirs:
+            a = self.sk[o]
+            if o != self.owner and not self.off(a) and abs(ny - a.y) <= 300:
+                r = hyp(a.x - m.x, a.y - m.y)
+                if r < d:
+                    best, d = o, r
+        if best < 0:
+            return -1
+        a = self.sk[best]
+        r = self.boards(a, d)
+        if r >= 0:
+            return r
+        hit = d < 55 and self.frame % 15 == 0 and (a.x - m.x) * (m.vx - a.vx) + (a.y - m.y) * (m.vy - a.vy) > 128 * d
+        return (C if hit else 0) | self.go(a.x + (6 * a.vx >> 8) - m.x, a.y + (6 * a.vy >> 8) - m.y)
+
+    def boards(self, a, d):
+        """An opponent along the boards: from the inside, into them."""
+        m = self.m
+        if abs(a.x) < 95 or abs(a.y) > 260:
+            return -1
+        sx = 1 if a.x > 0 else -1
+        tx, ty = a.x + (6 * a.vx >> 8) - m.x, a.y + (6 * a.vy >> 8) - m.y
+        if sx * (a.x - m.x) >= 6:
+            return (C if d < 50 and self.frame % 10 == 0 else 0) | self.go(tx, ty)
+        return self.go(tx - sx * 30, ty)
+
+    def loose(self):
+        m, pk, sk, s = self.m, self.pk, self.sk, self.s
+        tx, ty = pk.x + (pk.vx >> 5), pk.y + (pk.vy >> 5)          # 8 frames on
+        mine = 999 if m.pos == G else hyp(m.x - tx, m.y - ty)
+        near = 999
+        for k in self.mine:
+            if k != self.me and not self.off(sk[k]):
+                near = min(near, hyp(sk[k].x - tx, sk[k].y - ty))
+        ny = s * 262
+        d = hyp(tx, ty - ny)
+        if d < 32 and hyp(self.g.x - pk.x, self.g.y - pk.y) < 22:  # his goalie has it all but caught: not into him
+            d = d or 1
+            tx, ty = div(tx << 5, d), ny + div(ty - ny << 5, d)
+        out = B if near + 50 < mine and self.frame % 20 == 0 else 0
+        return out | self.go(tx - m.x, ty - m.y)
+
+
+class RomBot:
+    """The brain at a pad of the harness: bot_run's Bot by its step(e) and log."""
+    NAMES = ((UP, "UP"), (DOWN, "DOWN"), (LEFT, "LEFT"), (RIGHT, "RIGHT"), (B, "B"), (C, "C"), (A, "A"))
+
+    def __init__(self, team, version=None):
+        self.team, self.brain, self.log, self.frame = team, None, [], 0
+
+    def step(self, e):
+        if self.brain is None:
+            self.brain = Brain(self.team, e.w(0xD068) | 1)
+            self.brain.events = []
+        self.frame += 1
+        out = self.brain.step(*read(e))
+        for kind in self.brain.events:
+            self.log.append(dict(f=self.frame, ev="shot", kind=kind))
+        self.brain.events.clear()
+        return [n for b, n in self.NAMES if out & b]
+
+
+def read(e):
+    """The reader's block, from the harness's memory."""
+    sk = []
+    for k in range(12):
+        r, q = 0xB04A + 0x80 * k, Sk()
+        q.k, q.x, q.y, q.vx, q.vy = k, e.sw(r), e.sw(r + 0x14), e.sw(r + 0x28) >> 4, e.sw(r + 0x2A) >> 4
+        q.anim, q.pos, q.flags, q.face = e.w(r + 0x58), e.b(r + 0x35), e.b(r + 0x62), e.b(r + 0x55) & 7
+        q.left, q.shp, q.wt = e.b(r + 0x76) & 1, e.b(r + 0x6C), e.b(r + 0x67)
+        sk.append(q)
+    r, p = 0xB04A + 0x80 * 14, type("Puck", (), {})()
+    p.x, p.y, p.z, p.vx, p.vy = e.sw(r), e.sw(r + 0x14), e.sw(r + 0x18), e.sw(r + 0x28) >> 4, e.sw(r + 0x2A) >> 4
+    return sk, p, e.sw(0xB7AA), bool(e.w(0xC2F2) & 0x0400)

@@ -9,13 +9,19 @@ off_b BOT_HV IN.pkl: the bot's ROM from the same states with the same presses: t
 ways ROM FOLDER demo|home|away|together|two|names|lines|playoffs|shootout: that way into a game, who has the pads, START
   on each pad.
 penalty_shots ROM FOLDER person|bot GAME: penalty shots awarded, that side shooting.
-play ROM OUT.json GAME [cpu]: a one-player game (pad 1 idle) from power-on, the bot joining by itself (cpu: nobody on a
-  pad, for the cost without it). Every decision is worked out again in Python from the block the reader made; the block
+play ROM OUT.json GAME [cpu]: a one-player game (pad 1 idle) from power-on, the bot joining by itself (alone: the person's team left to the computer; outside:
+  the same, the decisions made in Python and the ROM's bot costing nothing;
+  alone_home, outside_home: the bot at home; cpu: nobody on a
+  pad, for the cost without it; a last number: only so many frames). Every decision is worked out again in Python from the block the reader made; the block
   against the skaters' records; the buttons the game took from pad 2 against the bot's; the raster lines a decision took.
+made_up ROM SEED [DECISIONS]: the brain alone, its reader switched off in a scratch copy: situations and states of every
+  kind written into its block, each decision against the Python twin; the raster lines by what the carrier is at.
 report OUT.json ..."""
 import json
+import os
 import pickle
 import random
+import re
 import sys
 import zlib
 from collections import Counter
@@ -24,10 +30,11 @@ from pathlib import Path
 import gen_ot_check as G
 import gen_speed_check as S
 import lowload
+import rom_bot_brain
 from cvc_record import teams_for
 from emu import Emu
 
-RB = 0xDEF2 + 0x722
+RB = int(os.environ.get("NHL94_ROMBOT_RAM", "EA00"), 16)          # E614 for the builds with --ram-e614
 OBJ, CONT = 0xB04A, 0xC328
 
 
@@ -62,7 +69,7 @@ def control(rom, out, delay=""):
     put(b"\x4e\xf9" + be("RomBotJoin"), bytes.fromhex("4cdf030f4e75"), 1)
     stub = 0x16FF00
     assert set(b[stub:stub + 16]) == {0xFF}
-    put(b"\x4e\xb9" + be("RomBotJoy2"), b"\x4e\xb9" + stub.to_bytes(4, "big"), 2)
+    put(b"\x4e\xb9" + be("RomBotJoy2"), b"\x4e\xb9" + stub.to_bytes(4, "big"), b.count(b"\x4e\xb9" + be("RomBotJoy2")))     # 1, or 2 with the speed mod's copy
     b[stub:stub + 10] = b"\x4e\xb9" + be("ReadJoy2") + bytes.fromhex("78024e75")
     if delay:                                        # only the time the hooks take when off, in empty instructions
         nop, skip = b"\x4e\x71", b"\x60\x02\x4e\x71"      # 4 cycles; bra over one nop, 10
@@ -122,7 +129,7 @@ def begin(rom, game, folder, nop, seed=True, **options):
         e.run(4, hold=["START"])
         e.run(260)
     h, a = teams_for(game)
-    want = {PLAYMODE: 0, sym["OptNOP"]: nop, TEAM1: h, TEAM2: a, PERLEN: 0, RECORDS: 1, PENALTIES: 2, LINES: 1}
+    want = {PLAYMODE: 0, sym["OptNOP"]: nop, TEAM1: h, TEAM2: a, PERLEN: 0, GOALIE: 0, RECORDS: 1, PENALTIES: 2, LINES: 1}
     want.update({globals()[k]: v for k, v in options.items()})
     for addr, v in want.items():
         e.setw(addr, v)
@@ -189,100 +196,160 @@ def off_b(rom, src):
     print(Path(src).name, dict(tot), flush=True)
 
 
-def steer(dx, dy):
-    if abs(dx) <= 4 and abs(dy) <= 4:
-        return 0
-    p = 0
-    if 2 * abs(dx) > abs(dy):
-        p |= 8 if dx >= 0 else 4
-    if 2 * abs(dy) > abs(dx):
-        p |= 1 if dy >= 0 else 2
-    return p
+def layout():
+    """The bot's block as rombot94.asm lays it out: rbName -> (address, size)."""
+    out = {}
+    for x in (Path(__file__).parent / "romhacks" / "rombot94" / "rombot94.asm").read_text().splitlines():
+        m = re.match(r"rb(\w+)\s+equ\s+rb\+(\d+)\s*;?(\w)?\b", x)
+        if m:
+            out[m[1]] = (RB + int(m[2]), 1 if m[3] == "b" else 2)
+    return out
 
 
-def brain(sk, puck, me, carrier):
-    """RomBotBrain in Python."""
-    if not 0 <= me <= 11:
-        return 0
-    m = sk[me]
-    tx, ty = (0, 264 if m[6] & 0x80 else -264) if carrier == me else puck[:2]
-    return steer(tx - m[0], ty - m[1])
+AT = layout()
+# rb... -> the twin's: signed bytes and words, the pass's skaters kept as records' addresses
+STATE = dict(Seed="seed", Frame="frame", T="t", Mate="mate", Passer="passer", LastX="lastx", LastY="lasty", Hold="hold", PlanF="plan_f",
+             GkOn="gk_on", GkTake="gk_take", PokeSeen="poke_seen", Poked="poked", BackC="back_c", SwitchB="switch_b",
+             Faceoff="faceoff_f", GkWait="gk_wait", CbAt="cb_at", Waited="waited", Phase="phase", CLeft="c_left", Relief="relief",
+             Stuck="stuck", Draws="draws", ShootOK="shoot_ok", Drawn="drawn", Plan="plan", CrossSlap="cross_slap",
+             CrossSide="cross_side", CrossAim="cross_aim", OpenShot="open_shot", SlapAim="slap_aim", Slap75="slap75", Cycle="cycle",
+             GkN="gk_n", GkB="gk_b", BDown="b_down", PokePick="poke_pick", Cb="cb")
+UNSIGNED = {"Seed", "Frame", "PlanF", "GkOn", "GkTake", "PokeSeen", "Poked", "BackC", "SwitchB", "Faceoff", "CbAt"}
+
+
+def state(e):
+    out = {}
+    for k, name in STATE.items():
+        a, n = AT[k]
+        v = e.w(a) if n == 2 else e.b(a)
+        if k in ("Mate", "Passer"):
+            v = (v - AT["Sk"][0]) // 12 if v else 0
+        elif k not in UNSIGNED and v >= 128 << 8 * (n - 1):
+            v -= 256 << 8 * (n - 1)
+        out[name] = v
+    return out
+
+
+def as_block(e):
+    """What the reader should have made of the game's records."""
+    sk, puck, carrier, ps = rom_bot_brain.read(e)
+    return [[q.x, q.y, q.vx, q.vy, q.pos, q.face | q.flags & 8, q.shp, q.wt | q.left << 7] for q in sk], \
+        [puck.x, puck.y, puck.z, puck.vx, puck.vy]
 
 
 def block(e):
-    a, sk = RB + 32, []
-    for k in range(12):
-        q = a + 16 * k
-        sk.append([e.sw(q), e.sw(q + 2), e.sw(q + 4), e.sw(q + 6), e.w(q + 8), e.b(q + 10), e.b(q + 12), e.b(q + 11),
-                   e.b(q + 13), e.b(q + 14), e.b(q + 15)])
-    q = a + 192
-    return sk, [e.sw(q + 2 * i) for i in range(6)]
+    a, sk = AT["Sk"][0], []
+    for q in range(a, a + 144, 12):
+        sk.append([e.sw(q), e.sw(q + 2), e.sw(q + 4), e.sw(q + 6)] + [e.b(q + i) for i in range(8, 12)])
+    return sk, [e.sw(a + 144 + 2 * i) for i in range(5)]
 
 
-def records(e):
-    sk = []
-    for k in range(12):
-        q = OBJ + 0x80 * k
-        sk.append([e.sw(q), e.sw(q + 0x14), e.sw(q + 0x28), e.sw(q + 0x2A), e.w(q + 0x58), e.b(q + 0x35), e.b(q + 0x62),
-                   e.b(q + 0x55), e.b(q + 0x76), e.b(q + 0x6C), e.b(q + 0x67)])
-    q = OBJ + 0x80 * 14
-    return sk, [e.sw(q + o) for o in (0, 0x14, 0x18, 0x28, 0x2A, 0x5E)]
+def objects(sk, puck):
+    out = []
+    for k, r in enumerate(sk):
+        q = rom_bot_brain.Sk()
+        q.k, q.x, q.y, q.vx, q.vy, q.pos, q.shp, q.wt = k, *r[:5], r[6], r[7] & 127
+        q.face, q.flags, q.left = r[5] & 7, r[5] & 8, r[7] >> 7
+        out.append(q)
+    p = type("Puck", (), {})()
+    p.x, p.y, p.z, p.vx, p.vy = puck
+    return out, p
 
 
-def play(rom, out, game, kind="bot"):
+def play(rom, out, game, kind="bot", frames=45000):
     lowload.gentle()
     out = Path(out)
-    e, sym = begin(rom, game, out.parent / "setup" / out.stem, 1)
+    home = kind.endswith("_home")                    # the bot's team at home, the person the visitor
+    kind = kind.replace("_home", "")
+    outside = kind == "outside"
+    if outside:                                      # a scratch copy whose bot has no reader or brain: Python presses
+        b, sym = bytearray(Path(rom).read_bytes()), symbols(Path(rom).with_suffix(".sym"))
+        b[sym["rombotread"]:sym["rombotread"] + 2] = b"\x4e\x75"
+        b[sym["rombotbrain"]:sym["rombotbrain"] + 6] = b"\x10\x38" + (RB + 1).to_bytes(2, "big") + b"\x4e\x75"
+        names, rom = Path(rom).with_suffix(".sym").read_bytes(), out.with_suffix(".bin")
+        rom.write_bytes(b)
+        rom.with_suffix(".sym").write_bytes(names)
+    e, sym = begin(rom, game, out.parent / "setup" / out.stem, 2 if home else 1)
     lj2 = sym["lj2"]
-    tot, lines, loops = Counter(), [], Counter()
-    f, n0, p0, vs0, rec = 0, e.w(RB + 4), e.w(S.PROBE + 6), None, records(e)
+    tot, lines, loops, phases, hooks = Counter(), [], Counter(), Counter(), []
+    f, n0, p0, vs0, rec = 0, e.w(RB + 4), e.w(S.PROBE + 6), None, as_block(e)
+    twin, team, hand = None, None, None
     pad0, wrong, br = e.b(RB + 1), [], Breaks(e)
     whole = False                                    # the last loop had ended when the frame did
-    while f < 45000 and e.w(0xC466) < 3:
+    while f < int(frames) and e.w(0xC466) < 3:
         if kind == "cpu" and f % 60 == 0:
             S.pads_off(e)
+        if kind in ("alone", "outside") and f % 10 == 0 and e.b(RB):       # the person's team left to the computer
+            e.setw(CONT, 0)
+            for k in range(6, 12) if home else range(6):
+                a = OBJ + 0x80 * k + 0x62
+                e.setb(a, e.b(a) & ~8)
         e.run(1, hold=br.hold())
         f += 1
         if f % 600 == 0:
             lowload.breathe()
         n, p = e.w(RB + 4), e.w(S.PROBE + 6)
+        if outside:
+            hand = hand or rom_bot_brain.Brain(0 if home else 1)
+            e.setw(RB, e.b(RB) << 8 | hand.step(*rom_bot_brain.read(e)))
+            n0 = n
         if p != p0:
             vs = e.w(S.PROBE)
             if (p - p0) & 0xFFFF == 1 and vs0 is not None and not e.b(0xFFF7) and not e.b(0xC2EA) & 1:
                 loops[(vs - vs0) & 0xFFFF] += 1
             p0, vs0 = p, vs
-        new = records(e)
-        if n != n0:
+        new = as_block(e)
+        if n != n0 and not e.w(AT["Hv1"][0]) or not e.w(AT["Hv1"][0]) and twin is not None:
+            tot["read in mid-decision, left out"] += 1     # the frame ended inside one: the twin starts again after it
+            twin, n0 = None, n
+        elif n != n0:
             if (n - n0) & 0xFFFF == 1:
                 sk, puck = block(e)
                 me, carrier, pad = e.sw(RB + 6), e.sw(RB + 8), e.b(RB + 1)
                 tot["decisions"] += 1
-                ok = brain(sk, puck, me, carrier) == pad
-                tot["buttons as Python's"] += ok
-                if not ok and len(wrong) < 5:
-                    wrong.append([sk[me] if 0 <= me < 12 else None, puck, me, carrier, pad])
+                now = state(e)
+                if twin is None or team != e.b(RB + 14) or now["frame"] == 1001:      # it has joined: from its own state
+                    team = e.b(RB + 14)
+                    twin = rom_bot_brain.Brain(team - 1)
+                    twin.__dict__.update(now)
+                    tot["twin started"] += 1
+                else:
+                    was = dict(twin.__dict__)
+                    got = twin.step(*objects(sk, puck), carrier, bool(e.b(AT["Shot1"][0])))
+                    diff = {k: (v, getattr(twin, k)) for k, v in now.items() if getattr(twin, k) != v}
+                    ok = got == pad and not diff
+                    tot["decisions checked"] += 1
+                    tot["buttons and state as Python's"] += ok
+                    phases[twin.phase] += 1
+                    if not ok:
+                        if len(wrong) < 6:
+                            wrong.append(dict(rom=pad, python=got, state=diff, phase=was["phase"], t=was["t"], frame=was["frame"], sk=sk,
+                                              puck=puck, carrier=carrier, team=team, was={k: was[k] for k in STATE.values()}))
+                        twin.__dict__.update(now)
                 if whole:
                     tot["block to compare"] += 1
-                    tot["block as the records"] += (sk, puck) == rec
+                    tot["block as the records"] += ([q[:6] for q in sk], puck) == ([q[:6] for q in rec[0]], rec[1])
+                    tot["ratings as the records' (1 skater a loop)"] += [q[6:] for q in sk] == [q[6:] for q in rec[0]]
                 if 0 <= me < 12 and p == e.w(S.PROBE + 6) and not e.b(0xFFF7):
                     tot["his turn came"] += 1
                     tot["the game took his buttons"] += e.w(lj2) & 0xFF in (pad, pad0)
                     tot["the game took this loop's"] += e.w(lj2) & 0xFF == pad
                     tot["has the puck"] += carrier == me
                     tot["near the puck"] += abs(sk[me][0] - puck[0]) + abs(sk[me][1] - puck[1]) < 40
-                    tot["on the bot's team"] += (me >= 6) + 1 == e.w(RB + 14)
-                    if not tot["his turn came"] % 7:
-                        lines.append((S.line(e.w(RB + 12)) - S.line(e.w(RB + 10))) % 262)
+                    tot["on the bot's team"] += (me >= 6) + 1 == e.b(RB + 14)
+                    lines.append((S.line(e.w(RB + 12)) - S.line(e.w(RB + 10))) % 262)
+                    hooks.append(S.line(e.w(RB + 10)))
                 pad0 = pad
             else:
                 tot["frames with more than one decision"] += 1
+                twin = None
             n0 = n
         rec = new
         whole = e.w(S.PROBE + 10) == e.w(S.PROBE)      # no loop under way: the running loop's start is the finished one's
         if f in (900, 1500) or f == 2400:
             e.screenshot(out.parent / "setup" / out.stem / f"f{f}.png")
     res = dict(rom=Path(rom).stem, kind=kind, game=game, frames=f, period=e.w(0xC466), on=e.b(RB), teams=[e.w(CONT), e.w(CONT + 2)],
-               human=e.w(RB + 2), tot=tot, wrong=wrong, lines=lines, loops={str(k): v for k, v in loops.items()},
+               human=e.w(RB + 2), tot=tot, wrong=wrong, lines=lines, phases=phases, hooks=hooks, loops={str(k): v for k, v in loops.items()},
                goals=[e.w(0xC6DA), e.w(0xCA3E)], shots=[e.w(0xC6CE), e.w(0xCA32)], checks=[e.w(0xC6DE), e.w(0xCA42)])
     out.write_text(json.dumps(res))
     print(out.stem, "done", flush=True)
@@ -394,6 +461,127 @@ def penalty_shots(rom, out, shooter, game):
             break
 
 
+def situation(r):
+    """A made-up block and state: anywhere, or people gathered as in play; every phase and plan."""
+    near = r.random() < .6
+    end = r.choice((-1, 1))                          # the end the play is at
+    px, py = r.randint(-120, 120), end * r.randint(60, 275) if r.random() < .75 else r.randint(-60, 60)
+    v = lambda: 0 if r.random() < .2 else int(r.gauss(0, 380))
+    sk, side = [], r.choice((-1, 1))
+    for k in range(12):
+        goalie = k % 6 == 0
+        if goalie:
+            net = side if k else -side
+            x, y = (r.randint(-22, 22), net * r.randint(225, 266)) if r.random() < .85 else (r.randint(-90, 90), net * r.randint(120, 270))
+        elif near:
+            x, y = px + int(r.gauss(0, 50)), py + int(r.gauss(0, 50))
+        else:
+            x, y = r.randint(-128, 128), r.randint(-290, 290)
+        pos = 0 if goalie else 255 if r.random() < .06 else k % 6
+        sk.append([max(-130, min(130, x)), max(-295, min(295, y)), v(), v(), pos, r.randint(0, 7), r.choice((0, 6, 12, 13, 17, 18, 22, 23, 30)),
+                   r.randint(0, 25) | r.getrandbits(1) << 7])
+    team = r.choice((1, 2))
+    base = 6 * (team - 1)
+    me = base + (0 if r.random() < .15 else r.randint(1, 5))
+    if sk[me][4] == 255 and r.random() < .8:
+        sk[me][4] = 1
+    if r.random() < .99:
+        sk[me][5] |= 8
+    q = r.random()
+    carrier = me if q < .55 else -1 if q < .72 else r.randint(0, 11)
+    puck = [px, py, r.choice((0, 0, 0, 5, 20, -8)), v() * r.choice((0, 1, 3)), v() * r.choice((0, 1, 3))]
+    if carrier >= 0:
+        puck[:2] = [sk[carrier][0] + r.randint(-9, 9), sk[carrier][1] + r.randint(-9, 9)]
+    near_by = lambda f: (f - r.choice((0, 1, 2, 4, 19, 20, 21, 29, 30, 31, 59, 60, 61, 121, 500, 40000))) & 0xFFFF
+    frame = r.choice((r.randint(0, 65535), 60 * r.randint(0, 1000) - 1)) & 0xFFFF
+    b = lambda p=.5: int(r.random() < p)
+    st = dict(seed=r.randint(0, 65535), frame=frame, t=r.choice((r.randint(0, 50), r.randint(0, 130), 29, 28, 59)), mate=base + r.randint(0, 5),
+              passer=me if b(.8) else base + r.randint(0, 5), lastx=sk[me][0] + r.randint(-9, 9), lasty=sk[me][1] + r.randint(-9, 9),
+              hold=r.randint(0, 120), waited=r.randint(0, 46), gk_wait=r.choice((0, 0, 0, 1, 900)), cb_at=(frame + r.choice((1, 1, 2, 4))) & 0xFFFF,
+              phase=r.choice((0, 1, 1, 1, 1, 1, 2, 3, 4, 5, 6, 7, 8, 9)), c_left=r.choice((0, 0, 1, 3)), relief=b(), stuck=r.choice((0, 0, 1, 2)),
+              draws=r.randint(0, 2), shoot_ok=b(.7), drawn=b(.7), plan=b(.4), cross_slap=b(), cross_side=r.choice((-1, 0, 1)),
+              cross_aim=r.choice((-1, 1, 7)), open_shot=b(.2), slap_aim=r.choice((2, 6)), slap75=r.choice((-1, 0, 1)),
+              cycle=r.choice((-1, 0, 1)), gk_n=r.choice((1, 39, 40)), gk_b=b(), b_down=b(), poke_pick=b(), cb=b(.3))
+    for k in ("plan_f", "gk_on", "gk_take", "poke_seen", "poked", "back_c", "switch_b", "faceoff_f"):
+        st[k] = near_by(frame)
+    return sk, puck, carrier, team, int(r.random() < .06), st
+
+
+def made_up(rom, seed, n=20000):
+    lowload.gentle()
+    r, folder = random.Random(int(seed)), Path(rom).parent / "made_up"
+    folder.mkdir(exist_ok=True)
+    sym, b = symbols(Path(rom).with_suffix(".sym")), bytearray(Path(rom).read_bytes())
+    a = sym["rombotread"]
+    b[a:a + 2] = b"\x4e\x75"                         # rts: no reading
+    copy = folder / f"noread{seed}.bin"
+    copy.write_bytes(b)
+    copy.with_suffix(".sym").write_bytes(Path(rom).with_suffix(".sym").read_bytes())
+    e, _ = begin(copy, 3, folder / f"setup{seed}", 1)
+    while e.w(0xC2EA) & 0x0D0D or not e.w(RB + 4):
+        e.run(1)
+    base, tot, lines, wrong, asked, lost = e.serialize(), Counter(), {}, [], None, 0
+    hv0, hv1, at = AT["Hv0"][0], AT["Hv1"][0], AT["Sk"][0]
+    while tot["decisions checked"] < int(n):
+        e.run(1)
+        done = (e.w(RB + 4) - asked[0]) & 0xFFFF if asked else 0
+        if asked and done == 1 and e.w(hv1):
+            _, sk, puck, carrier, team, ps, st = asked
+            twin = rom_bot_brain.Brain(team - 1)
+            twin.__dict__.update(st)
+            got, now, pad = twin.step(*objects(sk, puck), carrier, bool(ps)), state(e), e.b(RB + 1)
+            diff = {k: (v, getattr(twin, k)) for k, v in now.items() if getattr(twin, k) != v}
+            tot["decisions checked"] += 1
+            tot["as Python's"] += got == pad and not diff
+            own = carrier in twin.mine
+            kind = ("puck: " + "free carry pass shot wrist slap drive swing dump goalie".split()[st["phase"]]) if carrier == getattr(twin, "me", -2) \
+                else "a mate has it" if own else "loose" if carrier < 0 else "theirs"
+            lines.setdefault(kind, []).append((S.line(e.w(hv1)) - S.line(e.w(hv0))) % 262)
+            if (got != pad or diff) and len(wrong) < 6:
+                wrong.append((kind, "rom", pad, "python", got, diff, "t", st["t"], "me", sk[twin.me] if hasattr(twin, "me") else None, "ps", ps))
+        lost = lost + 1 if not done else 0
+        if asked and lost > 5 or e.b(0xFFF7) or tot["decisions checked"] % 900 == 899:
+            e.unserialize(base)                      # a stoppage: back into play
+            lost = 0
+            e.run(1)
+        if tot["decisions checked"] % 600 == 0:
+            lowload.breathe()
+        if not e.w(hv1):                             # one under way: not now
+            asked = None
+            continue
+        sk, puck, carrier, team, ps, st = situation(r)
+        for k, q in enumerate(sk):
+            for i in range(4):
+                e.setw(at + 12 * k + 2 * i, q[i] & 0xFFFF)
+            e.setw(at + 12 * k + 8, q[4] << 8 | q[5])
+            e.setw(at + 12 * k + 10, q[6] << 8 | q[7])
+        for i, v in enumerate(puck):
+            e.setw(at + 144 + 2 * i, v & 0xFFFF)
+        byte = {}
+        for k, name in STATE.items():
+            v, (x, size) = st[name], AT[k]
+            if k in ("Mate", "Passer"):
+                v = at + 12 * v
+            if size == 2:
+                e.setw(x, v & 0xFFFF)
+            else:
+                byte[x] = v & 0xFF
+        for x in sorted(byte):
+            if not x & 1:
+                e.setw(x, byte[x] << 8 | byte.get(x + 1, 0))
+        e.setw(RB + 8, carrier & 0xFFFF)
+        e.setw(RB + 14, team << 8)
+        e.setw(AT["Shot1"][0], ps << 8)
+        asked = (e.w(RB + 4), sk, puck, carrier, team, ps, st)
+    print("made up", seed, dict(tot))
+    for w in wrong:
+        print("   ", *w)
+    for k, v in sorted(lines.items()):
+        v.sort()
+        print(f"    {k:14s} {len(v):6d} times; lines: median {v[len(v) // 2]}, 99% {v[int(len(v) * .99)]}, most {v[-1]}")
+    sys.stdout.flush()
+
+
 def report(files):
     for x in files:
         r = json.loads(Path(x).read_text())
@@ -402,8 +590,10 @@ def report(files):
         L = sorted(r["lines"])
         print(f"{r['rom']} {r['kind']} game {r['game']}: bot on {r['on']}, pads' teams {r['teams']}, a person on pad 2 {r['human']}; "
               f"to period {r['period'] + 1}, {r['frames']} frames; goals {r['goals']}, shots {r['shots']}, checks {r['checks']}")
-        print("   late loops %.2f%% of %d;" % (100 * late / n, n), "a decision's lines: median %d, 99%% within %d" % (L[len(L) // 2], L[int(len(L) * .99)]) if L else "")
-        print("  ", r["tot"], r["wrong"] or "")
+        print("   late loops %.2f%% of %d;" % (100 * late / n, n), "a decision's lines: median %d, 99%% within %d, most %d" % (L[len(L) // 2], L[int(len(L) * .99)], L[-1]) if L else "")
+        print("  ", r["tot"])
+        for w in r["wrong"]:
+            print("     differs:", {k: v for k, v in w.items() if k not in ("sk", "puck", "was")})
 
 
 if __name__ == "__main__":

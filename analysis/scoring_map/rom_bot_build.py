@@ -2,7 +2,8 @@
 as a mod of its own, the hooks put in here (each the size of what it replaces, so no address in the game moves).
 
 python rom_bot_build.py DISASM_COPY MODS...    e.g. speed,rombot (to play), perfprobe,speed and perfprobe,speed,rombot
-(to measure). The ROMs land in DISASM_COPY/output/nhl94-<mods>.bin. The disassembly's own files are never changed."""
+(to measure). --ram-e614: the bot's memory at $FFE614, for the check with the
+bot off only (the timing probe's log lies over $FFEA00 there). The ROMs land in DISASM_COPY/output/nhl94-<mods>.bin. The disassembly's own files are never changed."""
 import json
 import shutil
 import subprocess
@@ -26,11 +27,15 @@ HOOKS = [       # file, what stands there (once, after the label), what goes in
 def lay(disasm):
     mod = disasm / "mods" / "rombot"
     (mod / "src").mkdir(parents=True, exist_ok=True)
-    shutil.copy(HERE / "rombot94.asm", mod / "src" / "rombot94.asm")
+    for f in ("rombot94.asm", "brain94.asm"):
+        s = (HERE / f).read_bytes()
+        if "--ram-e614" in sys.argv:                 # rom_bot_check.py off_a / off_b: clear of the timing probe's log
+            s = s.replace(b"PALflag+$B0E", b"PALflag+$722")
+        (mod / "src" / f).write_bytes(s)
     (mod / "README.md").write_text("The ROM bot of the NHL94 Match Viewer project.\n")
     (mod / "mod.json").write_text(json.dumps(dict(
         title="ROM bot", code="ROMBOT", section="developer", source="NHL94 Match Viewer project",
-        about="The computer's team played by a bot through controller 2.", includeHigh=["rombot94.asm"],
+        about="The computer's team played by a bot through controller 2.", includeHigh=["rombot94.asm", "brain94.asm"],
         conflicts=["cpu"]), indent=1))
     with tempfile.TemporaryDirectory() as tmp:
         for f in {h[0] for h in HOOKS}:
@@ -55,7 +60,7 @@ def lay(disasm):
 if __name__ == "__main__":
     disasm = Path(sys.argv[1])
     lay(disasm)
-    for mods in sys.argv[2:]:
+    for mods in (x for x in sys.argv[2:] if x[0] != "-"):
         r = subprocess.run(["node", "tools/build.js", "--mods", mods], cwd=disasm, capture_output=True, text=True)
         log = r.stdout + r.stderr
         print(mods, "exit", r.returncode)

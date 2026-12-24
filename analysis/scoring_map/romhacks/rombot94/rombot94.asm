@@ -8,9 +8,9 @@
 ;		four tests of cont2team -> rbHuman	line changes, the goalie pull, name entry: the bot's team as
 ;							the computer's
 
-RB_VERSION	equ	0					;0: the empty frame (skates at the puck)
+RB_VERSION	equ	1					;ROM Bot 1 (from GENS Bot 114): brain94.asm
 
-rb		equ	PALflag+$722				;to PALflag+$80D: clear of the disassembly's mods
+rb		equ	PALflag+$B0E				;$FFEA00 to $FFEAE5: NOSE4Web keeps it clear
 rbOn		equ	rb+0					;b the bot has pad 2
 rbPad		equ	rb+1					;b its buttons, 1 = held: up down left right B C A Start
 rbHuman		equ	rb+2					;w cont2team when a person has pad 2, else 0
@@ -19,22 +19,61 @@ rbMe		equ	rb+6					;w its skater 0-11, negative = none
 rbCarrier	equ	rb+8					;w the puck's carrier, negative = loose
 rbHv0		equ	rb+10					;w the beam when the read began
 rbHv1		equ	rb+12					;w and when the decision was made
-rbTeam		equ	rb+14					;w its team 1 / 2
-rbSpare		equ	rb+16					;16 bytes for the brain
-rbSk		equ	rb+32					;12 skaters, rkSize bytes each
+rbTeam		equ	rb+14					;b its team 1 / 2
+rbSeed		equ	rb+16					;w its dice
+rbFrame		equ	rb+18					;w decisions, its clock
+rbT		equ	rb+20					;w frames at what the carrier is at
+rbMate		equ	rb+22					;w the pass: to whom, by whom (records)
+rbPasser	equ	rb+24					;w
+rbLastX		equ	rb+26					;w where he was 30 frames before
+rbLastY		equ	rb+28					;w
+rbHold		equ	rb+30					;w he decides again at this rbT
+rbPlanF		equ	rb+32					;w rbFrame when: the visit to the zone began
+rbGkOn		equ	rb+34					;w the goalie was his
+rbGkTake	equ	rb+36					;w B to take the goalie
+rbPokeSeen	equ	rb+38					;w a poke was near
+rbPoked		equ	rb+40					;w a poke
+rbBackC		equ	rb+42					;w a burst back
+rbSwitchB	equ	rb+44					;w B behind the play
+rbFaceoff	equ	rb+46					;w the puck was in the referee's hand
+rbGkWait	equ	rb+48					;w frames till it tries the goalie again
+rbCbAt		equ	rb+50					;w rbFrame for a check's B
+rbWaited	equ	rb+52					;w the goalie's wait before a pass
+rbPhase		equ	rb+54					;b ph..., what the carrier is at
+rbCLeft		equ	rb+55					;b frames of a one-timer's C
+rbRelief	equ	rb+56					;b 1 the pass is no one-timer
+rbStuck		equ	rb+57					;b
+rbDraws		equ	rb+58					;b
+rbShootOK	equ	rb+59					;b he may shoot
+rbDrawn		equ	rb+60					;b the visit's plan is drawn
+rbPlan		equ	rb+61					;b 1 across the slot
+rbCrossSlap	equ	rb+62					;b
+rbCrossSide	equ	rb+63					;b
+rbCrossAim	equ	rb+64					;b -1 none
+rbOpenShot	equ	rb+65					;b
+rbSlapAim	equ	rb+66					;b
+rbSlap75	equ	rb+67					;b -1 not drawn
+rbCycle		equ	rb+68					;b
+rbGkN		equ	rb+69					;b
+rbGkB		equ	rb+70					;b
+rbBDown		equ	rb+71					;b
+rbPokePick	equ	rb+72					;b
+rbCb		equ	rb+73					;b
+rbTurn		equ	rb+75					;b whose ratings are read next
+rbState		equ	rbSeed					;cleared when the bot joins
+rbStateEnd	equ	rb+74
+rbShot1		equ	rb+74					;b a penalty shot
+rbSk		equ	rb+76					;12 skaters, rkSize bytes each
 rkX		equ	0
 rkY		equ	2
-rkVX		equ	4
+rkVX		equ	4					;1/256 a frame
 rkVY		equ	6
-rkAnim		equ	8
-rkPos		equ	10					;b 0 G 1 LD 2 RD 3 LW 4 C 5 RW, $FF off
-rkFace		equ	11					;b 0-7
-rkFlags		equ	12					;b pflags (bit pfgoal: shoots at the top net)
-rkHand		equ	13					;b byte $76: bit 0 shoots left
-rkShot		equ	14					;b shotspd
-rkWeight	equ	15					;b
-rkSize		equ	16
-rbPuck		equ	rbSk+12*rkSize				;x, y, z, vx, vy, nopuck (words); ends at rb+236
+rkPos		equ	8					;b 0 G 1 LD 2 RD 3 LW 4 C 5 RW, $FF off
+rkBits		equ	9					;b 0-2 facing, 3 a person's skater
+rkShot		equ	10					;b shotspd
+rkWeight	equ	11					;b, bit 7: shoots left
+rkSize		equ	12
+rbPuck		equ	rbSk+12*rkSize				;x, y, z, vx, vy (words)
 
 	even
 RomBotName	dc.b	'ROMBOT94'				;the helper finds the bot by this
@@ -57,6 +96,15 @@ RomBotJoin								;the end of FigureJoy: movem / rts after this
 	sub.w	d0,d1						;the other team
 	move.w	d1,(cont2team).w
 	st	(rbOn).w
+	lea	(rbState+2).w,a0				;the brain from the start; its dice go on from the last
+	moveq	#(rbStateEnd-rbState-2)/2-1,d1			;game's, stirred by the beam
+.c	clr.w	(a0)+
+	dbf	d1,.c
+	move.w	(HVcount).l,d1
+	eor.w	d1,(rbSeed).w
+	move.w	#1000,(rbFrame).w
+	move.b	#-1,(rbCrossAim).w
+	move.b	#-1,(rbSlap75).w
 .x	bsr.s	RomBotHuman
 	movem.l	(sp)+,d0-d3/a0-a1
 	rts
@@ -85,14 +133,15 @@ RomBotFrame								;once a game loop, d7 = its frames
 	beq.s	.x
 	tst.w	(cont2team).w
 	beq.s	.x						;highlights of other games: no pads
-	movem.l	d0-d7/a0-a3,-(sp)
+	movem.l	d0-d7/a0-a6,-(sp)
+	clr.w	(rbHv1).w					;0 = a decision under way, for the checks
 	move.w	(HVcount).l,(rbHv0).w
 	bsr.s	RomBotRead
 	bsr.w	RomBotBrain
 	move.b	d0,(rbPad).w
-	move.w	(HVcount).l,(rbHv1).w
 	addq.w	#1,(rbCount).w
-	movem.l	(sp)+,d0-d7/a0-a3
+	move.w	(HVcount).l,(rbHv1).w
+	movem.l	(sp)+,d0-d7/a0-a6
 .x	jmp	(PenaltyManager).l
 
 ;	---- the reader: every address of the game's is here or above ----
@@ -101,82 +150,62 @@ RomBotRead
 	lea	(SortCords).w,a0
 	lea	(rbSk).w,a1
 	moveq	#11,d0
+	moveq	#7,d2
+	moveq	#8,d3						;pfjoycon's bit
 .0	move.w	Xpos(a0),(a1)+
 	move.w	Ypos(a0),(a1)+
-	move.l	Xvel(a0),(a1)+					;and Yvel
-	move.w	SPA(a0),(a1)+
+	move.w	Xvel(a0),d1
+	asr.w	#4,d1
+	move.w	d1,(a1)+
+	move.w	Yvel(a0),d1
+	asr.w	#4,d1
+	move.w	d1,(a1)+
 	move.b	position+1(a0),(a1)+
-	move.b	facedir+1(a0),(a1)+
-	move.b	pflags(a0),(a1)+
-	move.b	$76(a0),(a1)+
-	move.b	shotspd(a0),(a1)+
-	move.b	weight(a0),(a1)+
+	move.b	pflags(a0),d1
+	and.b	d3,d1
+	move.b	facedir+1(a0),d4
+	and.b	d2,d4
+	or.b	d4,d1
+	move.b	d1,(a1)+
+	addq.l	#2,a1						;shot power, weight, hand: below
 	lea	SCstruct(a0),a0
 	dbf	d0,.0
+	moveq	#0,d1						;those of one skater a loop: they change with the lines only
+	move.b	(rbTurn).w,d1
+	subq.b	#1,(rbTurn).w
+	bpl.s	.1
+	move.b	#11,(rbTurn).w
+.1	move.w	d1,d0
+	lsl.w	#7,d0						;times SCstruct
+	lea	(SortCords).w,a0
+	adda.w	d0,a0
+	mulu	#rkSize,d1
+	lea	(rbSk).w,a1
+	adda.w	d1,a1
+	move.b	shotspd(a0),rkShot(a1)
+	move.b	weight(a0),d1
+	btst	#0,$76(a0)
+	beq.s	.2
+	or.b	#$80,d1
+.2	move.b	d1,rkWeight(a1)
+	lea	(rbPuck).w,a1
 	lea	(SortCords+(puckscnum*SCstruct)).w,a0
 	move.w	Xpos(a0),(a1)+
 	move.w	Ypos(a0),(a1)+
 	move.w	Zpos(a0),(a1)+
-	move.l	Xvel(a0),(a1)+
-	move.w	nopuck(a0),(a1)+
+	move.w	Xvel(a0),d1
+	asr.w	#4,d1
+	move.w	d1,(a1)+
+	move.w	Yvel(a0),d1
+	asr.w	#4,d1
+	move.w	d1,(a1)+
 	move.w	(puckc).w,(rbCarrier).w
 	move.w	(c2playernum).w,(rbMe).w
-	move.w	(cont2team).w,(rbTeam).w
+	move.b	(cont2team+1).w,(rbTeam).w
+	moveq	#0,d1
+	move.w	(sflags4).w,d0
+	btst	#10,d0
+	beq.s	.3
+	moveq	#1,d1
+.3	move.b	d1,(rbShot1).w
 	rts
-
-;	---- the brain: the block in, d0 = buttons out ----
-
-RomBotBrain
-	moveq	#0,d0
-	move.w	(rbMe).w,d1
-	bmi.s	.none
-	cmp.w	#11,d1
-	bhi.s	.none
-	move.w	d1,d2
-	lsl.w	#4,d2						;times rkSize
-	lea	(rbSk).w,a0
-	adda.w	d2,a0
-	cmp.w	(rbCarrier).w,d1
-	beq.s	.net
-	move.w	(rbPuck).w,d2
-	move.w	(rbPuck+2).w,d3
-	bra.s	.go
-.net	moveq	#0,d2						;he has it: at the net he shoots at
-	move.w	#264,d3
-	btst	#pfgoal,rkFlags(a0)
-	bne.s	.go
-	neg.w	d3
-.go	sub.w	rkX(a0),d2
-	sub.w	rkY(a0),d3
-	bra.s	RomBotSteer
-.none	rts
-
-;	d2, d3 = the way to go: d0 = the held direction. A side counts when it is over half the other
-RomBotSteer
-	moveq	#0,d0
-	move.w	d2,d4
-	bpl.s	.0
-	neg.w	d4
-.0	move.w	d3,d5
-	bpl.s	.1
-	neg.w	d5
-.1	cmp.w	#4,d4
-	bhi.s	.2
-	cmp.w	#4,d5
-	bls.s	.x						;there
-.2	move.w	d4,d1
-	add.w	d1,d1
-	cmp.w	d5,d1
-	bls.s	.3						;straight up or down
-	moveq	#8,d0						;right
-	tst.w	d2
-	bpl.s	.3
-	moveq	#4,d0						;left
-.3	add.w	d5,d5
-	cmp.w	d4,d5
-	bls.s	.x						;straight across
-	addq.w	#1,d0						;up
-	tst.w	d3
-	bpl.s	.x
-	addq.w	#1,d0						;down
-.x	rts

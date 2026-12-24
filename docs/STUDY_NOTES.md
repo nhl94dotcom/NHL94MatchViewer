@@ -15023,3 +15023,46 @@ in assembly over the disassembly project's faster build (its `speed` mod). Nothi
   shooter or goalie, and play went on after.
 - **Not checked:** save states, NOSE4Web's builds, the 4-Way Play adaptor, a whole playoff run, a real console, how it feels to a person.
 - RAM `PALflag+$722` to `$80D`, clear of the disassembly's mods; not checked against NOSE4Web's options.
+
+## ROM Bot 1 (2026-12-24, ROM_BOT_PLAN step 3)
+
+GENS Bot 114's lean rules in the ROM, in 68000 assembly: 6.7 KB of code, 230 bytes of RAM. Four pieces:
+
+- **`rom_bot_twin.py`** cuts the lean bot's own code out of `bot.py`: identical on every frame of 14 whole games.
+- **`rom_bot_brain.py`** is those rules written again in whole numbers, seeing only the block and its own state. Left out: the
+  scripted EA Special (6% of attacks) and the count of how a person's goalie slides on slapshots.
+- **`romhacks/rombot94/brain94.asm`** is that file in assembly, routine for routine.
+- **`rom_bot_check.py`** holds the ROM against the Python, buttons and all 39 pieces of state.
+
+**Strength in the harness** (`rom_bot_trial.py play brain`): against GENS Bot 114 -0.10 +- 0.44 goals a game over 60 games
+(30 won, 29 lost; the lean bot +0.42 +- 0.29); against the computer +3.78 +- 0.35 (32 of 32 won; lean +3.25 +- 0.58).
+
+**Whole games in the ROM** against the original computer, eight matchups, the final build without the speed-up:
+
+| The decisions made in | Bot's team at home | Bot's team visiting |
+|---|---|---|
+| the ROM | +4.88 +- 0.88 | +2.00 +- 0.42 |
+| Python, the ROM's own bot idle | +3.50 +- 0.76 | +2.38 +- 0.91 |
+
+So where the decisions are made shows no difference, and home or away does; the harness's 32 games were all at home.
+
+**The same decisions:** 435,115 in those games, 48,000 made-up situations of every kind and phase (`made_up`: the rules that
+hardly come up in play, the deke, the dump-in, the goalie's pass), and 24,000 more on the final build: all as Python's. Three
+things the check had to learn: a frame can end in the middle of a decision (the first run's 0.6% of mismatches); the
+timing probe's log ($FFE700-$FFF6FF, only in the bot-off check) lies over the bot's RAM, so that check uses a build with
+`--ram-e614`; and shot power, weight and hand are read for one skater a loop, so after a change of players they can be 12 loops old.
+
+**Bot off = the original:** 104 windows, 58,795 loops, with and without the speed-up, computer games and two people: all the same.
+Every way into a game as in step 2. Penalty shots right too, though now and then one was awarded and never got under way
+in the test (2 of the bot's first 4).
+
+**Time.** A decision takes 13 raster lines of 262 (median; 99% within 38), reading the block included. Late loops over the same six
+matchups, 12,000 frames each, without the speed-up: the original computer 9.3%, the bot's decisions made in Python 11.6%, the bot
+in the ROM 13.7%. So about half of the rise is the busier play, and the bot's own work costs about 2 loops in 100. With the
+speed-up 4 to 6% are late. Leaving out decisions in loops already running long (limits at line 70, 100 and 140) changed nothing: taken out again.
+
+**RAM $FFEA00-$FFEAE5** (NOSE4Web's choice; the first place was inside its shot map): never written in a whole computer game
+on the original ROM and five league ROMs, nor in a tour of the menus on those five.
+
+**Not checked:** a person playing it, NOSE4Web's options that ask whether a player is a person's (no flip passes, hold A to change
+lines, the charged punch, the punch out of a grab, Practice), save states, 4-Way Play, a whole playoff run, a real console.

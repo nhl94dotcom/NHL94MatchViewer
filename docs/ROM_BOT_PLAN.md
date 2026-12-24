@@ -103,13 +103,36 @@ Each step ends with a result to look at before the next.
    Source `analysis/scoring_map/romhacks/rombot94/`, build `rom_bot_build.py`, checks `rom_bot_check.py`. A one-player game
    gives the computer's team to the bot by itself. Not made yet: a menu line to switch it (now a byte in the ROM).
 3. **ROM Bot 1:** the smallest rule set that step 1 found strong. The user plays it.
+   **Built (2026-12-24, STUDY_NOTES "ROM Bot 1").** All the lean rules, in assembly, every decision as the Python twin's. Level
+   with GENS Bot 114 (-0.10 +- 0.44 goals a game, 60 games), 32 of 32 won against the computer. It runs without the
+   speed-up too, at about 2 more late loops in 100. **Next: the user plays it** (One - Home or One - Visitor, Goalies on Manual).
 4. **ROM Bot 2 and up,** a few rules at a time from the ledger.
 5. **Difficulty:** the online bot's method (reacting some frames late, its dials turned down: `bot_level.py`), not
    changed ratings.
-6. **The teammates' layer,** measured with the brain both on and off.
+6. **More people** (the user, 2026-12-24: wanted, up to four players on the Genesis and five on the SNES, but **the better
+   single-player game comes first**: nothing here may delay it or make it worse):
+   - **People together against the computer:** the bot has the computer's team on a controller nobody uses. Now it only
+     joins when controller 2 is free; the third or fourth needs its own hooks. With every controller taken by people, it
+     needs a controller of its own that exists only in memory: to be looked into.
+   - **People on both teams:** no team for the bot. Only the teammates' layer below can help there.
+   - **The teammates' layer:** the computer's own skaters placed, covering and getting open better, in every mode and for
+     both teams alike. It changes the game's logic, so its own option, off by default; measured with the brain on and off.
 7. **Handing it on:** a patch with its addresses as settings for NOSE4Web, as `intreport94s_patch.asm` is.
-8. **The SNES:** the reader, the button table and the hooks are new; the rules carry over as they did from the
-   Genesis bot to the SNES bot. Its processor is another one, so the brain is written again, against the same Python twin.
+   Agreed with NOSE4Web (2026-12-24):
+   - RAM $FFEA00-$FFEAE5, which it keeps clear on NHL '94 (its NHL '95 options use it). Its shot map and QR code use the first place.
+   - The seven hooks only, each the size of what it replaces: its own changes sit close by at $F69C, $F758 and $F7CA.
+   - On 3 MB fighting ROMs the code below $1F9A00. EVO refused: its code differs at the hooks.
+   - No menu line at first: NOSE4Web sets the on / off byte after `ROMBOT94` and the version byte.
+   - The original bytes at each hook in the patch, so that it can be taken out again. No speed-up.
+   - To test with it: no flip passes, hold A to change lines, charged punch, punch out of a grab, Practice.
+8. **The SNES bot in the SNES ROM** (the user, 2026-12-24: planned, not optional), after ROM Bot 1 plays on the Genesis:
+   - **Time first:** the SNES game's spare processor time, for the original and for the SA-1 builds apart, before any code.
+   - **The rules:** SNES Bot 9 runs on `bot.py`'s code through `snes_view.py`, with its own switches, button holds, lane
+     slapshot and deke, so `rom_bot_twin.py` cuts it down the same way. Then step 1 again for it: which of its rules a
+     console-sized version needs.
+   - **New for it:** the reader, the hooks and the brain's assembly (another processor), checked against its Python twin as on
+     the Genesis.
+   - **So on the Genesis now:** the twin sees only the block and the numbers, nothing of the Genesis's memory.
 
 ## The ledger
 

@@ -8,6 +8,7 @@ what the ROM could run, in whole games in the harness, no ROM changes. A trial i
   bare      all of those off
   lean      nolib+int, of the rules only goalie and open
   small     nolib+every2+int
+  brain     rom_bot_brain.py: the lean rules written again in whole numbers, as the ROM will have them (step 3)
 Each trial plays the full bot (the sides swapped every other game, a seed for each two) or the computer (the 16
 matchups), with the league's settings and manual goalies, as bot_level_test does.
 
@@ -94,6 +95,17 @@ class Trial:
         return self.held
 
 
+class Whole:
+    """rom_bot_brain.py, the ROM's own rules in whole numbers, in the bot's place."""
+
+    def __init__(self, team):
+        from rom_bot_brain import RomBot
+        self.bot, self.counts = RomBot(team), Counter({0: 1})
+
+    def __getattr__(self, name):
+        return getattr(self.bot, name)
+
+
 def play(spec, foe, first, games, path):
     import bot_run as R
     from bot_level_test import Quiet
@@ -113,7 +125,7 @@ def play(spec, foe, first, games, path):
             b = own(team, v)
             if team != side:
                 return Quiet(b)
-            made.append(Trial(b, spec))
+            made.append(Trial(b, spec) if spec != "brain" else Whole(team))
             return Quiet(made[0])
         R.Bot = make
         t = time.time()
