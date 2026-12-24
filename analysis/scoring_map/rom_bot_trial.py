@@ -4,7 +4,9 @@ what the ROM could run, in whole games in the harness, no ROM changes. A trial i
   nolib     none of people's plays followed (goals frame by frame, EA Specials, one-timer passes)
   every2    a look at the game and a decision every second frame, the buttons held between (every3, every4 ...)
   int       whole-number maths: speeds to 1/256, distances by max + 3/8 min (within 7%), no square roots
-  no-X      one rule off: goalie (GK112), chase (CHASE116), open (OPEN116), wise (WISE114), break (the breakaway deke)
+  no-X      one rule off: goalie (GK112), chase (CHASE116), open (OPEN116), wise (WISE114), break (the breakaway deke, 92)
+  bare      all of those off
+  lean      nolib+int, of the rules only goalie and open
   small     nolib+every2+int
 Each trial plays the full bot (the sides swapped every other game, a seed for each two) or the computer (the 16
 matchups), with the league's settings and manual goalies, as bot_level_test does.
@@ -23,7 +25,7 @@ from pathlib import Path
 import bot as B
 import lowload
 
-RULES = {"goalie": "gk112", "chase": "chase116", "open": "open116", "wise": "wise114", "break": "bk109"}
+RULES = {"goalie": "gk112", "chase": "chase116", "open": "open116", "wise": "wise114", "break": "v92"}       # (bk109 only keeps the libraries off a breakaway)
 
 
 class Maths:
@@ -50,7 +52,7 @@ M = B.math = Maths()
 class Trial:
     def __init__(self, bot, spec):
         self.bot, self.spec = bot, spec
-        parts = set(spec.replace("small", "nolib+every2+int").split("+")) - {"full"}
+        parts = set(spec.replace("small", "nolib+every2+int").replace("lean", "nolib+int+no-chase+no-break+no-wise").replace("bare", "+".join("no-" + k for k in RULES)).split("+")) - {"full"}
         self.every = next((int(p[5:]) for p in parts if p.startswith("every")), 1)
         self.rough = "int" in parts
         if "nolib" in parts:

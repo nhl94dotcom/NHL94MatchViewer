@@ -90,7 +90,10 @@ Each step ends with a result to look at before the next.
    **First chunk (2026-12-24, 248 games, STUDY_NOTES "A console-sized bot"): yes.** Without libraries, deciding every
    second frame, in whole numbers, it beats the computer by 2.50 ± 0.49 goals a game (26 of 32 won; the full bot +4.50)
    and loses to the full bot by 1.10 ± 0.38. The slower deciding costs the most, the rough maths nothing measurable, and a
-   decision needs only about 7 distances: so aim to decide on every loop. Next: the rules one at a time.
+   decision needs only about 7 distances: so aim to decide on every loop.
+   **The rules one at a time (388 more games):** only taking its own goalie matters (3.0 ± 0.6 goals a game). A **lean** bot,
+   with the goalie and open-net rules and none of the other three, is level with GENS Bot 114 (+0.42 ± 0.29 over 60 games)
+   and beats the computer by 3.25 ± 0.58, deciding every frame. **Lean is what ROM Bot 1 will be. Step 1 is done.**
 2. **The empty frame,** on a build with the speed-up. The hooks, the reader and a brain that only skates at the puck, in the ROM. Checks: buttons
    arrive as from a real pad 2; off = the original game, frame by frame; the cost; and every place where the game asks
    whether pad 2 is in use (pause, records, playoffs, shootouts, penalty shots, the demo).
@@ -111,16 +114,16 @@ an older version of itself, so step 1 measures them again for a console-sized bo
 | Bot rule | Kind | Evidence | Planned for |
 |---|---|---|---|
 | Carry, wrist shot away from the goalie, shot at an open net | rule + numbers | the base of every version | Bot 1 |
-| Breakaway deke, staying off the crease (99) | rule + numbers | +1.0 xG a game over 89 | Bot 1 |
+| Breakaway deke (99) | rule + numbers | +1.0 xG a game over 89; no gain in step 1 (its goalie now answers it) | later, for people |
 | Defence: chase, burst, switching with B, covering the slot | rule + numbers | not measured apart | Bot 1 |
-| Bursting for a loose puck (CHASE116) | rule | to be measured | Bot 1 |
-| Taking its own goalie against a carrier (GK112) | rule + numbers | +2.31 ± 0.41 goals a game, manual goalies on | Bot 2 |
-| Slapshots by Shot Power, aimed at the far side | rule + numbers | no harm, more on goal | Bot 2 |
-| One-timer passes: rules (68) | rule + numbers | as strong as without, closer to people | Bot 2 |
-| C or CB check by the weights | rule | not measured apart | Bot 2 |
+| Bursting for a loose puck (CHASE116) | rule | no gain in step 1 | later |
+| Taking its own goalie against a carrier (GK112) | rule + numbers | +2.31 ± 0.41 goals a game, manual goalies on; step 1: 3.0 ± 0.6 | **Bot 1, first** |
+| Slapshots by Shot Power, aimed at the far side | rule + numbers | part of lean, not measured apart | Bot 1 |
+| One-timer passes: rules (68) | rule + numbers | part of lean, not measured apart | Bot 1 |
+| C or CB check by the weights | rule | part of lean, not measured apart | Bot 1 |
 | People's one-timer passes (108) | library, small (12 KB) | as strong as 105; more one-timer goals | Bot 3 |
 | Following people's goals (105) | library, slow | +0.96 ± 0.17 goals a game over 103 | Bot 3, if it fits |
-| Tricks against a goalie who stops it (WISE114) | rule | level with 112 | later |
+| Tricks against a goalie who stops it (WISE114) | rule | no gain in step 1 | later, for people |
 | People's EA Special (110) | library, slow | as strong as 109 | later |
 
 ## Open questions

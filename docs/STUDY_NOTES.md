@@ -14973,4 +14973,27 @@ goals for - against a game, the difference with its standard error:
 - **The libraries** are worth about 1.4 ± 0.7 goals a game against the computer; against the bot nothing showed.
 - **The work is small:** 7 distances a decision on average, 18 at the 99th percentile, 61 at most (the full bot 11 / 55 /
   89, its library searches not counted). So deciding on every loop may fit the ROM's spare time after all.
-- Not tried yet: the rules one at a time, and "small" deciding every frame.
+
+**Second and third runs (the same day, 388 games): the rules one at a time.** The base is the cut-down bot (no libraries, whole
+numbers) deciding every frame, with GENS Bot 114's five newest rules; each taken away in turn, then all five, then all
+but the goalie and the open net ("lean"). Goal difference a game:
+
+| Trial | Against GENS Bot 114 | Games | Against the computer (32 games) |
+|---|---|---|---|
+| The base, all five rules | +0.02 ± 0.32 | 59 | +3.19 ± 0.56 (27 won) |
+| without taking its own goalie | **-2.97 ± 0.54** | 34 | |
+| without the burst for a loose puck | +0.91 ± 0.52 | 34 | |
+| without the breakaway deke | +0.68 ± 0.45 | 34 | |
+| without the open-net shot | -0.09 ± 0.46 | 34 | |
+| without the tricks on a hot goalie | -0.24 ± 0.34 | 34 | |
+| without all five | -2.41 ± 0.66 | 34 | |
+| **lean: the goalie and the open net only** | **+0.42 ± 0.29** | 60 | **+3.25 ± 0.58** (24 won) |
+
+- **Taking its own goalie is the one rule that matters here:** 3.0 ± 0.6 goals a game.
+- **The other four show nothing.** Leaving out the loose-puck burst or the deke looked better in the second run, but the base
+  was unlucky there (-0.35 in its first 34 games, +0.02 over 59): 0.9 ± 0.6 and 0.7 ± 0.6 are within luck.
+- **Lean is as good as the base and as GENS Bot 114** with the least code: 5 distances a decision, 13 at the 99th percentile.
+- **Deciding every second frame** costs 1.1 ± 0.4 goals a game against the bot, both runs together (99 games every frame,
+  80 every second).
+- This is against the bot and the computer, which don't learn. Rules made for people (the tricks, the variety of the
+  libraries) can't show their worth here. One of the 60 base games never finished and is left out.
