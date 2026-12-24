@@ -6,6 +6,8 @@ and finish (Vcount and the beam's line) at $FFE532.
 
 time ROM OUT.jsonl GAME: one computer game (cvc_record's settings, matchup and seed): for each loop in play the frames
   it took (1, or more when late), the logic's and the vertical blank code's raster lines, and what was going on.
+  (short after GAME: the loops' totals only, for many games)
+compare FOLDER ROM_A ROM_B: the short files of the same games on two ROMs: every team stat a game, paired.
 report FILE ...: late loops, spare time and what goes with late loops, by ROM.
 hv ROM OUT_ROM: a copy whose game code reads OldVcount (still for a whole loop) where it read the beam's position or
   Vcount for its dice, so that code that is only faster must play exactly the same, and which logs every skater and
@@ -28,6 +30,9 @@ from emu import Emu
 PROBE = 0xDEF2 + 0x640
 VCOUNT, SCREEN, GMODE, GSP = None, 0xFFF7, 0xC2EA, 0xC466
 WINDOW = 600
+STATS = dict(goals=0xC, shots=0, power_plays=4, power_play_goals=2, penalties=6, penalty_minutes=8, zone_time=0xA,
+             faceoffs=0xE, checks=0x10, passes=0x12, passes_completed=0x14, breakaways=0x358, breakaway_goals=0x35A,
+             one_timers=0x35C, one_timer_goals=0x35E, penalty_shots=0x360)      # the team stat blocks
 
 
 def line(hv):
@@ -84,7 +89,7 @@ def scene(e):
     return round(264 - abs(py)), near, int(e.w(0xB7AA) < 12)
 
 
-def time(rom, out, game):
+def time(rom, out, game, keep=""):
     lowload.gentle()
     e = start(rom, game, Path(out).parent / "setup" / Path(out).stem)
     loops, n0, old = [], e.w(PROBE + 6), [0] * 14
@@ -107,9 +112,12 @@ def time(rom, out, game):
             loops.append(((vs - vs0) & 0xFFFF, at(vs, hs) - vs * 262 if vs > end0 >> 32 else -1, idle,
                           at(ve, he) - at(vs, hs), new, *scene(e)))
         vs0, end0 = vs, ve << 32 | at(ve, he)
-    stats = dict(goals=[e.w(0xC6DA), e.w(0xCA3E)], shots=[e.w(0xC6CE), e.w(0xCA32)], checks=[e.w(0xC6DE), e.w(0xCA42)])
+    stats = {k: [e.w(0xC6CE + o), e.w(0xCA32 + o)] for k, o in STATS.items()}
+    if keep == "short":                             # many games: the totals, not every loop
+        loops = dict(n=len(loops), late=sum(1 < x[0] < 6 for x in loops), idle=sum(x[2] for x in loops),
+                     time=sum(x[0] for x in loops), busy=sum(x[2] == 0 for x in loops))
     Path(out).write_text(json.dumps(dict(rom=Path(rom).stem, game=game, frames=f, loops=loops, **stats)))
-    print(Path(rom).stem, game, len(loops), "loops", stats, flush=True)
+    print(Path(rom).stem, game, "goals", stats["goals"], "shots", stats["shots"], flush=True)
 
 
 def report(files):
@@ -139,6 +147,29 @@ def report(files):
             print(f"   late by {name}:", "; ".join(row))
         n = len(rs)
         print("   a game: goals %.1f, shots %.1f, checks %.1f" % tuple(sum(sum(r[k]) for r in rs) / n for k in ("goals", "shots", "checks")))
+
+
+def compare(folder, a, b):
+    """The same games (matchup and seed) on two ROMs: each stat a game, both teams together, and the paired difference
+    with its standard error."""
+    A, B = ({(r := json.loads(f.read_text()))["game"]: r for f in Path(folder).glob("*.json") if f.stem.rsplit("_", 1)[0] == x}
+            for x in (a, b))
+    both = sorted(set(A) & set(B))
+    n = len(both)
+    for x, R in ((a, A), (b, B)):
+        L = [R[g]["loops"] for g in both]
+        s = lambda k: sum(q[k] for q in L)
+        print(f"{x}: {n} games, {s('n')} loops, late {100 * s('late') / s('n'):.2f}%, busy {100 * (1 - s('idle') / 262 / s('time')):.1f}%,"
+              f" no spare time {100 * s('busy') / s('n'):.1f}%")
+    sd = lambda v: (sum((x - sum(v) / len(v)) ** 2 for x in v) / (len(v) - 1)) ** .5
+    rows = [(k, lambda r, k=k: sum(r[k])) for k in STATS] + [("home_less_away_goals", lambda r: r["goals"][0] - r["goals"][1]),
+           ("frames_of_play", lambda r: r["loops"]["time"])]
+    for k, f in rows:
+        va, vb = [f(A[g]) for g in both], [f(B[g]) for g in both]
+        d = [y - x for x, y in zip(va, vb)]
+        se = sd(d) / n ** .5
+        m = sum(d) / n
+        print(f"{k:22s} {sum(va) / n:9.2f} {sum(vb) / n:9.2f}   {m:+8.2f} +- {se:.2f}   {m / se if se else 0:+.1f} se")
 
 
 def hv(rom, out):
@@ -242,7 +273,9 @@ def same(rom, src):
 if __name__ == "__main__":
     a = sys.argv
     if a[1] == "time":
-        time(a[2], a[3], int(a[4]))
+        time(a[2], a[3], int(a[4]), *a[5:6])
+    elif a[1] == "compare":
+        compare(*a[2:5])
     elif a[1] == "report":
         report(a[2:])
     elif a[1] == "hv":

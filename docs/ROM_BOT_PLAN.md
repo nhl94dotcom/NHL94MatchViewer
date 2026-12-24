@@ -64,7 +64,8 @@ can tell these games and keep them out of the studies of people's play (`tools/b
 - **Processor time is the real limit** (measured 2026-12-24, STUDY_NOTES "The Genesis game's processor time"). The
   original is busy 97% of the time and 6.3% of its game loops come late: there is no room for a brain. With the
   disassembly project's `speed` mod it is busy 91.5% and 0.7% are late, about 22 raster lines spare a loop (some 10,000
-  processor cycles), and every step is worked out exactly as in the original. **So the speed-up goes in first.** The
+  processor cycles), every step is worked out exactly as in the original, and 48 games a build show no change in goals, shots, checks or
+  penalties. **So the speed-up goes in first.** The
   target with the brain: no more late loops than the original has. The means: decide every second loop, spread slow
   searches over several, and hold the last buttons when a loop is already late.
 - **Following people's goals frame by frame** is the costly rule: `bot.py` compares each frame with perhaps 2,000

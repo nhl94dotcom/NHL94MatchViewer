@@ -14934,6 +14934,22 @@ acceleration routines). Checked here with `gen_speed_check.py` on two builds tha
   at a loop where one build was late and the other not, 4 were the same to the end).
 - **So** each step of the game is worked out exactly alike. What changes is that fewer steps are late. A late loop moves
   everything two refreshes at once, so a game can't be both faster and identical from start to finish. Whether fewer
-  late loops shift goals or shots over many games isn't measured (two games a build say nothing about that).
+  late loops shift the play over many games: the 48 games below.
+- **48 computer games on each build** (`gen_speed_check.py compare`; the same matchups and starting seeds, paired, both
+  teams together, a game). None of the 16 team stats compared moved by more than 1.2 standard errors:
+
+| | Original | Speed mod | Difference |
+|---|---|---|---|
+| Late loops | 6.25% | 0.74% | |
+| Processor busy | 97.4% | 92.4% | |
+| Goals | 3.21 | 3.23 | +0.02 ± 0.35 |
+| Shots | 28.9 | 28.7 | -0.2 ± 1.1 |
+| Checks | 31.4 | 31.6 | +0.1 ± 1.3 |
+| Penalties | 3.65 | 3.69 | +0.04 ± 0.43 |
+| Passes tried / completed | 119.7 / 69.3 | 121.3 / 70.9 | +1.6 ± 4.1 / +1.7 ± 2.6 |
+| One-timers / one-timer goals | 8.60 / 1.08 | 8.52 / 1.12 | -0.1 ± 0.7 / +0.04 ± 0.22 |
+| Breakaways / breakaway goals | 3.52 / 0.31 | 3.50 / 0.19 | -0.02 ± 0.39 / -0.12 ± 0.10 |
+
+  48 games would show a change of about 0.7 goals, 2.2 shots or 2.5 checks a game; smaller ones could hide.
 - Not measured: a real console, people's games, other builds (NOSE4Web's fixes change some of the same routines; the mod's
   build step skips a routine that has been changed), and where the remaining 91.5% goes.
