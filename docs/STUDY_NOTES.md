@@ -14953,3 +14953,24 @@ acceleration routines). Checked here with `gen_speed_check.py` on two builds tha
   48 games would show a change of about 0.7 goals, 2.2 shots or 2.5 checks a game; smaller ones could hide.
 - Not measured: a real console, people's games, other builds (NOSE4Web's fixes change some of the same routines; the mod's
   build step skips a routine that has been changed), and where the remaining 91.5% goes.
+
+## A console-sized bot in the harness (2026-12-24, ROM_BOT_PLAN step 1, first chunk)
+
+`rom_bot_trial.py`: GENS Bot 114 with the ROM's limits put on it, whole games, manual goalies, no ROM changes. 248 games,
+goals for - against a game, the difference with its standard error:
+
+| Bot | Against the computer (32 games) | Won | Against GENS Bot 114 (40 games) | Won |
+|---|---|---|---|---|
+| GENS Bot 114 as it is | 5.88 - 1.38, **+4.50 ± 0.46** | 31 | (itself) | |
+| No libraries of people's plays | 4.81 - 1.72, +3.09 ± 0.52 | 28 | 3.77 - 3.48, +0.30 ± 0.46 | 24 |
+| ... and deciding every second frame | 4.16 - 1.31, +2.84 ± 0.39 | 28 | 2.85 - 3.75, -0.90 ± 0.36 | 12 |
+| ... and whole numbers, rough distances ("small") | 4.16 - 1.66, **+2.50 ± 0.49** | 26 | 3.23 - 4.33, **-1.10 ± 0.38** | 12 |
+
+- **The cut-down bot still beats the computer easily** (26 of 32) and loses to the full bot by about a goal a game.
+- **Deciding every second frame** is what costs against the bot: from +0.30 to -0.90 (-1.2 ± 0.6). The trial is strict:
+  buttons are held too, so a press can come a frame late or a one-frame tap be missed.
+- **Whole numbers and rough distances** cost nothing measurable (-0.2 ± 0.5 against the bot, -0.3 ± 0.6 against the computer).
+- **The libraries** are worth about 1.4 ± 0.7 goals a game against the computer; against the bot nothing showed.
+- **The work is small:** 7 distances a decision on average, 18 at the 99th percentile, 61 at most (the full bot 11 / 55 /
+  89, its library searches not counted). So deciding on every loop may fit the ROM's spare time after all.
+- Not tried yet: the rules one at a time, and "small" deciding every frame.

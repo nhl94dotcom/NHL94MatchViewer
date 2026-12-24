@@ -66,8 +66,8 @@ can tell these games and keep them out of the studies of people's play (`tools/b
   disassembly project's `speed` mod it is busy 91.5% and 0.7% are late, about 22 raster lines spare a loop (some 10,000
   processor cycles), every step is worked out exactly as in the original, and 48 games a build show no change in goals, shots, checks or
   penalties. **So the speed-up goes in first.** The
-  target with the brain: no more late loops than the original has. The means: decide every second loop, spread slow
-  searches over several, and hold the last buttons when a loop is already late.
+  target with the brain: no more late loops than the original has. The means: spread slow
+  searches over several loops, and hold the last buttons when a loop is already late.
 - **Following people's goals frame by frame** is the costly rule: `bot.py` compares each frame with perhaps 2,000
   recorded ones *(estimate)*, more than a whole frame of the console's time. It needs a sorted, thinned library
   and a search spread out, so it comes late.
@@ -87,6 +87,10 @@ Each step ends with a result to look at before the next.
 1. **Can a console-sized bot still win?** No ROM changes: in the harness, `bot.py` cut down to what the ROM could do
    (deciding once per game loop, whole numbers, no library), against GENS Bot 114 and the original computer. This
    settles which rules matter enough to port, before any is ported.
+   **First chunk (2026-12-24, 248 games, STUDY_NOTES "A console-sized bot"): yes.** Without libraries, deciding every
+   second frame, in whole numbers, it beats the computer by 2.50 ± 0.49 goals a game (26 of 32 won; the full bot +4.50)
+   and loses to the full bot by 1.10 ± 0.38. The slower deciding costs the most, the rough maths nothing measurable, and a
+   decision needs only about 7 distances: so aim to decide on every loop. Next: the rules one at a time.
 2. **The empty frame,** on a build with the speed-up. The hooks, the reader and a brain that only skates at the puck, in the ROM. Checks: buttons
    arrive as from a real pad 2; off = the original game, frame by frame; the cost; and every place where the game asks
    whether pad 2 is in use (pause, records, playoffs, shootouts, penalty shots, the demo).
