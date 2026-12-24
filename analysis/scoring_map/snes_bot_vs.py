@@ -6,6 +6,8 @@ A on pad 1 then B on pad 1 (pad 1 is Home), so the home side and the seed cancel
 difference over its two games. Per game: goals and shots by team, each bot's log counted by event. Gentle, resumable.
 
 python snes_bot_vs.py RUN "A options" "B options" PAIRS [minutes] [--part=i/k]  -> paths.RUNS / RUN / vs.pIofK.jsonl
+"B options" cpu: A on pad 1 against the computer, one game a seed (docs/ROM_BOT_PLAN.md step 8). NHL94_SNES_ROM: another ROM, NHL94_SNES_MANUAL=1:
+manual goalies.
 python snes_bot_vs.py report RUN ..."""
 import json
 import os
@@ -30,14 +32,14 @@ def options(text):
     return kw
 
 
-def setup(rom, n):
+def setup(rom, n, cpu=False):
     """snes_bot_run.setup, pad 2 put on the other team before the game is started."""
     e = M.emulator(rom)
     m = Mem(e, rom)
     tmp = RUNS / "x_tmp_snes_bot"
     M.play(e, f"w{1500 + 53 * (n % 150)} START w240 START w240 DOWN*3 RIGHT*2 DOWN RIGHT*2 w30", tmp)
     M.play(e, "START w240", tmp)                     # this START gives pad 1 its team and clears the others
-    other = lambda: m.setw(CONT2TEAM, 3 - (m.w(R.CONT1TEAM) or 1))
+    other = lambda: None if cpu else m.setw(CONT2TEAM, 3 - (m.w(R.CONT1TEAM) or 1))
     other()
     M.play(e, "START w200 w2400", tmp)
     for _ in range(12):
@@ -58,16 +60,16 @@ def setup(rom, n):
 
 
 def game(rom, seed, opts1, opts2):
-    e, m = setup(rom, seed)
+    e, m = setup(rom, seed, opts2 is None)
     t1 = 0 if m.w(R.CONT1TEAM) != 2 else 1
-    bots = (R.SnesBot(t1, R.VERSION, **opts1), R.SnesBot(1 - t1, R.VERSION, **opts2))
+    bots = (R.SnesBot(t1, R.VERSION, **opts1), None if opts2 is None else R.SnesBot(1 - t1, R.VERSION, **opts2))
     per = lambda base, t: sum(m.w(base + 4 * p + 2 * t) for p in range(3))
     frames, still, persons = 0, 0, Counter()
     kept = None
     while m.w(R.GSP) < 3 and frames < 200000:
         c = m.w(R.CLOCK)
         play = not m.w(R.SFLAGS) & 0x0801 and (m.w(R.CLOCKSTOP) == 0 or m.w(R.SFLAGS) & 0x0100)
-        h1, h2 = (bots[0].step(m), bots[1].step(m)) if play else ([], [])
+        h1, h2 = (bots[0].step(m), bots[1].step(m) if bots[1] else []) if play else ([], [])
         e.run(1, hold=h1, hold2=h2)
         frames += 1
         if play and frames % 60 == 0:                 # a person's skater on each team: both pads are in the game
@@ -89,7 +91,7 @@ def game(rom, seed, opts1, opts2):
     return dict(seed=seed, frames=frames, done=m.w(R.GSP) >= 3, pad1_team=t1, goals=goals, shots=shots,
                 persons=[persons[0], persons[1], persons["n"]],
                 manual=[m.w(0x1C90), m.w(0x1C92)],
-                logs=[dict(Counter(x["ev"] + (":" + str(x["kind"]) if x.get("kind") else "") for x in b.log)) for b in bots])
+                logs=[dict(Counter(x["ev"] + (":" + str(x["kind"]) if x.get("kind") else "") for x in b.log)) for b in bots if b])
 
 
 def play(run, a, b, pairs, minutes, part):
@@ -103,10 +105,10 @@ def play(run, a, b, pairs, minutes, part):
     for seed in range(pairs):
         if seed % k != i:
             continue
-        for a_pad in (1, 2):
+        for a_pad in (1,) if b == "cpu" else (1, 2):
             if (seed, a_pad) in done or time.time() > end:
                 continue
-            r = game(str(R.SNES_ROM), seed, options(a if a_pad == 1 else b), options(b if a_pad == 1 else a))
+            r = game(str(R.SNES_ROM), seed, options(a if a_pad == 1 else b), None if b == "cpu" else options(b if a_pad == 1 else a))
             t = r["pad1_team"] if a_pad == 1 else 1 - r["pad1_team"]
             r.update(a=a, b=b, a_pad=a_pad, a_gf=r["goals"][t], a_ga=r["goals"][1 - t], a_sf=r["shots"][t], a_sa=r["shots"][1 - t])
             with open(path, "a") as f:
@@ -122,10 +124,11 @@ def report(runs):
         by = {}
         for r in rows:
             by.setdefault(r["seed"], {})[r["a_pad"]] = r
-        pairs = [v for v in by.values() if len(v) == 2]
+        cpu = rows and rows[0]["b"] == "cpu"
+        pairs = [{1: v[1], 2: v[1]} for v in by.values() if 1 in v] if cpu else [v for v in by.values() if len(v) == 2]
         if not rows:
             continue
-        print(f"{run}: A = '{rows[0]['a']}'  B = '{rows[0]['b']}'; {len(rows)} games, {len(pairs)} pairs")
+        print(f"{run}: A = '{rows[0]['a']}'  B = '{rows[0]['b']}'; {len(rows)} games, {len(pairs)} pairs" if not cpu else f"{run}: A = '{rows[0]['a']}' against the computer; {len(rows)} games")
         for label, fn in (("goals A less B", lambda r: r["a_gf"] - r["a_ga"]), ("A's goals", lambda r: r["a_gf"]), ("B's goals", lambda r: r["a_ga"]),
                           ("shots A less B", lambda r: r["a_sf"] - r["a_sa"])):
             d = [(fn(v[1]) + fn(v[2])) / 2 for v in pairs]

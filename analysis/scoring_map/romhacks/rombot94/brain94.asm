@@ -974,9 +974,15 @@ BrFree								;a free run? rbBreak set
 	moveq	#5,d5
 .0	BroffW	a1,.1
 	bsr.w	BrToMe
-	cmp.w	#45,d0
+	move.w	#45,d1
+	moveq	#90,d2
+	cmp.b	#1,(rbEa).w					;an EA Special under way is kept up nearer to them
+	bne.s	.01
+	moveq	#32,d1
+	moveq	#60,d2
+.01	cmp.w	d1,d0
 	blt.w	.no
-	cmp.w	#90,d0
+	cmp.w	d2,d0
 	bge.s	.1
 	move.w	rkY(a1),d0					;goal-side of him?
 	sub.w	rkY(a4),d0

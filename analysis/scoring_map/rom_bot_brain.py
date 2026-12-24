@@ -11,6 +11,7 @@ import os
 VERSION = int(os.environ.get("NHL94_ROMBOT", 3))        # 1: ROM Bot 1's rules, for comparing
 EA_P = int(os.environ.get("NHL94_EA_P", 160))          # of 256: a free run up his own wing is an EA Special (38 more a stopped deke)
 EA_AT = (-84, 184, 181, 181)                         # both nets: a right-hander's release from his left, the way in (1/256)
+EA_STAY = tuple(map(int, os.environ.get("NHL94_EA_STAY", "32,60").split(",")))     # an EA Special is dropped with one of them this near, or this near ahead
 EA_TURN = (80, 105)                                  # how far before the spot he turns in: a left-hander, a right-hander
 SLAP_P = int(os.environ.get("NHL94_SLAP_P", 115))      # of 256: a slot slapshot drawn (3: before the passes)
 LEVEL = int(os.environ.get("NHL94_ROMBOT_LEVEL", 0))    # the ROM's word: 0 Expert, 1 Original (the game's own computer), 2 Easy, 3 Medium, 4 Hard
@@ -379,11 +380,12 @@ class Brain:
         m = self.m
         if not ((40 if self.ea == 1 else 60) <= self.out <= NET and abs(self.ax) < (125 if VERSION > 2 else 80) and self.vya > 102):
             return False
+        near, ahead = EA_STAY if self.ea == 1 else (45, 90)
         for o in self.theirs:
             q = self.sk[o]
             if not self.off(q):
                 d = hyp(q.x - m.x, q.y - m.y)
-                if d < 45 or d < 90 and self.s * (q.y - m.y) > 0:
+                if d < near or d < ahead and self.s * (q.y - m.y) > 0:
                     return False
         return True
 

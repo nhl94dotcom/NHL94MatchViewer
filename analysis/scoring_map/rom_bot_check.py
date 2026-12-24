@@ -18,6 +18,7 @@ made_up ROM SEED [DECISIONS]: the brain alone, its reader switched off in a scra
   kind written into its block, each decision against the Python twin; the raster lines by what the carrier is at.
 report OUT.json ..."""
 import json
+import math
 import os
 import pickle
 import random
@@ -541,6 +542,9 @@ def situation(r):
             sk[me][:4] = [s * h * (86 - a * 7 // 10) + r.randint(-20, 20), s * (184 + a * 7 // 10 + r.randint(-20, 20)), -s * h * r.randint(-50, 400), s * r.randint(100, 500)]
             sk[me][0] = max(-124, min(124, sk[me][0]))
             st["ea"], st["brk"] = 1, h * -1 if r.random() < .9 else st["brk"]
+        if r.random() < .4:                          # one of them just near enough, or not, to end it
+            k, d, w = r.randint(6 - base + 1, 11 - base), r.randint(20, 100), r.uniform(-1.8, 1.8)
+            sk[k][:2] = [max(-130, min(130, sk[me][0] + round(d * math.sin(w)))), max(-295, min(295, sk[me][1] + s * round(d * math.cos(w))))]
         carrier, puck[:3] = me, [sk[me][0], sk[me][1], 0]
         st["phase"] = r.choice((0, 1, 1, 1, 1, 1, 1, 3, 6, 7, 10))
     return sk, puck, carrier, team, int(r.random() < .06), st

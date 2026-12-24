@@ -129,12 +129,15 @@ Each step ends with a result to look at before the next.
      both teams alike. It changes the game's logic, so its own option, off by default; measured with the brain on and off.
 7. **Handing it on:** a patch with its addresses as settings for NOSE4Web, as `intreport94s_patch.asm` is.
    Agreed with NOSE4Web (2026-12-24):
-   - ROM Bot 3 needs 15 bytes more, to $FFEAF4 (the level, its late buttons, the EA Special): **to be agreed**. In NOSE4Web's patch the level can be
+   - ROM Bot 3 needs 15 bytes more, to $FFEAF4 (the level, its late buttons, the EA Special): agreed (2026-12-24). In NOSE4Web's patch the level can be
      set by a byte too, where a menu line isn't wanted.
    - RAM $FFEA00-$FFEAE5, which it keeps clear on NHL '94 (its NHL '95 options use it). Its shot map and QR code use the first place.
    - The seven hooks only, each the size of what it replaces: its own changes sit close by at $F69C, $F758 and $F7CA.
    - On 3 MB fighting ROMs the code below $1F9A00. EVO refused: its code differs at the hooks.
    - No menu line at first: NOSE4Web sets the on / off byte after `ROMBOT94` and the version byte.
+   - **To deliver with the patch (2026-12-24):** the level byte's place from the marker; the version byte's top bit set in the patch ($83) and clear in our own ROMs
+     ($03), so that NOSE4Web leaves ours alone; a test ROM (retail with only the patch in) or its CRC32 for each level, which it matches byte for byte; the final
+     size. Then it sends trial ROMs, a league ROM and one with fighting among them. A ROM without room is refused.
    - The original bytes at each hook in the patch, so that it can be taken out again.
    - The speed-up: abdulahmad's, and allowed since 2026-12-24 with credit. Not in the first patch; to be tested on league ROMs before it is offered.
    - **Credit is a condition** (NHL94Genesis README, "Credits and derivative works"): in the README, in every release's notes and in any text file
@@ -153,6 +156,23 @@ Each step ends with a result to look at before the next.
      second for want of time and isn't a candidate.
    - **The hook:** `DoGameFrame` gives the SA-1 one job, `updateplayers`; the bot goes in front of it in the same job. Free banks $B9-$BF.
      The SA-1 sees ROM, I-RAM and BW-RAM only, so the bot's state goes in BW-RAM (a free place to be measured).
+   - **NOSE4Web's proposal (2026-12-24):**
+     - RAM $40:C000-$40:C1FF (BW-RAM), inside the range found never written on two SA-1 builds ($40:BFFE-$40:E67B); its options use none of it. To be
+       measured on each build supported, and the bot clears its own block. Not $40:4800-$5FFF.
+     - Hooks it keeps clear on its three SA-1 builds: GetNewPresses (pad 2), updateplayers (the pad to d0-d3), periodicevents' first calls, StartGame
+       (counting pads), ChkGoalies and ReturnGoalies (teampads), puckfaceoff (cont1team). It wants to hear which ones are really used.
+     - The patch: each place found by the code round it, the supported builds listed; the code in one 32 KB bank, able to go in any bank; a marker, a version
+       byte, an on / off byte, the original bytes at each hook, no menu line at first.
+     - To test with: goalie pull with L+R (it changes ChkGoalies), no flip passes, line changes with the line box timer, 3-on-3 overtime, season
+       shootouts, fighting, manual goalies, the SA-1 timing fixes.
+     - **Credit:** abdulahmad's NHL94SNES has the Genesis one's terms, with its own link (https://github.com/abdulahmad/NHL94SNES); McMarkis for the SA-1 builds.
+     - **The SA-1 source is private; McMarkis said yes to the SNES ROM bot being built from it and released (2026-12-24).** Its source text stays out of this repository. SA-1 builds only: the 30 frames a second games have no time.
+     - **Agreed (2026-12-24):** $40:C000-$40:C1FF and the hooks reserved, SA-1 builds only. The bot's turn: at $9F:8637 `DoGameFrame` hands the SA-1 the address of
+       `updateplayers` ($9F:86A0; the same on four builds); the two `lda #` there get the bot's address (four bytes) and the bot ends with `jml $9F86A0`.
+       periodicevents' hook is then not needed. Keep the code under 16 KB (the World Cup ROM's longest free run is 31,381 bytes and shrinking). The level
+       byte with the Genesis's names and values.
+     - **Genesis (2026-12-24):** $FFEA00-$FFEAF4 is the bot's (checked by NOSE4Web with its 130 options on). The level byte: 0 Expert, 2 Easy, 3 Medium, 4 Hard; anything
+       else is Expert; "Original" isn't offered (it is the bot off). Under 8 KB: CDL Season 12 with nearly every option on has no room for 8 KB.
    - **Next:** SNES Bot 9 cut down in the harness (step 1 for the SNES), then its whole-number twin, then the assembly.
    - **The rules:** SNES Bot 9 runs on `bot.py`'s code through `snes_view.py`, with its own switches, button holds, lane
      slapshot and deke, so `rom_bot_twin.py` cuts it down the same way. Then step 1 again for it: which of its rules a

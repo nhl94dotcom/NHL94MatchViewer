@@ -15145,6 +15145,13 @@ came in 20 or so off the line, turning late, and no shot followed; allowing 24 o
 same share of goals. In whole games it needs a free run, so it is rare: about one every two games against Bot 114 (15 in 32 games, 8 goals), one
 in ten against the computer.
 
+**More of them (the same day, the user: "a little less predictable").** Not a matter of the dice: 12 games had 39 begun and few reached the shot, because the play
+was dropped as soon as anyone was within 90 ahead of him (or 45 at all), as a deke is. Now it is kept up until one is within 60 ahead or 32. 32 games
+each (16 against Bot 114, 16 against the computer): first shots 0.8 and 0.3 a game (before 0.5 and 0.1), 10 of 17 scored; results as before (+0.75 +- 0.67,
++3.69 +- 0.53). Kept up to 40 / 22: more shots (1.2 and 0.5) but 6 of 23 scored. In the ROM, up the wing: 41% of 123 tries scored on the normal build, 47% of 213 on
+the faster one. The figures above are from before this change; all the checks below were run again after it (780,000 decisions in 28 games, 40,000
+made up, bot off, ways in, penalty shots): the same outcome.
+
 **Method, twice nearly fooled:** the harness always put the bot at home, so at the top net, and the ROM check always visiting, at the bottom net: the
 first EA Special was only ever tried at one net (`NHL94_BREAK_AWAY`, `NHL94_BREAK_HAND` in `rom_bot_break.py` now). And a hand changed in RAM
 reached the ROM's reader up to 12 loops late, which looked like right-handers not trying it.
@@ -15157,7 +15164,7 @@ and it takes its own goalie on 64, 128 or 192 of 256 rushes. Goals a game agains
 +2.12 +- 0.36, Medium +1.25 +- 0.60, Easy -0.06 +- 0.46 (16 games each; Hard before the EA Special). Against GENS Bot 114: Expert 0.00 +- 0.56 (32
 games). Original leaves the game's own computer team alone.
 
-**Checks (all in the ROM):** 40,000 made-up decisions and 28 whole games, both builds, home and away, all levels: every decision, the state after it
+**Checks (all in the ROM):** 40,000 made-up decisions and 28 whole games (776,000 decisions), both builds, home and away, all levels: every decision, the state after it
 and the late buttons as the twin's. Bot off = the original in all 104 windows (58,703 loops). Every way into a game, on Expert, Original
 and Easy; penalty shots both ways (the bot 7 of 10). Late loops: 13 to 18% on the normal build, 3 to 7% on the faster one.
 
