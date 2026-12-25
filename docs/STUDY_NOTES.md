@@ -15310,3 +15310,18 @@ the search), `romhacks/rombot94s/find.asm` (the search on the SA-1), `brain.py` 
 - **The check's own fault:** it took the state over while the ROM was still at a decision, and then stayed one ahead (5 "wrong" in 41,853). The trace build now marks a decision begun.
 - **The release** (Bot 3 in the fixed SNES ROM, DCD5CDC3): 99,877 decisions in four games as the twin's, 14 late frames in 85,468; penalty shots 29 of 36 scored, 0 of 18 let in; every way into a game, the
   levels, the shootout after a tie and what follows it right.
+
+## SNES ROM Bot 3 as a patch for any SA-1 build (2026-12-25)
+
+For NOSE4Web (`snes_rom_bot_patch.py`): four pieces (16,640, 17,877, 17,761 and 17,471 bytes), each inside one bank at any address, 335 addresses to change (276 in the brain's piece, 59 in the
+search's, none in the two of data), eight hooks found by the code round them. No Game Setup line: the level is byte 10, on / off byte 9.
+- **One set for six builds** (World Cup, 2026-12, the 60 fps league ROM, nhl94_2026, the original SA-1, classic): the bytes at every hook and the game's addresses are the same in all, but for a jump
+  inside puckfaceoff that is kept. Only the hooks' places differ.
+- **The address list** is found by building with one piece moved at a time, and checked at two more sets of banks and addresses: every byte as a build there gives it.
+- **Played:** 12 games in ten ROMs (each build, and four with NOSE4Web's manual goalie pulling), 101,521 decisions, and three whole games with line changes on (60,831), none wrong. Penalty shots
+  scored 19 of 30 (World Cup) and 9 of 12 (2026-12), none of 24 let in. Exhibition, playoffs, pause, leaving, two people and the demo right on World Cup, 60 fps and 2026-12. A person's goalie pulled
+  with L + R on all six, the bot's stays.
+- **The bot out (two people), patched against untouched, 5,000 frames:** four builds the same throughout. The original SA-1 build and World Cup part at one frame (647, 730): on the original the frame's hook
+  alone does it, a game frame that finished just before the TV frame's end finishing just after it.
+- World Cup and the 60 fps ROM start at Game Setup: `NHL94_SNES_NO_INTRO=1` for the tests (`snes_bot_vs.setup` follows it too).
+- Not played yet with the bot: 3-on-3 overtime, the SA-1 timing fixes, and the season shootout on these builds (it was in the Christmas release).

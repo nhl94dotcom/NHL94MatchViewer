@@ -45,9 +45,8 @@ def l(v):
     return (v & 0xFFFFFF).to_bytes(3, "little")
 
 
-def main(rom, sym, asar, out, *flags):
-    data, s = Path(rom).read_bytes(), symbols(sym)
-    trace, menu = "--trace" in flags, "OptRomBot" in s     # OptRomBot: a build with the Difficulty line in its Game Setup
+def assembled(data, s, asar, trace=False, menu=False, bank=BANK, pieces=PIECES):
+    """The ROM with the bot in, its main piece at `bank`, the goals' three at `pieces` -> (the ROM, the bot's names, the compiler, the brain, where the job's hook is)."""
     c = py65816.Compiler(HERE / "brain.py")
     low = lambda a: a & 0xFFFF
     game = dict(X=low(s["Xpos"]), Y=low(s["Ypos"]), POS=low(s["position"]), FLAGS=low(s["pflags"]), FACE=low(s["facedir"]), PZ=low(s["puckz"]),
@@ -55,7 +54,7 @@ def main(rom, sym, asar, out, *flags):
     g = {n: low(s[n]) for n in ("teampads", "cont1team", "cont2team", "pucky", "tmgoalie", "padchange", "padnew", "paddir", "JoyPad", "sflags",
                                 "Xvel", "Yvel", "Xpos", "Ypos", "position", "pflags", "facedir", "puckz", "puckc", "penshotlive", "timestep")}
     g.update(clockstop=low(s["gmclock"]), ots=0x77D6, attr=game["ATTR"], shotspd=game["SHP"], updateplayers=s["updateplayers"], notdemo=s["notdemo"],
-             newperiod=s["newperiod"], frames=0x400000 | low(s["gameframes"]), Bank=BANK)
+             newperiod=s["newperiod"], frames=0x400000 | low(s["gameframes"]), Bank=bank)
     cmp2 = find(data, s, "puckfaceoff", b"\xCD" + w(g["cont2team"]) + b"\xD0")
     at = (cmp2 >> 16 & 0x7F) * 0x8000 + (cmp2 & 0x7FFF)
     assert data[at + 3:at + 6] == b"\xD0\x03\x4C" and data[at + 8:at + 14] == b"\xCD" + w(g["cont2team"] + 2) + b"\xD0\x03\x4C"
@@ -71,21 +70,20 @@ def main(rom, sym, asar, out, *flags):
              HookReturn=find(data, s, "ReturnGoalies", b"\x99" + w(g["tmgoalie"]) + b"\xB9" + w(g["teampads"])))
     jat = (job >> 16 & 0x7F) * 0x8000 + (job & 0x7FFF)
     assert data[jat + 7:jat + 10] == b"\xA9" + w(s["updateplayers"] >> 8), "DoGameFrame"
-    out = Path(out)
     with tempfile.TemporaryDirectory() as tmp:
-        tmp, org = Path(tmp), 0x8400                         # twice: the brain goes after the glue
-        for turn in range(2):
-            c.find = PIECES[2]
-            code, sy, _ = c.build(RAM, game, BANK >> 16, org, RAMEND)
+        tmp, org = Path(tmp), (bank & 0xFFFF) + 0x400                         # twice: the brain goes after the glue
+        for turn in range(3):
+            c.find = pieces[2]
+            code, sy, _ = c.build(RAM, game, bank >> 16, org, RAMEND)
             (tmp / "brain.bin").write_bytes(code)
             names = "".join(f"g{k} = ${v:06X}\n" for k, v in g.items()) + "".join(f"{k} = ${0x400000 | v:06X}\n" for k, v in OWN.items())
             names += "".join(f"b{k} = ${v:06X}\n" for k, v in {**{v: 0x400000 | c.addr[v] for v in list(c.vars) + ["VX", "VY"]},
-                                                              **{f: BANK & 0xFF0000 | sy[f] for f in ("reset", "step")}}.items())
+                                                              **{f: bank & 0xFF0000 | sy[f] for f in ("reset", "step")}}.items())
             files, sizes = snes_rom_bot_plays.library().banks()
             for k, v in files.items():
                 (tmp / f"{k}.bin").write_bytes(v)
             names += "".join(f"{v} = ${0x400000 | c.addr[v]:06X}\n" for v in c.vars if v.startswith("nn_"))
-            names += "".join(f"!{k} = {v}\n" for k, v in sizes.items()) + "".join(f"!PIECE{k + 1} = ${v:06X}\n" for k, v in enumerate(PIECES))
+            names += "".join(f"!{k} = {v}\n" for k, v in sizes.items()) + "".join(f"!PIECE{k + 1} = ${v:06X}\n" for k, v in enumerate(pieces))
             head = f"!RAM = ${RAM:X}\n!RAMEND = ${RAMEND:X}\n!VERSION = ${VERSION:02X}\n!TRACE = {'$%X' % TRACE if trace else 0}\n!MENU = {int(menu)}\n"
             (tmp / "all.asm").write_text(head + names + (HERE / "glue.asm").read_text(encoding="utf-8") + "\n" + (HERE / "find.asm").read_text(encoding="utf-8"), encoding="utf-8")
             (tmp / "x.sfc").write_bytes(data)
@@ -98,6 +96,13 @@ def main(rom, sym, asar, out, *flags):
             org = y["RbBrain"] & 0xFFFF
         assert y["RbBrain"] & 0xFFFF == org
         b = bytearray((tmp / "x.sfc").read_bytes())
+    return b, y, c, code, jat
+
+
+def main(rom, sym, asar, out, *flags):
+    data, s, out = Path(rom).read_bytes(), symbols(sym), Path(out)
+    trace, menu = "--trace" in flags, "OptRomBot" in s     # OptRomBot: a build with the Difficulty line in its Game Setup
+    b, y, c, code, jat = assembled(data, s, asar, trace, menu)
     lv = (y["RbLevelByte"] >> 16 & 0x7F) * 0x8000 + (y["RbLevelByte"] & 0x7FFF)
     for f in flags:
         if f.startswith("--level="):
