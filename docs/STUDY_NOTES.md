@@ -15249,3 +15249,12 @@ shot). `snes_rom_bot_break.py` has all of this.
   him (1 of 450 placed runs); 1 of 659 other timings did better, 13 of 120. What beats him in games isn't known yet.
 - **Method:** a game number over 45 or so in `snes_bot_vs.setup` with two pads: the longer wait at the title lost pad 2 its team, and the computer played both sides. `games` and
   `moments` refuse such a game now.
+
+**The same evening: version 3, for SNES ROM Bot 2** (each move from the same moments of new games, against the computer's goalie, 3 dice each)
+- What kept free runs from the deke: it was called off at any defender within 45, or within 90 ahead, and at the start line's narrow gate. 183 runs: version 1 scored 11% and got to
+  the deke in 32%; the new timing alone (A after 9) 11%, no gain here; called off only within 14 (22 ahead), with a wide gate, 17% and 71%.
+- 155 more runs: version 1 10%, A after 9 frames 19%, **A after 14 24%** (+13.8 points on version 1, 95% by game +7 to +19), called off later still 20%, a later snap 17%. The website's
+  SNES Bot 9 from the same moments, begun afresh at each: 13% (it often passes); version 3 +11 points on it (+5 to +16).
+- Whole games: against the computer +3.42 +- 0.65 a game (12, won 11, lost 0; version 1 +1.50 +- 0.45 on the same game numbers); against version 1 level, -0.17 +- 0.29 (18 games, won 4, lost 5):
+  the bot's own goalie stopped all 82 of its dekes. The trial version's 1-5 against version 1 above was not seen again in this one.
+- `rombot94s/brain.py` is version 3 now. SNES ROM Bot 2 is built (15,862 bytes); its checks in the ROM were begun and stopped for the night: still to run.

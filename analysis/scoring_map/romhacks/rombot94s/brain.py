@@ -28,7 +28,10 @@ HOLD = table(0, 1, 2, 3, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 17, 18, 20, 22
 FX, FY = table(0, 1, 1, 1, 0, -1, -1, -1), table(1, 1, 0, -1, -1, -1, 0, 1)
 FREE, CARRY, PASS, SHOT, WRIST, SLAP, DRIVE, SWING, DUMP, GOALIE = 0, 1, 2, 3, 4, 5, 6, 7, 8, 9
 NET, P = 264, 14
-DEKEHOLD = 0
+DEKEHOLD = 1
+# the SNES's own deke (snes_rom_bot_break.py, 2026-12-24): up the lane at LANE, across and up from DRIFT up the ice, back across and up from SNAP, a tap
+LANE, DRIFT, SNAP, DEKE_A, DEKE_LEN = -20, 140, 193, 14, 2
+KEEP, KEEP_UP, GATE_L, GATE_R, GATE_V = 14, 22, -110, 40, 100          # once on the run: the room round him and ahead; where the drift may start
 
 
 def reset():
@@ -173,12 +176,13 @@ def step():
         return fight()
     o = decide()
     o = one_timer(o, c_left == 3 and c_was != 3)
-    o = keep_off(o)
-    if o & C and not a_was and owner == me and POS[me] and backhand():
-        o &= NOC
+    if phase != SWING and not (deked and shot_now):         # the deke's presses as they are
+        o = keep_off(o)
+        if o & C and not a_was and owner == me and POS[me] and backhand():
+            o &= NOC
     a_was = o & C
     if shot_now:
-        aim_n = 8
+        aim_n = 14 if deked else 8
         aim_d = o & DPAD
     elif aim_n:
         aim_n -= 1
@@ -522,16 +526,20 @@ def offence():
         if a >= 0:
             return a
     if phase == DRIVE:
-        if dist(gi, mx, my) > 62:
-            return side(1 if across() < 128 + ((ay - 140) * 177 >> 7) else 0)
+        if near < 14:
+            start(CARRY)
+            brk = 3
+            return view(0)
+        if ay < SNAP:
+            return side(1)
         start(SWING)
     if phase == SWING:
-        if t < 14:
+        if t < DEKE_A:
             return side(7)
-        if t < 18:
-            return C | side(6)
-        shot(2)
+        if t < DEKE_A + DEKE_LEN:
+            return C | side(7)
         deked = 1
+        shot(2)
         return side(6)
     if phase == PASS:
         if me == mate or t > 4 + LATE[level]:
@@ -569,27 +577,36 @@ def across():
 
 def alone():
     """In on goal, none of them near or in the way but the goalie."""
-    if out < 60 or out > NET or abs(ax) >= 125 or vya <= 102:
+    run = brk == 1 or brk == -1
+    if out < 60 or out > NET or abs(ax) >= 125 or vya <= (0 if run else 102):
         return 0
+    room = KEEP if run else 45
+    lead = KEEP_UP if run else 90
     for o in range(th0, th0 + 6):
         if POS[o] > 0:
             d = dist(o, mx, my)
-            if d < 45 or d < 90 and s * (Y[o] - my) > 0:
+            if d < room or d < lead and s * (Y[o] - my) > 0:
                 return 0
     return 1
 
 
 def free_run():
-    """No passing: to the deke's gate, (-45, 140) or mirrored."""
-    a = across()
-    if ay > 125 and abs((-ax if brk < 0 else ax) + 45) < 40 and a > -80 and a < 282 and vya > 307:
-        start(DRIVE)
-        return -1
-    return lane_in()
+    """No passing: up the lane, then the deke, if he is near enough to it."""
+    global brk
+    x = -ax if brk < 0 else ax
+    if ay >= DRIFT:
+        if ay < SNAP and x > GATE_L and x < GATE_R and vya > GATE_V:
+            start(DRIVE)
+            return -1
+        brk = 3
+        return lane_in()
+    want = (LANE - x) * 15
+    v = across()
+    return side(1 if v < want - 31 else 7 if v > want + 31 else 0)
 
 
 def lane_in():
-    """Up the lane at -55, that bends in to the gate at (-45, 140)."""
+    """Up the lane at -55, that bends in to (-45, 140)."""
     x = -ax if brk < 0 else ax
     v = across()
     if ay < 40:
@@ -652,11 +669,6 @@ def carry():
             return -1
         if k == WRIST:
             start(WRIST)
-            return -1
-    d = abs(ax + 45)
-    if shoot_ok and ay > 125 and ay < 175:
-        if d < 16 and vxa > 51 and vxa < 230 and vya > 384 or d < 26 and vxa > 0 and vxa < 282 and vya > 307:
-            start(DRIVE)
             return -1
     if ay > 89:
         return zone()

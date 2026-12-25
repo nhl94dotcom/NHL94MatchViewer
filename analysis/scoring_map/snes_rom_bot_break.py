@@ -292,6 +292,9 @@ def moments(rom, out, n, minutes, two, *names):
     for q in names:
         name, _, js = q.partition("=")
         file, *sets = js.split(",")
+        if file == "site":                           # the website's bot (SNES Bot 9), begun afresh at each moment
+            kinds.append((name, None, False))
+            continue
         b = T.new(t2, n * 77 + 5, brain=None if file == "-" else file)
         straight = "straight" in sets
         for z in sets:
@@ -313,6 +316,9 @@ def moments(rom, out, n, minutes, two, *names):
             K.alone(m)
         if live():
             for i, (q, t) in enumerate(((b, t2),) if two == "cpu" else ((b, t2), (other, 1 - t2))):
+                if isinstance(q, R.SnesBot):
+                    h[i].extend(q.step(m))
+                    continue
                 T.fill(q, m, t)
                 q.ticks = min(7, max(1, m.w(V.TIMESTEP)))
                 o = q.step()
@@ -348,22 +354,28 @@ def moments(rom, out, n, minutes, two, *names):
             for name, b, straight in kinds:
                 for seed in (1, 2, 3):
                     e.unserialize(st)
-                    for a, v in mind.items():
-                        setattr(b, a, v)
+                    if site := name == "site":
+                        b = R.SnesBot(t2, R.VERSION)
+                    else:
+                        for a, v in mind.items():
+                            setattr(b, a, v)
+                        b.brk, b.shots_ = 3 if straight else side_, []
                     for a, v in om.items():
                         setattr(other, a, v)
-                    b.brk, b.shots_ = 3 if straight else side_, []
                     m.setw(R.SEED, 7001 * seed + f & 0xFFFF | 1)
                     m.setw(R.SEED + 2, 9001 * seed + 3 * f & 0xFFFF | 1)
-                    g, mark, x = (per(t2), per(1 - t2)), None, None
+                    g, x, why = (per(t2), per(1 - t2)), None, None
                     for i in range(300):
+                        wb = (0, 0) if site else (b.brk, b.phase)
                         frame(b)
-                        if x is None and 2 in b.shots_:
+                        if wb[0] in (1, -1) and wb[1] == 1 and why is None and (b.brk != wb[0] or b.phase != 1):      # what ended the run
+                            why = dict(brk=b.brk, phase=b.phase, i=i, out=b.out, ax=side_ * b.ax, vy=b.vya, near=b.near, ahead=int(b.ahead), mine=int(b.owner == b.me))
+                        if not site and x is None and 2 in b.shots_:
                             gk = b.gi
                             x = dict(i=i, out=b.out, ax=side_ * b.ax, vx=side_ * b.vxa, vy=b.vya, near=b.near, puck=side_ * b.s * (b.px - b.mx), g=side_ * b.s * b.X[gk], gout=NET - b.s * b.Y[gk])
                         if per(t2) > g[0] or per(1 - t2) > g[1]:
                             break
-                    row["res"].setdefault(name, []).append(dict(goal=int(per(t2) > g[0]), against=int(per(1 - t2) > g[1]), shot=x, kinds=b.shots_[:3]))
+                    row["res"].setdefault(name, []).append(dict(goal=int(per(t2) > g[0]), against=int(per(1 - t2) > g[1]), shot=x, why=why, kinds=[] if site else b.shots_[:3], shots=[x_["ev"] + ":" + str(x_.get("kind")) for x_ in b.log][:6] if site else []))
                 lowload.breathe()
             h.write(json.dumps(row) + "\n")
             h.flush()
