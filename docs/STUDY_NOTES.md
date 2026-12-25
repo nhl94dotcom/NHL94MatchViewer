@@ -15233,3 +15233,19 @@ untouched original, one stretch of random presses on both pads drifted apart unt
 ended too deep and wide. In goal the bot let in 0 of 36, the computer's goalie 15 of 30.
 
 **Method:** presses in Game Setup get lost, so two batches meant for line changes and fights had neither; the options are set in memory now and kept with each result.
+
+## A deke for the SNES ROM bot (2026-12-24, on trial, not in a ROM yet)
+
+The user, after playing SNES ROM Bot 1 on Expert: unimpressed by its dekes, and its goalie a little slow (4 goals against: two dekes, a one-timer past a screened goalie, a long pass
+shot). `snes_rom_bot_break.py` has all of this.
+- **Placed free runs** (a skater at game speed, the game's own goalie, nobody near): 1,212 timings tried. The best: the lane 20 off the middle, up and across from 124 out, up and back
+  across from 71 out, A 14 frames later for 2 frames, the d-pad held across. On 300 starts not used in the search: 62% +- 3 against version 1's 21% +- 2 at the bottom net, 70% against
+  55% at the top.
+- **Real free runs** (164, from 12 games against the computer; each played out from the same moment under 3 dice): a goal on 15% of runs with the new deke, 10% with version 1's, 10%
+  with no deke; new less old +5.5 points (95% +0 to +11, by game). Once a run got to the deke the new one scored 29 of 83, version 1's 19 of 124; A after 9 frames in place of 14,
+  35 of 87. **Only one run in six gets to the deke**: those begun more than 65 across (45% of them) hardly ever do.
+- **Whole games** (few): against the computer +2.42 +- 0.51 a game, version 1 +1.50 +- 0.45 (12 each); against version 1 it lost 5 of 6 (-1.33 +- 0.42), unexplained. To settle first.
+- **The bot's goalie:** taken on 97% of the rushes at his net, nearly always within 5 frames, so he isn't taken late. Once taken, dekes made for the game's goalie almost never beat
+  him (1 of 450 placed runs); 1 of 659 other timings did better, 13 of 120. What beats him in games isn't known yet.
+- **Method:** a game number over 45 or so in `snes_bot_vs.setup` with two pads: the longer wait at the title lost pad 2 its team, and the computer played both sides. `games` and
+  `moments` refuse such a game now.

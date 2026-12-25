@@ -2,6 +2,7 @@
 
 RomTwin(team).step(e): a pad for snes_bot_vs.py ("twin"). made_up(seed): one made-up decision after another, skaters moving about.
 python snes_rom_bot_twin.py against [N] [SEED]    N made-up decisions, brain.py (checked: every word fits) against snes_rom_bot_brain.py"""
+import os
 import random
 import sys
 from pathlib import Path
@@ -10,13 +11,13 @@ import py65816
 import snes_rom_bot_brain as first
 import snes_view as V
 
-BRAIN = Path(__file__).resolve().parent / "romhacks" / "rombot94s" / "brain.py"
+BRAIN = Path(os.environ.get("NHL94_SROM_BRAIN") or Path(__file__).resolve().parent / "romhacks" / "rombot94s" / "brain.py")     # (another version of it)
 KINDS = ("pass", "wrist", "deke", "slap")
 ARRAYS = dict(X=V.XPOS, Y=V.YPOS, POS=V.POSITION, FLAGS=V.FLAGS, ATTR=V.ATTR, FACE=V.FACING, SHP=V.SHOTSPD)
 
 
-def new(team, seed=1, level=0, checked=False):
-    m = py65816.load(BRAIN, checked)
+def new(team, seed=1, level=0, checked=False, brain=None):
+    m = py65816.load(Path(brain or BRAIN), checked)
     m.reset()
     m.seed, m.frame, m.my0, m.level, m.ticks = py65816.s16(seed), 1000, 6 * team, level, 1
     return m

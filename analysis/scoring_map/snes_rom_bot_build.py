@@ -1,7 +1,7 @@
 """Builds the SNES ROM bot (docs/ROM_BOT_PLAN.md step 8) into a finished SA-1 ROM: compiles romhacks/rombot94s/brain.py (py65816.py), names the
 game's addresses from the build's symbol file and applies glue.asm with asar.
 
-python snes_rom_bot_build.py ROM SYM ASAR OUT.sfc [--trace] [--level=N] [--off] [--control]
+python snes_rom_bot_build.py ROM SYM ASAR OUT.sfc [--trace] [--level=N] [--off] [--control] [--skip]
 --control: the original with the frame's hook only, the bot off: what the bot switched off is compared with.
 --trace: for the checks (snes_rom_bot_check.py): what the brain sees each frame kept at $40:C200 as well. OUT.json beside it: the addresses."""
 import json
@@ -101,6 +101,11 @@ def main(rom, sym, asar, out, *flags):
         for i in range(len(b)):
             if b[i] != data[i] and not (BANK >> 16 & 0x7F) * 0x8000 <= i < (BANK >> 16 & 0x7F) * 0x8000 + 0x8000 and not jat <= i < jat + 10:
                 b[i] = data[i]
+    if "--skip" in flags:                            # to play at home: from power-on straight to Game Setup (the user, 2026-12-24); the intro and the title not called
+        for n in ("IntroSequence", "TitleScreen"):
+            q = find(bytes(b), s, "Opening", b"\x22" + l(s[n]), size=160)
+            q = (q >> 16 & 0x7F) * 0x8000 + (q & 0x7FFF)
+            b[q:q + 4] = b"\xEA" * 4
     b[0x7FDC:0x7FE0] = b"\xFF\xFF\x00\x00"
     k = sum(b) & 0xFFFF
     b[0x7FDC:0x7FE0] = w(k ^ 0xFFFF) + w(k)
