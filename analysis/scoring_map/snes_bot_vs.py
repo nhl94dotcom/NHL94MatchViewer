@@ -8,6 +8,7 @@ difference over its two games. Per game: goals and shots by team, each bot's log
 python snes_bot_vs.py RUN "A options" "B options" PAIRS [minutes] [--part=i/k]  -> paths.RUNS / RUN / vs.pIofK.jsonl
 "B options" cpu: A on pad 1 against the computer, one game a seed (docs/ROM_BOT_PLAN.md step 8). NHL94_SNES_ROM: another ROM, NHL94_SNES_MANUAL=1:
 manual goalies.
+"rom" as an options text: the SNES ROM bot's whole-number twin (snes_rom_bot_brain.py), on an SA-1 build; "rom,gk=0" a rule of it off.
 python snes_bot_vs.py report RUN ..."""
 import json
 import os
@@ -59,10 +60,20 @@ def setup(rom, n, cpu=False):
     return e, m
 
 
+def make(team, opts):
+    if "twin" in opts:                               # the same from the file the ROM's code is made of
+        import snes_rom_bot_twin
+        return snes_rom_bot_twin.RomTwin(team)
+    if "rom" not in opts:
+        return R.SnesBot(team, R.VERSION, **opts)
+    import snes_rom_bot_brain                        # the ROM bot's twin: "rom", "rom,gk=0" ...
+    return snes_rom_bot_brain.SnesRomBot(team, rules={k: v for k, v in opts.items() if k != "rom"})
+
+
 def game(rom, seed, opts1, opts2):
     e, m = setup(rom, seed, opts2 is None)
     t1 = 0 if m.w(R.CONT1TEAM) != 2 else 1
-    bots = (R.SnesBot(t1, R.VERSION, **opts1), None if opts2 is None else R.SnesBot(1 - t1, R.VERSION, **opts2))
+    bots = (make(t1, opts1), None if opts2 is None else make(1 - t1, opts2))
     per = lambda base, t: sum(m.w(base + 4 * p + 2 * t) for p in range(3))
     frames, still, persons = 0, 0, Counter()
     kept = None

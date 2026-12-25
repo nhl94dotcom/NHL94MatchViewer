@@ -142,6 +142,8 @@ Each step ends with a result to look at before the next.
      every address, so no list of places to adjust. Any level byte but 0, 2, 3 and 4 is Expert. New in it, and only in it: a rule for fights (`fight94.asm`),
      which ROMs with chaos's fighting need. Checked on retail and seven of NOSE4Web's builds: STUDY_NOTES "The ROM bot as a patch". NOSE4Web's trial
      ROMs with it in (CDL 12, fighting, all options) checked the same day: all passed.
+     The bot is live on NOSE4Web's site (2026-12-24). **Asked for next:** the disassembly's speed-up as its own patch in the same form, tested on
+     league ROMs, with late loops measured with the bot and the speed-up both on.
    - The original bytes at each hook in the patch, so that it can be taken out again.
    - The speed-up: abdulahmad's, and allowed since 2026-12-24 with credit. Not in the first patch; to be tested on league ROMs before it is offered.
    - **Credit is a condition** (NHL94Genesis README, "Credits and derivative works"): in the README, in every release's notes and in any text file
@@ -180,7 +182,15 @@ Each step ends with a result to look at before the next.
    - **Step 1 done (2026-12-24): a small bot is enough.** On the SA-1 build with retail teams, manual goalies: SNES Bot 9 without its two libraries, the scripted
      deke, the lane slapshot, the burst for a loose puck and the side step (`nn=0,otp=0,sdeke=0,lane=0,chase=0,evade=0`) against the whole of it: +0.29 +- 0.19 goals
      a game (24 games); against the computer +2.50 +- 0.47 (14-1-3). Without the libraries only: -0.46 +- 0.37.
-   - **Next:** its whole-number twin, then the assembly.
+   - **Step 2, first build (2026-12-24): it plays in the ROM.** The brain is one file, `romhacks/rombot94s/brain.py`, a small subset of Python: it runs as the twin
+     in the harness and `py65816.py` compiles it to the SA-1's code, so a rule is changed in one place. `sim65816.py` runs the compiled code without
+     a console against the Python; `romhacks/rombot94s/glue.asm` has the hooks and the reader, `snes_rom_bot_build.py` puts all of it into a finished ROM as a patch, finding the
+     places by their bytes. 15.7 KB, $40:C000-$C1EF, 54 bytes changed in the game's own code. A decision: 6 raster lines (median), 26 at most, of about 60 free.
+     First 3,988 decisions in the ROM: all as the Python's, no late frame. (The Genesis's went through hand-written assembly.)
+   - **Hooks used:** StartGame (teampads cleared: joins), FigureJoy (leaves), DoGameFrame's job address, puckfaceoff (line changes: three places),
+     ChkGoalies and ReturnGoalies (the goalie pull): the bot's team changes lines and pulls its goalie as the computer's. GetNewPresses isn't hooked: the bot writes pad 2's
+     words at the start of the job.
+   - **Next:** its strength, whole games checked, bot off against the original, every way in, penalty shots, fights, the Difficulty line.
    - **The rules:** SNES Bot 9 runs on `bot.py`'s code through `snes_view.py`, with its own switches, button holds, lane
      slapshot and deke, so `rom_bot_twin.py` cuts it down the same way. Then step 1 again for it: which of its rules a
      console-sized version needs.
