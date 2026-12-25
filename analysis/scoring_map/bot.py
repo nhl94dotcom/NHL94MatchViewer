@@ -1105,11 +1105,12 @@ class Bot:
                     and math.hypot(pk["x"] - P[k]["x"], pk["y"] - P[k]["y"]) < 25 \
                     and math.hypot(pk["vx"], pk["vy"]) > 1.2:
                 self.struck = self.frame
-                g = next((j for j in self.theirs if P[j]["pos"] == 0), self.theirs[-1])
+                g = next((j for j in self.theirs if P[j]["pos"] == 0 and P[j]["x"] > -200), self.theirs[-1])
                 sg = 1 if P[g]["y"] > 0 else -1
                 self.log.append(dict(f=self.frame, ev="strike", by=k, x=sg * P[k]["x"], y=sg * P[k]["y"],
                                      gx=sg * P[g]["x"], gy=sg * P[g]["y"], v=round(math.hypot(pk["vx"], pk["vy"]), 2)))
-        their_goalie = next((k for k in self.theirs if P[k]["pos"] == 0), self.theirs[-1])
+        # (a shootout's parked records are goalies too, at x -240)
+        their_goalie = next((k for k in self.theirs if P[k]["pos"] == 0 and P[k]["x"] > -200), self.theirs[-1])
         s = 1 if P[their_goalie]["y"] > 0 else -1           # the net we attack
         self.att_s, self.att_g = s, their_goalie
         if owner == me and P[me]["pos"] == 0:
@@ -1410,7 +1411,7 @@ class Bot:
     def wise_watch(self, e, P):
         """Trial 114: a person in their goal stopping our shots from close in (WISE114)."""
         W = WISE114
-        g = next((k for k in self.theirs if P[k]["pos"] == 0), None)
+        g = next((k for k in self.theirs if P[k]["pos"] == 0 and P[k]["x"] > -200), None)
         person = g is not None and bool(P[g]["flags"] & 8)
         try:
             score = e.w(0xC6DA if self.team == 0 else 0xCA3E)
@@ -2811,7 +2812,7 @@ class Bot:
         without the puck within "reach" of me and within "zone" of our goal line: skate at him, C (the burst) when
         within "burst" and closing, every "every" frames. The buttons, or None."""
         Q = dict(DEF42, reach=DEF52["reach"], zone=DEF52["zone"], every=DEF52["every"]) if self.v52 else DEF42
-        if min(dist_to_puck.values()) + Q["margin"] >= dc:
+        if min(dist_to_puck.values(), default=9999) + Q["margin"] >= dc:
             return None
         m, best = P[me], None
         for o in self.theirs:
@@ -3307,11 +3308,13 @@ class Bot:
         if (self.v94 or self.v99) and loose:
             nx, ny = 0.0, s * 262.0
             dn = math.hypot(tx - nx, ty - ny)
-            gk = next((k for k in self.theirs if P[k]["pos"] == 0), None)
+            gk = next((k for k in self.theirs if P[k]["pos"] == 0 and P[k]["x"] > -200), None)
             if dn < CREASE94["r"] and gk is not None and math.hypot(P[gk]["x"] - pk["x"], P[gk]["y"] - pk["y"]) < CREASE94["goalie"]:
                 f = CREASE94["r"] / (dn or 1)
                 tx, ty = nx + (tx - nx) * f, ny + (ty - ny) * f   # version 94: their goalie on it: off the crease
         d = dir_to(tx - m["x"], ty - m["y"])
+        if not dist_to_puck:                         # a shootout: no skater of ours on the ice
+            return out
         nearest = min(dist_to_puck, key=dist_to_puck.get)
         margin = DEF22["switch"] if self.version >= 22 else 50
         if self.version == 38 and not loose and self.frame % 10 == 0 and "B" not in out:

@@ -134,7 +134,7 @@ class Brain:
             a = self.goalie()
             if a >= 0:
                 return a
-        self.gi = next((k for k in self.theirs if sk[k].pos == G), self.theirs[-1])
+        self.gi = next((k for k in self.theirs if sk[k].pos == G and sk[k].x > -200), self.theirs[-1])     # a shootout's parked records are goalies too, at x -240
         self.g = sk[self.gi]
         self.s = 1 if self.g.y > 0 else -1
         self.ps = ps

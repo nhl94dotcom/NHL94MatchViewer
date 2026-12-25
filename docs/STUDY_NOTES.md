@@ -15325,3 +15325,16 @@ search's, none in the two of data), eight hooks found by the code round them. No
   alone does it, a game frame that finished just before the TV frame's end finishing just after it.
 - World Cup and the 60 fps ROM start at Game Setup: `NHL94_SNES_NO_INTRO=1` for the tests (`snes_bot_vs.setup` follows it too).
 - Not played yet with the bot: 3-on-3 overtime, the SA-1 timing fixes, and the season shootout on these builds (it was in the Christmas release).
+
+## ROM Bot 3.1: the Genesis bot in shootouts (2026-12-25)
+
+ROM Bot 3 almost never scored in a shootout (0 of 13 by the scoreboard, person's goalie idle). **Why:** in a Genesis shootout the ten parked records keep position 0, a goalie's, at
+x about -240 (y 0 or +-401); the bot took the first of them for their goalie, saw an open net and shot from 110 to 140 out, or went the wrong way. An ordinary penalty shot and the SNES mark
+parked skaters off the ice, so neither has the fault.
+- **The fix:** their goalie is the first with position 0 and x over -200: `rom_bot_brain.py`, `brain94.asm`, and `bot.py` (GENS Bot 114, the web page).
+- **Now, person's goalie idle, by the scoreboard:** 18 of 20 on a new build, 12 of 15 on the posted ROM with the fix, 15 of 15 on the original ROM with the patch, and 5 of 6 (counted by the puck) after a
+  tied season game. An idle goalie is easy: in the harness's penalty shots the same deke scores 91% on him, 43% on the computer's and 1% on the bot's own.
+- **Checks:** 53,875 decisions in three games and 24,000 made up as Python's; 26,197 more on the original ROM with the patch.
+- **Release 3.1** (B9EB9CA1): the posted ROM (1F77AE38) with the goalie search moved to free room at $17D4A0, a jsr over the old loop at $100728. The patch's block is 8,126 bytes (was 8,120), CRC32 5571AFD8, hooks unchanged.
+- **GENS Bot 114 (the web page)** had it too, and stopped with an error in a shootout once it had no skater on the ice (`off_puck_hit`, the switch by B). Both fixed: 20 of 21 on an idle goalie;
+  9,000 frames of ordinary play press for press as before.

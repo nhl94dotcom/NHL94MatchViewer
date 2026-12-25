@@ -326,8 +326,10 @@ BrStep
 .7	movea.l	rfTheirs(a6),a5					;their goalie, or the last of them
 	moveq	#4,d1
 .8	tst.b	rkPos(a5)
-	beq.s	.9
-	lea	rkSize(a5),a5
+	bne.s	.8n
+	cmp.w	#-200,rkX(a5)				;a shootout's parked records are goalies too, at x -240
+	bgt.s	.9
+.8n	lea	rkSize(a5),a5
 	dbf	d1,.8
 .9	moveq	#1,d0
 	tst.w	rkY(a5)
