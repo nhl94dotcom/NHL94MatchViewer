@@ -214,7 +214,7 @@ def pack(folder, out, *examples):
     import zipfile
     folder = Path(folder)
     spec = json.loads((folder / "patch.json").read_text())
-    L = ["SNES ROM Bot 3 as a patch for the SA-1 builds of NHL '94 (NHL94 Match Viewer project)", "", "THE PIECES", "Four pieces, each inside one bank, at any bank and any address from $8000 on. One set for every build."]
+    L = ["SNES ROM Bot 3.1 as a patch for the SA-1 builds of NHL '94 (NHL94 Match Viewer project)", "", "THE PIECES", "Four pieces, each inside one bank, at any bank and any address from $8000 on. One set for every build."]
     for q in spec["pieces"]:
         L.append(f"  {q['file']:11s} {q['size']:6d} bytes  CRC32 {q['crc32']}  addresses to change: {len(q['addresses'])}  (as if at {q['home']})")
     L += ["", "main.bin: +0 the marker ROMBOT94, +8 the version, +9 the switch (1 on, 0 off), +10 the level: 0 Expert, 2 Easy, 3 Medium, 4 Hard.",

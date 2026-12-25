@@ -1,8 +1,10 @@
 """Checks of the SNES ROM bot (docs/ROM_BOT_PLAN.md step 8; builds by snes_rom_bot_build.py, with --trace for `play`).
 
-play ROM OUT.jsonl GAME [idle|alone|idle_home|alone_home] [FRAMES]: a one-player game from power-on, the bot joining by itself; pad 1 idle, or (alone) its team left to the
+play ROM OUT.jsonl GAME [idle|alone|idle_home|alone_home][_tie] [FRAMES]: a one-player game from power-on, the bot joining by itself; pad 1 idle, or (alone) its team left to the
   computer; _home: the bot at home. Every decision is worked out again in Python from what the brain saw: buttons, the whole state after it, and the pad words the
   game was given. Late game frames counted (TV frames in which no game frame began while the clock runs).
+  _tie: from a tie at the 3rd period's last seconds on, through a minute of overtime and a season shootout to the end; skaters on the ice in overtime, the shootout's
+  score, and pictures beside OUT.
 cpu ROM OUT.jsonl GAME [FRAMES]: the same game with nobody on a pad: the late frames without it.
 log ROM OUT.json GAME cpu|idle|two|mash [FRAMES], then compare A.json B.json: two ROMs on the same presses, the game's memory every frame (the
   bot switched off against the original; one emulator a process).
@@ -49,6 +51,7 @@ def alone(m):
 
 def play(rom, out, n, mode="idle", frames=200000):
     lowload.gentle()
+    tie, mode = mode.endswith("_tie"), mode.removesuffix("_tie")
     info = json.load(open(Path(rom).with_suffix(".json"))) if mode != "cpu" else None
     e, m = begin(rom, n, team1=2 if mode.endswith("_home") else None)
     fight, tally = [False, False], Counter()
@@ -61,8 +64,34 @@ def play(rom, out, n, mode="idle", frames=200000):
         count = word(m, own["rbCount"])
         tot["bot on"] = int(word(m, own["rbOn"]) == KEY)
         r["team"] = word(m, own["rbTeam"]) // 2
-    kept, hands = None, 0
+    kept, hands, was_pad = None, 0, None
+    if tie:
+        from snes_shootout_check import PLAYMODE, ROUND, SHOOTMODE, set_score
+        ot, so, over = Counter(), [], 0
+        e.run(600)
+        for a, v in ((PLAYMODE, 0), (R.GSP, 2), (CLOCK, 8)):
+            m.setw(a, v)
     for f in range(frames):
+        if tie:
+            g_ = m.w(R.GSP)
+            on = m.w(SHOOTMODE) & 0xFF
+            if g_ == 2 and not on and not so and m.w(CLOCK) < 9:
+                set_score(m, 1, 1)
+            elif g_ == 3 and not on and not so and m.w(CLOCK) > 60:
+                ot["set"] = 1
+                m.setw(CLOCK, 60)
+            if g_ == 3 and not on and ot["set"] and m.w(CLOCKSTOP) == 0 and not m.w(R.SFLAGS) & 0x801:
+                ot["on the ice " + "-".join(str(sum(0 < m.w(0x0F43 + 2 * k) < 0x8000 for k in range(6 * s, 6 * s + 6))) for s in (0, 1))] += 1
+                if ot["frames"] == 200:
+                    e.screenshot(Path(out).with_name(f"{Path(out).stem}_{n}_ot.png"))
+                ot["frames"] += 1
+            q = [on, m.w(ROUND) & 0xFF, m.w(0x178E), m.w(0x1790)] if on or so else None
+            if q and (not so or so[-1] != q):
+                so.append(q)
+                e.screenshot(Path(out).with_name(f"{Path(out).stem}_{n}_so.png"))
+            over = over + 1 if g_ >= 4 else 0
+            if over > 300:
+                break
         if mode == "cpu":
             if f % 60 == 0:
                 computer_only(m)
@@ -139,7 +168,11 @@ def play(rom, out, n, mode="idle", frames=200000):
                     for bit, to in ((1, 0x800), (2, 0x400), (4, 0x200), (8, 0x100), (16, 0x8000), (32, 0x80), (128, 0x40)):
                         w |= to if p & bit else 0
                     if w != word(m, own["rbPad"]):
-                        tot["pad wrong"] += 1
+                        if word(m, own["rbPad"]) == was_pad:    # counted, the pad not stored yet: a glimpse in between
+                            tot["pad not stored yet"] += 1
+                        else:
+                            tot["pad wrong"] += 1
+                    was_pad = w
                 me = twin.me
                 tot["has the puck"] += int(me >= 0 and twin.owner == me)
         if f % 60 == 0:
@@ -155,11 +188,13 @@ def play(rom, out, n, mode="idle", frames=200000):
                 still = 0
         if m.w(CLOCK) > 300:
             m.setw(CLOCK, 300)
-        if m.w(R.GSP) >= 3:
+        if m.w(R.GSP) >= 3 and not tie:
             break
         if f % 4 == 0:
             lowload.breathe()
     r.update(options=dict(fights=word(m, 0xE708), lines=word(m, 0x34C6) if m.bw[0x34C6] else m.w(0x34C6), difficulty=word(m, 0xC1F0)), frames=f + 1, goals=kept[0], shots=kept[1], tot=dict(tot + tally), level=word(m, ad["level"]) if mode != "cpu" else None, wrong=wrong, done=m.w(R.GSP) >= 3)
+    if tie:
+        r.update(tie=True, overtime=dict(ot), shootout=so, end=[m.w(R.GSP), m.w(0x178E), m.w(0x1790)])
     with open(out, "a") as h:
         h.write(json.dumps(r) + "\n")
     print(json.dumps(dict(r, wrong=[{k: v for k, v in q.items() if k not in ("before", "block", "arr", "inp")} for q in wrong])), flush=True)

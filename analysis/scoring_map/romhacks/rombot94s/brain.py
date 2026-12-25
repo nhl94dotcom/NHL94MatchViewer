@@ -23,7 +23,7 @@ th0, me, gi, s, mx, my, mvx, mvy, ax, ay, vxa, vya, out, near, ahead, shot_now, 
 nn_q0, nn_q1, nn_q2, nn_q3, nn_q4, nn_q5, nn_n, nn_c, nn_b = (var("now") for _ in range(9))
 
 UP, DOWN, LEFT, RIGHT, B, C, XB = 1, 2, 4, 8, 16, 32, 128
-DPAD, NOPAD, NOC = 15, -16, -33
+DPAD, NOPAD, NOC, NOB = 15, -16, -33, -17
 PADS = table(1, 9, 8, 10, 2, 6, 4, 5)
 GK_TRY = table(256, 256, 64, 128, 192)
 HOLD = table(0, 1, 2, 3, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 17, 18, 20, 22, 24, 26, 28, 31, 33, 37, 41, 45, 51, 59, 71, 96)
@@ -160,6 +160,14 @@ def dist(k, x, y):
 
 # ---- the decision
 
+def lone():
+    """None of his own on the ice with him: a shootout, before the shot too."""
+    for k in range(my0, my0 + 6):
+        if k != me and POS[k] >= 0:
+            return 0
+    return 1
+
+
 def step():
     global frame, th0, me, c_left, a_was, aim_n, aim_d, shot_now, t
     if phase == SWING or phase == WRIST or phase == SLAP:
@@ -183,6 +191,8 @@ def step():
         a_was = o & C
         return o
     o = decide()
+    if o & B and owner != me and lone():                    # a penalty shot's shooter waiting for the puck: a late B would pass it away
+        o &= NOB
     if phase == PRESS:
         a_was = o & C
         return o

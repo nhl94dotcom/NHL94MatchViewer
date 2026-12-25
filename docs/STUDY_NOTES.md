@@ -15338,3 +15338,14 @@ parked skaters off the ice, so neither has the fault.
 - **Release 3.1** (B9EB9CA1): the posted ROM (1F77AE38) with the goalie search moved to free room at $17D4A0, a jsr over the old loop at $100728. The patch's block is 8,126 bytes (was 8,120), CRC32 5571AFD8, hooks unchanged.
 - **GENS Bot 114 (the web page)** had it too, and stopped with an error in a shootout once it had no skater on the ice (`off_puck_hit`, the switch by B). Both fixed: 20 of 21 on an idle goalie;
   9,000 frames of ordinary play press for press as before.
+
+## NOSE4Web's SNES ROM Bot trials, and SNES ROM Bot 3.1 (2026-12-25)
+
+World Cup and 2026-12 with the bot, a season shootout after one overtime, 3-on-3 overtime and the SA-1 timing fixes (`snes_rom_bot_check.py play ROM OUT GAME idle_tie`: a tie played on to the end).
+- **Built right:** their four bot ROMs are our tool's output byte for byte. Pieces that end on a bank's last byte are fine: no code reads past a piece, bank $81 included; 6,000 frames of play with random
+  presses are the same as with every piece elsewhere, on both builds.
+- **3-on-3 and the shootout:** three skaters a side (4 on 3 in a penalty), the shootout played and the game ended with one goal more. With two people the bot stays out and play is the same (only pad and timing words differ for a frame).
+- **A fault of ours, fixed (3.1):** on Hard, Medium and Easy the bot scored on none of about 70 shootout attempts at an idle goalie. Waiting for the puck it taps B, as at a faceoff; those levels press late, so a
+  B came just after the shooter got the puck and passed it away. Now no B without the puck when none of its own are on the ice (`brain.py` lone). Every level scores; `main` is 16,726 bytes (was 16,640), the goals' pieces are the same.
+- **Checks of 3.1:** about 175,000 decisions in games and 16,000 made up, none wrong; penalty shots 36 of 36 (its goalie 0 of 6 let in); the release ROM (3606EBDD) every way in, a pause, leaving, each level.
+- World Cup's setup starts its demo after about 5,000 frames: test games there need a number under about 65.
