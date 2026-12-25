@@ -266,9 +266,10 @@ RomBotRead
 	move.w	(c2playernum).w,(rbMe).w
 	move.b	(cont2team+1).w,(rbTeam).w
 	moveq	#0,d1
-	move.w	(sflags4).w,d0
+	move.w	(BA_PS_flags).w,d0
 	btst	#10,d0
 	beq.s	.3
+	bsr.s	RomBotLead
 	moveq	#1,d1
 .3	moveq	#7,d0
 	cmp.w	d0,d7
@@ -280,3 +281,30 @@ RomBotRead
 	or.b	d0,d1
 	move.b	d1,(rbShot1).w
 	rts
+
+RomBotLead							;a penalty shot on an easier level: its shooter as he will be when the buttons land
+	lea	RomBotLags(pc),a0
+	move.w	(rbLevel).w,d1
+	moveq	#0,d2
+	move.b	0(a0,d1.w),d2
+	beq.s	.x
+	move.w	(puckc).w,d0
+	cmp.w	#12,d0
+	bcc.s	.x
+	cmp.w	(c2playernum).w,d0
+	bne.s	.x
+	move.w	d2,d1						;his decisions come every frame or two
+	lsr.w	#2,d1
+	add.w	d1,d2
+	mulu	#rkSize,d0
+	lea	(rbSk).w,a0
+	adda.w	d0,a0
+	move.w	4(a0),d0
+	muls	d2,d0
+	asr.l	#8,d0						;the speeds are 256ths a frame
+	add.w	d0,(a0)
+	move.w	6(a0),d0
+	muls	d2,d0
+	asr.l	#8,d0
+	add.w	d0,2(a0)
+.x	rts

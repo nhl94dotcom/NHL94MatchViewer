@@ -859,12 +859,23 @@ class RomBot:
             self.brain = Brain(self.team, e.w(0xD068) | 1)
             self.brain.events = []
         self.frame += 1
-        self.late.append(self.brain.step(*read(e)))
+        self.late.append(self.brain.step(*lead(read(e), self.team)))
         out = self.late.pop(0)
         for kind in self.brain.events:
             self.log.append(dict(f=self.frame, ev="shot", kind=kind))
         self.brain.events.clear()
         return [n for b, n in self.NAMES if out & b]
+
+
+def lead(block, team, level=LEVEL):
+    """RomBotLead: a penalty shot on an easier level: its shooter as he will be when the buttons land."""
+    sk, puck, owner, ps = block
+    if ps and LATE[level] and team * 6 <= owner < team * 6 + 6 and sk[owner].flags & 8:
+        q = sk[owner]
+        n = LATE[level] + (LATE[level] >> 2)         # his decisions come every frame or two
+        q.x += q.vx * n >> 8
+        q.y += q.vy * n >> 8
+    return block
 
 
 def read(e):

@@ -15355,3 +15355,14 @@ World Cup and 2026-12 with the bot, a season shootout after one overtime, 3-on-3
 ROM Bot 3's new block (CRC32 5571AFD8) put into CDL 12 over the old one at $1ED0F2, Shootout mode, an idle person's goalie, goals by the scoreboard: the old block 0 of 26, the new one
 at Expert 48 of 59 (three runs), Hard 7 of 26, Medium 3 of 27, Easy 2 of 24. About 35,000 decisions checked in two games and a shootout (Expert and Easy), none wrong; the block out again gives the ROM back.
 CDL 12 has no season shootout: a tie after overtime ends the game. Still open: the easier levels' deke comes too late.
+
+## The Genesis ROM bot on penalty shots: the wrong flag, and the easier levels' late shot (ROM Bot 3.2, 2026-12-25)
+
+- **The flag:** the ROM's reader tested bit 10 of sflags4 ($C2F4) for a penalty shot; it is in BA_PS_flags ($C2F2), which the Python twin read. So the ROM bot never knew it was on a penalty shot or a
+  shootout attempt. `rom_bot_check.py` missed it by giving the twin the ROM's own reading; it now also compares that reading with the game's ("penalty shot or shootout, as the game says").
+- **The late shot:** Easy, Medium and Hard press 8, 4 and 2 decisions late, so the deke was released up to 30 units deeper, beside the net. `RomBotLead` (twin: `rom_bot_brain.lead`) gives the brain the shooter's
+  place 1.25 delays ahead at his own speed (a decision comes every 1 to 1.3 frames), on penalty shots and in shootouts only. Leads of 1 and 1.5 were no better.
+- **Goals at an idle goalie**, CDL 12 with the block, same seeds: Easy 13 of 41, Medium 15 of 37, Hard 21 of 31 (before, other seeds: 2 of 24, 3 of 27, 7 of 26). Expert, the flag alone: 101 of 114 against 92 of 119.
+  Medium's ordinary penalty shots 3 of 5 (0 of 5 with a lead of 1); Hard's 0 of 2.
+- **Our own ROM** (3.2, 2A31A28E; the same code at $17D4E0): Expert 10 of 14, Hard 20 of 40, Medium 8 of 15, Easy 7 of 17; 3.1: Expert 8 of 15, Easy 0 of 22.
+- **Checks:** about 178,000 decisions in play and 24,000 made up, none wrong. The block: 8,200 bytes, CRC32 49E27652.

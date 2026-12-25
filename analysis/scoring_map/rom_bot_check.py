@@ -249,9 +249,9 @@ def decided(e):
 
 def as_block(e):
     """What the reader should have made of the game's records."""
-    sk, puck, carrier, ps = rom_bot_brain.read(e)
+    sk, puck, carrier, ps = rom_bot_brain.lead(rom_bot_brain.read(e), e.b(AT["Team"][0]) - 1, e.w(AT["Level"][0]))
     return [[q.x, q.y, q.vx, q.vy, q.pos, q.face | q.flags & 8, q.shp, q.wt | q.left << 7] for q in sk], \
-        [puck.x, puck.y, puck.z, puck.vx, puck.vy]
+        [puck.x, puck.y, puck.z, puck.vx, puck.vy], ps
 
 
 def block(e):
@@ -353,6 +353,8 @@ def play(rom, out, game, kind="bot", frames=45000):
                         twin.__dict__.update(now)
                 if whole:
                     tot["block to compare"] += 1
+                    tot["penalty shot or shootout, as the game says"] += (e.b(AT["Shot1"][0]) & 1) == rec[2]
+                    tot["of them on one"] += rec[2]
                     tot["block as the records"] += ([q[:6] for q in sk], puck) == ([q[:6] for q in rec[0]], rec[1])
                     tot["ratings as the records' (1 skater a loop)"] += [q[6:] for q in sk] == [q[6:] for q in rec[0]]
                 if 0 <= me < 12 and p == e.w(S.PROBE + 6) and not e.b(0xFFF7):
