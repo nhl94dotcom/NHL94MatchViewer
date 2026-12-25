@@ -15289,3 +15289,4 @@ Genesis: ROM Bot 3 + NOSE4Web's fixes (Difficulty line, no fighting) + the speed
   before the picture (an `rtl` at file $FF5B3, SA-1 build). The title's credits then read right.
 - **Shootout on the Genesis:** the bot shoots, but seldom scored, about the same on the original ROM Bot 3 as on this one: for the offence work.
 - `release_screens.py ROM OUT pause|end|tie` photographs the pages. `NHL94_SNES_NO_INTRO=1` (starts at Game Setup) or `title` tells `snes_rom_bot_ways.py` where a ROM starts.
+- **NOSE4Web's EA skip, both ways, on retail, the 2 MB build and the SA-1 build of December** (`snes_ea_skip_check.py`): the call removed garbles the title's text on all three; an `rtl` in the routine ($37 bytes in) leaves the title right, only the random pucks differing, and Game Setup the same frame for frame (680 frames).
