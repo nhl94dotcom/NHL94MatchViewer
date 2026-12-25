@@ -33,14 +33,21 @@ def options(text):
     return kw
 
 
-def setup(rom, n, cpu=False):
+def setup(rom, n, cpu=False, team1=None):
     """snes_bot_run.setup, pad 2 put on the other team before the game is started."""
     e = M.emulator(rom)
     m = Mem(e, rom)
     tmp = RUNS / "x_tmp_snes_bot"
     M.play(e, f"w{1500 + 53 * (n % 150)} START w240 START w240 DOWN*3 RIGHT*2 DOWN RIGHT*2 w30", tmp)
+    for q in filter(None, os.environ.get("NHL94_SNES_OPTS", "").split(",")):     # Game Setup choices set in memory (a press can be lost): BW-RAM address=value, hex
+        a, v = (int(x, 16) for x in q.split("="))
+        m.bw[a], m.bw[a + 1] = v & 255, v >> 8
     M.play(e, "START w240", tmp)                     # this START gives pad 1 its team and clears the others
-    other = lambda: None if cpu else m.setw(CONT2TEAM, 3 - (m.w(R.CONT1TEAM) or 1))
+    def other():
+        if team1:                                    # pad 1 on this team: 1 Home, 2 Away
+            m.setw(R.CONT1TEAM, team1)
+        if not cpu:
+            m.setw(CONT2TEAM, 3 - (m.w(R.CONT1TEAM) or 1))
     other()
     M.play(e, "START w200 w2400", tmp)
     for _ in range(12):

@@ -1,6 +1,7 @@
 """The ROM bot's release (docs/ROM_BOT_PLAN.md): patch files for the original NHL '94 ROM (never the ROM itself), instructions and credits, zipped.
 
 python rom_bot_release.py VERSION ORIGINAL_ROM OUT_FOLDER NAME=BUILT_ROM ...
+  (the original Genesis or SNES ROM: the README, the checksum and the names follow it)
   e.g. 3 nhl94.bin release "ROM Bot 3=ROMBot3.bin" "ROM Bot 3 faster=ROMBot3_faster.bin"
 
 Each built ROM gets its header's checksum, then a BPS patch: unchanged and moved parts of the original are written as places in the
@@ -124,20 +125,27 @@ def apply(p, s):
 
 def main(version, original, out, *builds):
     s, out = Path(original).read_bytes(), Path(out)
-    assert zlib.crc32(s) == 0x9438F5DD, "not the original NHL '94"
+    snes = zlib.crc32(s) == 0x42212A77
+    assert snes or zlib.crc32(s) == 0x9438F5DD, "not the original NHL '94"
+    readme, what = (README.parent.parent / "rombot94s" / "README.txt", "SNES ROM Bot") if snes else (README, "ROM Bot")
     (out / "roms").mkdir(parents=True, exist_ok=True)
     files = {}
     for b in builds:
         name, rom = b.split("=", 1)
         t = bytearray(Path(rom).read_bytes())
-        t[0x18E:0x190] = (sum(int.from_bytes(t[i:i + 2], "big") for i in range(0x200, len(t), 2)) & 0xFFFF).to_bytes(2, "big")
+        if snes:                                     # the header's checksum and its complement (2 MB: every byte once)
+            t[0x7FDC:0x7FE0] = b"\xFF\xFF\x00\x00"
+            c = sum(t) & 0xFFFF
+            t[0x7FDC:0x7FE0] = (c ^ 0xFFFF).to_bytes(2, "little") + c.to_bytes(2, "little")
+        else:
+            t[0x18E:0x190] = (sum(int.from_bytes(t[i:i + 2], "big") for i in range(0x200, len(t), 2)) & 0xFFFF).to_bytes(2, "big")
         p, new = make(s, bytes(t))
         assert apply(p, s) == t
-        (out / "roms" / f"{name}.bin").write_bytes(t)
+        (out / "roms" / (name + (".sfc" if snes else ".bin"))).write_bytes(t)
         files[f"{name}.bps"] = p
         print(f"{name}: patch {len(p)} bytes, {new} of them new; applied to the original it gives the ROM back")
-    files["README.txt"] = README.read_text(encoding="utf-8").replace("\r\n", "\n").replace("\n", "\r\n").encode()
-    z = out / f"ROM Bot {version}.zip"
+    files["README.txt"] = readme.read_text(encoding="utf-8").replace("\r\n", "\n").replace("\n", "\r\n").encode()
+    z = out / f"{what} {version}.zip"
     with zipfile.ZipFile(z, "w", zipfile.ZIP_DEFLATED) as f:
         for name, data in files.items():
             f.writestr(name, data)

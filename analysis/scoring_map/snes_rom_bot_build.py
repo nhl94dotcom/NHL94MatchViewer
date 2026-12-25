@@ -1,7 +1,8 @@
 """Builds the SNES ROM bot (docs/ROM_BOT_PLAN.md step 8) into a finished SA-1 ROM: compiles romhacks/rombot94s/brain.py (py65816.py), names the
 game's addresses from the build's symbol file and applies glue.asm with asar.
 
-python snes_rom_bot_build.py ROM SYM ASAR OUT.sfc [--trace] [--level=N] [--off]
+python snes_rom_bot_build.py ROM SYM ASAR OUT.sfc [--trace] [--level=N] [--off] [--control]
+--control: the original with the frame's hook only, the bot off: what the bot switched off is compared with.
 --trace: for the checks (snes_rom_bot_check.py): what the brain sees each frame kept at $40:C200 as well. OUT.json beside it: the addresses."""
 import json
 import subprocess
@@ -13,7 +14,7 @@ import py65816
 
 HERE = Path(__file__).resolve().parent / "romhacks" / "rombot94s"
 VERSION, RAM, RAMEND, TRACE, BANK = 1, 0xC000, 0xC1D0, 0xC200, 0xB98000
-OWN = dict(rbOn=0xC1D0, rbTeam=0xC1D2, rbLast=0xC1D4, rbOut=0xC1D6, rbCount=0xC1D8, rbPad=0xC1DA, rbLate=0xC1E0)       # to $C1EF
+OWN = dict(rbOn=0xC1D0, rbTeam=0xC1D2, rbLast=0xC1D4, rbOut=0xC1D6, rbCount=0xC1D8, rbPad=0xC1DA, rbAt=0xC1DC, rbLate=0xC1E0, rbMenu=0xC1F0)       # to $C1F1
 
 
 def symbols(path):
@@ -44,7 +45,7 @@ def l(v):
 
 def main(rom, sym, asar, out, *flags):
     data, s = Path(rom).read_bytes(), symbols(sym)
-    trace = "--trace" in flags
+    trace, menu = "--trace" in flags, "OptRomBot" in s     # OptRomBot: a build with the Difficulty line in its Game Setup
     c = py65816.Compiler(HERE / "brain.py")
     low = lambda a: a & 0xFFFF
     game = dict(X=low(s["Xpos"]), Y=low(s["Ypos"]), POS=low(s["position"]), FLAGS=low(s["pflags"]), FACE=low(s["facedir"]), PZ=low(s["puckz"]),
@@ -77,7 +78,7 @@ def main(rom, sym, asar, out, *flags):
             names = "".join(f"g{k} = ${v:06X}\n" for k, v in g.items()) + "".join(f"{k} = ${0x400000 | v:06X}\n" for k, v in OWN.items())
             names += "".join(f"b{k} = ${v:06X}\n" for k, v in {**{v: 0x400000 | c.addr[v] for v in list(c.vars) + ["VX", "VY"]},
                                                               **{f: BANK & 0xFF0000 | sy[f] for f in ("reset", "step")}}.items())
-            head = f"!RAM = ${RAM:X}\n!RAMEND = ${RAMEND:X}\n!VERSION = ${VERSION:02X}\n!TRACE = {'$%X' % TRACE if trace else 0}\n"
+            head = f"!RAM = ${RAM:X}\n!RAMEND = ${RAMEND:X}\n!VERSION = ${VERSION:02X}\n!TRACE = {'$%X' % TRACE if trace else 0}\n!MENU = {int(menu)}\n"
             (tmp / "all.asm").write_text(head + names + (HERE / "glue.asm").read_text(encoding="utf-8"), encoding="utf-8")
             (tmp / "x.sfc").write_bytes(data)
             r = subprocess.run([asar, "--symbols=wla", f"--symbols-path={tmp / 'x.sym'}", str(tmp / "all.asm"), str(tmp / "x.sfc")], capture_output=True, text=True)
@@ -95,6 +96,11 @@ def main(rom, sym, asar, out, *flags):
             b[lv] = int(f[8:])
         if f == "--off":
             b[lv - 1] = 0
+    if "--control" in flags:                         # the bot off and every hook but the job's undone: the same timing, the original's code
+        b[lv - 1] = 0
+        for i in range(len(b)):
+            if b[i] != data[i] and not (BANK >> 16 & 0x7F) * 0x8000 <= i < (BANK >> 16 & 0x7F) * 0x8000 + 0x8000 and not jat <= i < jat + 10:
+                b[i] = data[i]
     b[0x7FDC:0x7FE0] = b"\xFF\xFF\x00\x00"
     k = sum(b) & 0xFFFF
     b[0x7FDC:0x7FE0] = w(k ^ 0xFFFF) + w(k)

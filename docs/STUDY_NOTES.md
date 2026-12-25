@@ -15206,3 +15206,30 @@ before `updateplayers` on the SA-1, computer games of about 4,000 live TV frames
 
 So about 60 of the 262 lines are free. Late frames came one at a time. Snes9x doesn't slow the SA-1 down when both processors read the ROM, so a
 console or Mesen may leave less; the source's own Mesen count is 66 lines free on average, with 0.7% of frames already late.
+
+## SNES ROM Bot 1 (2026-12-24)
+
+The base is the SA-1 build with the retail teams; Snes9x only; manual goalies. Scripts: `snes_rom_bot_check.py` (games, bot off), `snes_rom_bot_ways.py` (ways in, penalty shots).
+
+**Strength** (the Python twin in the harness): +2.17 +- 0.56 goals a game against the game's own computer (12 games, 10-1-1); -0.08 +- 0.36 against the small bot it was cut
+from (24 games). Its goals against the computer: one-timers 20, dekes 6 of 43, wrist shots 5 of 153. The easier levels' strength isn't measured on the SNES.
+
+**Two faults the ROM checks found, both fixed:**
+- The game sometimes leaves the SA-1's arithmetic unit set to divide, so the brain's first multiplications came out wrong. The brain sets the unit first now, and the simulator starts
+  with it on divide.
+- The easier levels' delay didn't give the button word from 8, 4 or 2 decisions ago. It does now.
+
+**In the ROM, whole games after the fixes, home and away, every level, line changes on, fights on:** every decision and the state after it as the Python's. Late TV frames: 0 in most games,
+0.05% at most (in a build made to fight constantly).
+
+**Bot off:** the same memory as the original with only the frame's hook added, in 5 of 5 stretches of 9,000 frames, but for differences of 8 frames at most (9 to 59 frames a stretch) that all went away again. Against the
+untouched original, one stretch of random presses on both pads drifted apart until a hook that didn't give X back was put right.
+
+**Ways in:** the demo and two people, no bot; exhibition, playoffs and Shootout mode, the bot; a pause and back; Exit Game and a second game; Original, the game's own computer.
+
+**Fights** (a test build in which every hard hit starts one): Expert against the game's own fighter 48-57, Easy 23-32, an idle pad 24-0. Weaker than on the Genesis (34-1).
+
+**Penalty shots:** the bot scored 1 of 36, the computer 12 of 36, but from only 6 starting moments whose repeats are nearly alike, so these aren't rates. The followed attempts were dekes that
+ended too deep and wide. In goal the bot let in 0 of 36, the computer's goalie 15 of 30.
+
+**Method:** presses in Game Setup get lost, so two batches meant for line changes and fights had neither; the options are set in memory now and kept with each result.

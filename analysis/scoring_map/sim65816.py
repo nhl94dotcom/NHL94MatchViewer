@@ -187,7 +187,7 @@ def main(n=5000, seed=1):
             m.PZ, m.ots, m.ps, m.owner, m.ticks = pz, ots, ps, owner, rng.choice((1, 1, 1, 2))
             for v in ("PZ", "ots", "ps", "owner", "ticks"):
                 e.wr(c.addr[v], getattr(m, v) & 0xFFFF)
-            e.ops = e.cycles = 0
+            e.ops, e.cycles, e.unit = 0, 0, 1        # (the game leaves the unit dividing at times)
             a, b = m.step(), e.call(sym["step"])
             cost.append(e.cycles)
             ops.append(e.ops)

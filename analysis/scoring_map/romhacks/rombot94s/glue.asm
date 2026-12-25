@@ -62,6 +62,11 @@ RbJoin:
 	lda.l RbSwitch
 	and.w #$00FF
 	beq .x
+if !MENU
+	lda.l rbMenu		; Game Setup's Difficulty: 1 is Original, the game's own computer
+	cmp.w #$0001
+	beq .x
+endif
 	lda.w #$0003
 	sec
 	sbc.w gcont1team
@@ -94,8 +99,12 @@ RbJoin:
 	clc
 	adc.w rbTeam
 	sta.w bmy0		; its first skater: 0 / 6
+if !MENU
+	lda.w rbMenu
+else
 	lda.l RbLevelByte
 	and.w #$00FF
+endif
 	cmp.w #$0002
 	bcc .e
 	cmp.w #$0005
@@ -123,17 +132,16 @@ RbLeave:
 
 ; ---- the bot's team as the computer's
 
-RbLinesHome:			; not 0: no line change by a person of this team
-	ldx.w #$0000
+RbLinesHome:			; not 0: no line change by a person of this team. X, Y kept
+	lda.w #$0000
 	bra RbLines
 RbLinesAway:
-	ldx.w #$0002
+	lda.w #$0002
 RbLines:
+	cmp.l rbTeam
+	bne .g
 	lda.l rbOn
 	cmp.w #!KEY
-	bne .g
-	txa
-	cmp.l rbTeam
 	bne .g
 	lda.w #$0001
 	rtl
@@ -174,7 +182,7 @@ RbPull:				; carry: a person has the team; A = pucky
 RbReturn:
 	sta.w gtmgoalie,y
 	jsr.w RbCount
-	tax			; (the flags; X is loaded again after)
+	cmp.w #$0000
 	rtl
 
 ; ---- each game frame, on the SA-1
@@ -230,6 +238,17 @@ RbRun:				; A = its buttons
 	bne .play
 	lda.w gclockstop
 	beq .play
+	lda.w bmy0		; the clock stopped: only its fighter goes on
+	asl a
+	tax
+	ldy.w #$0006
+.f:	lda.w gpflags,x
+	bit.w #$0400
+	bne .play
+	inx
+	inx
+	dey
+	bne .f
 .none:	lda.w #$0000
 	rts
 .play:	ldx.w #$001C
@@ -268,24 +287,29 @@ RbRun:				; A = its buttons
 	sta.w rbOut
 	inc.w rbCount
 	tay
-	lda.w bframe		; an easier level presses what it decided some decisions ago
-	and.w #$0007
+	lda.w blevel		; an easier level presses what it decided some decisions ago: 8 places, read before written
 	asl a
 	tax
-	tya
-	sta.w rbLate,x
-	lda.w blevel
+	lda.w bframe
+	and.w #$0007
 	asl a
-	tay
-	txa
+	sta.w rbAt
 	sec
-	phx
-	tyx
 	sbc.l RbLags,x
-	plx
 	and.w #$000E
 	tax
 	lda.w rbLate,x
+	pha
+	ldx.w rbAt
+	tya
+	sta.w rbLate,x
+	ldx.w blevel
+	beq .now
+	pla
+	bra .late
+.now:	pla
+	tya
+.late:
 	tay			; up 1 down 2 left 4 right 8 B 16 shoot 32 goalie 128 -> the pad's own bits
 	and.w #$000F
 	asl a
@@ -315,40 +339,53 @@ RbLags:	dw 0,0,16,8,4		; twice the decisions, by level
 RbPads:	dw $0000,$0800,$0400,$0C00,$0200,$0A00,$0600,$0E00,$0100,$0900,$0500,$0D00,$0300,$0B00,$0700,$0F00
 RbButtons: dw $0000,$8000,$0080,$8080,0,0,0,0,$0040,$8040,$00C0,$80C0,0,0,0,0
 
-RbTrace:			; the check's build only: what the brain is about to see, kept outside its block
+RbTrace:			; the check's build only: what the brain is about to see, kept outside its block, two decisions' worth in turn
 if !TRACE
+	lda.w rbCount
+	and.w #$0001
+	xba
+	asl a
+	pha
+	clc
+	adc.w #$001E
+	tay
 	ldx.w #$001E
-.t:	lda.w gXpos,x
-	sta.w !TRACE,x
+.t:
+	lda.w gXpos,x
+	sta.w !TRACE+$0,y
 	lda.w gYpos,x
-	sta.w !TRACE+$20,x
+	sta.w !TRACE+$20,y
 	lda.w gposition,x
-	sta.w !TRACE+$40,x
+	sta.w !TRACE+$40,y
 	lda.w gpflags,x
-	sta.w !TRACE+$60,x
+	sta.w !TRACE+$60,y
 	lda.w gattr,x
-	sta.w !TRACE+$80,x
+	sta.w !TRACE+$80,y
 	lda.w gfacedir,x
-	sta.w !TRACE+$A0,x
+	sta.w !TRACE+$A0,y
 	lda.w gshotspd,x
-	sta.w !TRACE+$C0,x
+	sta.w !TRACE+$C0,y
 	lda.w bVX,x
-	sta.w !TRACE+$E0,x
+	sta.w !TRACE+$E0,y
 	lda.w bVY,x
-	sta.w !TRACE+$100,x
+	sta.w !TRACE+$100,y
+	dey
+	dey
 	dex
 	dex
-	bpl .t
+	bmi .e
+	jmp.w .t
+.e:	ply
 	lda.w gpuckz
-	sta.w !TRACE+$120
+	sta.w !TRACE+$120,y
 	lda.w bots
-	sta.w !TRACE+$122
+	sta.w !TRACE+$122,y
 	lda.w bps
-	sta.w !TRACE+$124
+	sta.w !TRACE+$124,y
 	lda.w bowner
-	sta.w !TRACE+$126
+	sta.w !TRACE+$126,y
 	lda.w bticks
-	sta.w !TRACE+$128
+	sta.w !TRACE+$128,y
 endif
 	rts
 

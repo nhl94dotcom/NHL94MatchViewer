@@ -185,12 +185,16 @@ Each step ends with a result to look at before the next.
    - **Step 2, first build (2026-12-24): it plays in the ROM.** The brain is one file, `romhacks/rombot94s/brain.py`, a small subset of Python: it runs as the twin
      in the harness and `py65816.py` compiles it to the SA-1's code, so a rule is changed in one place. `sim65816.py` runs the compiled code without
      a console against the Python; `romhacks/rombot94s/glue.asm` has the hooks and the reader, `snes_rom_bot_build.py` puts all of it into a finished ROM as a patch, finding the
-     places by their bytes. 15.7 KB, $40:C000-$C1EF, 54 bytes changed in the game's own code. A decision: 6 raster lines (median), 26 at most, of about 60 free.
+     places by their bytes. 15.7 KB, $40:C000-$C1EF, 54 bytes changed in the game's own code. A decision: 6.6 raster lines (median), 13 at 99%, 55 in the slowest seen in the simulator, of about 60 free.
      First 3,988 decisions in the ROM: all as the Python's, no late frame. (The Genesis's went through hand-written assembly.)
    - **Hooks used:** StartGame (teampads cleared: joins), FigureJoy (leaves), DoGameFrame's job address, puckfaceoff (line changes: three places),
      ChkGoalies and ReturnGoalies (the goalie pull): the bot's team changes lines and pulls its goalie as the computer's. GetNewPresses isn't hooked: the bot writes pad 2's
      words at the start of the job.
-   - **Next:** its strength, whole games checked, bot off against the original, every way in, penalty shots, fights, the Difficulty line.
+   - **Step 3, SNES ROM Bot 1 (2026-12-24), built and checked, not yet played by a person:** the Difficulty line (Expert, Original, Easy, Medium, Hard; the word at
+     $40:C1F0, read when a game starts), title credits, a fight rule, `rombot94s/README.txt`; the patch by `rom_bot_release.py` from the original 1 MB ROM. Checks in STUDY_NOTES "SNES ROM Bot 1".
+   - **Version 2, first the deke:** it has the Genesis's timing and gets in too deep and wide. Then slapshots (the SNES's Shot Power never reaches the
+     Genesis's threshold) and fights (about even with the game's own fighter).
+   - **Still to do for NOSE4Web:** the hooks used, $40:C000-$C1F1 measured on each build it supports, the patch in a form that goes in any bank.
    - **The rules:** SNES Bot 9 runs on `bot.py`'s code through `snes_view.py`, with its own switches, button holds, lane
      slapshot and deke, so `rom_bot_twin.py` cuts it down the same way. Then step 1 again for it: which of its rules a
      console-sized version needs.

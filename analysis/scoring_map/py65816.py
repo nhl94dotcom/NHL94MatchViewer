@@ -757,6 +757,8 @@ class Compiler:
             if f in HAND:
                 getattr(self, f)()
                 continue
+            if f == "step":
+                self.unit(0)                         # the game may have left it at dividing
             self.body(d.body)
             if not isinstance(d.body[-1], ast.Return):
                 self.o("rts")

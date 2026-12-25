@@ -169,6 +169,8 @@ def step():
     if me < 0:
         return 0
     copies()
+    if FLAGS[me] & 1024:
+        return fight()
     o = decide()
     o = one_timer(o, c_left == 3 and c_was != 3)
     o = keep_off(o)
@@ -181,6 +183,20 @@ def step():
     elif aim_n:
         aim_n -= 1
         o = o & NOPAD | aim_d
+    return o
+
+
+def fight():
+    """To the other fighter, and high punches: a press every 4 decisions, on the easier levels every 16."""
+    o = 0
+    for k in range(th0, th0 + 6):
+        if FLAGS[k] & 1024:
+            d = X[k] - mx
+            if abs(d) > 22:
+                o = RIGHT if d > 0 else LEFT
+            break
+    if frame & (2 if level == 0 or level == 4 else 8):
+        o |= C
     return o
 
 
