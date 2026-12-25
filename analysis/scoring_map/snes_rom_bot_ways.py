@@ -5,6 +5,7 @@ python snes_rom_bot_ways.py way ROM OUT_FOLDER demo|exhibition|two|playoffs|shoo
   -> a line of what was found (is the bot on, its team, its level, decisions made, its presses, the controllers' teams) and pictures
 python snes_rom_bot_ways.py shots ROM OUT.jsonl N defend|shoot [bot|cpu]: penalty shots, awarded as snes_bot_penshot_test.py does"""
 import json
+import os
 import random
 import sys
 from pathlib import Path
@@ -53,7 +54,7 @@ def way(rom, out, name):
                 lowload.breathe()
         found[tag] = dict(look(), decided=(K.word(m, COUNT) - c0) & 0xFFFF, pressed=pressed)
         go(f"S:{name}_{tag}")
-    go("w1500 START w240 START w240")
+    go({"1": "w900", "title": "w1500 START w240"}.get(os.environ.get("NHL94_SNES_NO_INTRO"), "w1500 START w240 START w240"))   # (1: a ROM that starts at Game Setup; title: at the title)
     if name == "demo":
         for _ in range(60):                          # the setup screen left alone goes over to a demo game
             e.run(240)

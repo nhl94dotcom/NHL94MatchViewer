@@ -1,5 +1,5 @@
-SNES ROM BOT 2 for NHL '94 (Super Nintendo)
-===========================================
+SNES ROM BOT 2 WITH FIXES for NHL '94 (Super Nintendo)
+======================================================
 by NHL94 Match Viewer: https://github.com/nhl94dotcom/NHL94MatchViewer
 
 A stronger opponent for one-player games, inside the game itself. When you
@@ -21,6 +21,9 @@ CRC32 42212A77.
 2. Play the new file. It is a 2 MB SA-1 game, which runs at 60 frames a
    second, with the original teams and rosters. (We tested it in the Snes9x
    core, not on a real Super Nintendo.)
+
+Don't open or edit this ROM in NOSE4Web or NOSE. The game's code has moved,
+and saving it there damages it.
 
 
 HOW TO PLAY
@@ -47,12 +50,43 @@ when a defender is near. It scores more than twice as often on free runs at
 the game's own goalie, and on most penalty shots.
 
 
+WHAT ELSE IS IN IT
+------------------
+Bug fixes:
+- Scoring: missed second assists and assists on pucks won back; stick
+  deflections count as shots
+- Shooting: one-timers and shots that never fired
+- Controls: the B button while checking or bursting, picking a defenceman
+  with L and R while busy
+- Goalies: the poke check reaches the ice, the extra attacker
+- Ratings: power play and penalty kill, the comeback bonus, computer
+  forwards' awareness
+- Penalties: penalty shots, the return from the penalty box, a freeze
+- Stars of the Game with teams of 26
+
+Rules and extras:
+- A tied regular-season game goes to overtime, then a shootout
+- No icing when the puck crosses within the crease
+- B-checks work the same with penalties off
+- A timeout rests both teams
+- Defence control starts switched on
+- Giveaways, takeaways and blocked shots are counted for each player
+- A shot map and a QR code with the box score in the game's menus. The code
+  also shows after the game.
+- The three stars are picked by a new formula
+- The game starts at the title screen; the EA Sports screen is skipped
+
+
 CREDITS
 -------
 Built on the NHL '94 SNES disassembly by Abdul Ahmad (abdulahmad):
      https://github.com/abdulahmad/NHL94SNES
 and on the SA-1 build of the game by McMarkis (Mhopkinsinc), with
 permission.
+
+Bug fixes from NOSE4Web (https://github.com/nhl94dotcom/NOSE4Web), based on
+NOSE by wboy. They include work by smozoma (Michael Capewell) and McMarkis
+(Mhopkinsinc), and fixes found and tested by NHL94 Match Viewer.
 
 Disassembly support: chaos, StaticEck, McMarkis (Mhopkinsinc) and Drezz
 Special thanks to smozoma and kingraph

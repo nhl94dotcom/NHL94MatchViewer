@@ -50,7 +50,11 @@ RbLevelByte: db $00		; 0 Expert, 2 Easy, 3 Medium, 4 Hard; anything else Expert
 RbJoin:
 	stz.w gteampads
 	stz.w gteampads+2
-	lda.w #$0000
+	lda.l rbOn		; started again with the bot still on (a shootout after a tied game): pad 2 is its own, not a person's
+	cmp.w #!KEY
+	bne .n
+	stz.w gcont2team
+.n:	lda.w #$0000
 	sta.l rbOn
 	lda.w gcont2team
 	ora.w gcont2team+2

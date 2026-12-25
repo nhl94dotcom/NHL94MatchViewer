@@ -15274,3 +15274,18 @@ Abdulahmad's faster routines (his disassembly's mods/speed, with permission and 
   ROM Bot 3 16.9% -> 5.8%, nearly every option on (six pieces) 11.3% -> 7.2%.
 - **Method:** RAM compared at the end of each frame shows differences that aren't there (one ROM caught still at work): the sum has to be taken by the game at the end of its loop. The core's
   overclock option stops at 200%; any other number counts as 100%.
+
+## The Christmas releases: both ROM bots with NOSE4Web's fixes (2026-12-25)
+
+Genesis: ROM Bot 3 + NOSE4Web's fixes (Difficulty line, no fighting) + the speed-up patch at $17C000, CRC32 1F77AE38. SNES: SNES ROM Bot 2 + its fixes, 2964171D. BPS patches by
+`rom_bot_release.py`; the READMEs in `romhacks/` list the fixes.
+
+- **Genesis checks:** 3 games, 81,103 decisions, all the Python twin's. Late loops 16.1% without the speed-up, 4.3% with, in the same stretch (5.8 to 6.7% over whole games). 17,489 loops compared with and without
+  the speed-up: the same. Home, away, two people (bot off), playoffs, Shootout mode, line changes, the demo, penalty shots both ways, every pause and after-game page.
+- **SNES checks:** 3 games before the fix below (59,189 frames, none late) and 4 after it, no wrong decision. Exhibition, two people, playoffs, Medium, pause, leaving a game, the demo, Shootout mode, penalty shots both ways, every page.
+- **A fault of ours, fixed (`glue.asm` RbJoin):** the season shootout starts the game a second time (StartGame) while pad 2 is still the bot's. The bot took itself for a second person and
+  switched off, so its shooters stood at centre ice. After the fix it scored on 4 of 5 in one shootout, and the stars, QR code, menu and a new game followed.
+- **The SNES opening:** taking out the call to IntroSequence (the EA screen) garbles the title's text, since that routine loads things the title uses. The release runs its set-up and returns
+  before the picture (an `rtl` at file $FF5B3, SA-1 build). The title's credits then read right.
+- **Shootout on the Genesis:** the bot shoots, but seldom scored, about the same on the original ROM Bot 3 as on this one: for the offence work.
+- `release_screens.py ROM OUT pause|end|tie` photographs the pages. `NHL94_SNES_NO_INTRO=1` (starts at Game Setup) or `title` tells `snes_rom_bot_ways.py` where a ROM starts.
