@@ -230,3 +230,6 @@ an older version of itself, so step 1 measures them again for a console-sized bo
 - Whether ROM Bot 1's whole brain fits: the empty frame takes 6 lines of the 22 or so to spare.
 - Whether this becomes a build of its own, a NOSE4Web option, or a mod for the disassembly project: the four parts suit
   all three, so it can wait until ROM Bot 1 plays.
+
+**SNES ROM Bot 2 (2026-12-25):** Bot 1 with a new deke (STUDY_NOTES "A deke for the SNES ROM bot"). Builds for playing at home take `--skip` (from power-on to Game Setup); the
+release keeps the opening screens and their credits.

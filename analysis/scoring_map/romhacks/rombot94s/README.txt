@@ -1,4 +1,4 @@
-SNES ROM BOT 1 for NHL '94 (Super Nintendo)
+SNES ROM BOT 2 for NHL '94 (Super Nintendo)
 ===========================================
 by NHL94 Match Viewer: https://github.com/nhl94dotcom/NHL94MatchViewer
 
@@ -38,6 +38,13 @@ The last line in Game Setup is Difficulty:
 
 The easier levels are the same bot with slower reactions, and it takes its
 own goalie less often.
+
+
+WHAT'S NEW IN BOT 2
+-------------------
+A new deke, timed for the Super Nintendo's goalie, and the bot keeps at it
+when a defender is near. It scores more than twice as often on free runs at
+the game's own goalie, and on most penalty shots.
 
 
 CREDITS

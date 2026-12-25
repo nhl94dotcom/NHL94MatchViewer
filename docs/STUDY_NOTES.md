@@ -15257,4 +15257,7 @@ shot). `snes_rom_bot_break.py` has all of this.
   SNES Bot 9 from the same moments, begun afresh at each: 13% (it often passes); version 3 +11 points on it (+5 to +16).
 - Whole games: against the computer +3.42 +- 0.65 a game (12, won 11, lost 0; version 1 +1.50 +- 0.45 on the same game numbers); against version 1 level, -0.17 +- 0.29 (18 games, won 4, lost 5):
   the bot's own goalie stopped all 82 of its dekes. The trial version's 1-5 against version 1 above was not seen again in this one.
-- `rombot94s/brain.py` is version 3 now. SNES ROM Bot 2 is built (15,862 bytes); its checks in the ROM were begun and stopped for the night: still to run.
+- `rombot94s/brain.py` is version 3 now. SNES ROM Bot 2 is built (15,862 bytes); checked in the ROM on 2026-12-25:
+  5 whole games (3 with the other team left to the computer) and 6,000 made-up decisions, none wrong; 1 late frame in 107,246; exhibition from Game Setup (`--skip`), pause,
+  two people, playoffs and Medium right. Penalty shots against the computer's goalie 23 of 32 (Bot 1: 1 of 32), from six starting moments; in goal 2 of 36 let in (Bot 1: 0 of 36;
+  its code the same, the starting moments not).
