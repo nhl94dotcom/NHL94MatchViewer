@@ -15261,3 +15261,16 @@ shot). `snes_rom_bot_break.py` has all of this.
   5 whole games (3 with the other team left to the computer) and 6,000 made-up decisions, none wrong; 1 late frame in 107,246; exhibition from Game Setup (`--skip`), pause,
   two people, playoffs and Medium right. Penalty shots against the computer's goalie 23 of 32 (Bot 1: 1 of 32), from six starting moments; in goal 2 of 36 let in (Bot 1: 0 of 36;
   its code the same, the starting moments not).
+
+## The speed-up as a patch for any NHL '94 ROM (2026-12-25)
+
+Abdulahmad's faster routines (his disassembly's mods/speed, with permission and credit) as one block of 5,240 bytes for any even address, no RAM (`rom_speed_patch.py`); NOSE4Web asked for it.
+- **Eight pieces, each on its own.** A piece goes in only where the ROM's own routine is the original, but for places carried over into the copy (timers, friction, table addresses, calls put
+  there by options, the ROM bot's pad read). It goes in last, after every option and the bot, and comes out first. Of 144 different NHL '94 ROMs 137 take all eight, 3 seven, 2 six, 2 none.
+- **It plays the same** (`gen_speed_patch_check.py`): 12 ROMs (retail, league, all-options, fights, 2 on 2, three with the bot, ROM Bot 3) from the same moments, 200 frames at a time, with the
+  dice held still and the processor at twice its speed: 160,900 game loops with the same RAM and none different. 34 of 889 stretches parted, each at a loop that a vertical blank fell in, on one
+  ROM or both: that is timing, and nothing after it can be compared. A fault put in on purpose (friction 9 made 8) showed in 11 of 12 stretches.
+- **Late loops at the real speed** (3 games each): retail 6.8% -> 0.3%, CDL Season 12 7.2% -> 0.7%, a fixed ROM 6.8% -> 0.6%; with the bot: CDL 12 15.7% -> 5.9%, a fights ROM 15.6% -> 5.0%,
+  ROM Bot 3 16.9% -> 5.8%, nearly every option on (six pieces) 11.3% -> 7.2%.
+- **Method:** RAM compared at the end of each frame shows differences that aren't there (one ROM caught still at work): the sum has to be taken by the game at the end of its loop. The core's
+  overclock option stops at 200%; any other number counts as 100%.
