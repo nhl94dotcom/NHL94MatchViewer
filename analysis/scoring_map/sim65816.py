@@ -60,6 +60,11 @@ class Sim:
                 pc = (c[pc + 1] | c[pc + 2] << 8) - org
                 self.cycles += 6
                 continue
+            if b == 0x22:                            # find.asm, by Library
+                a = self.far(c[pc + 1] | c[pc + 2] << 8, a, y) & 0xFFFF
+                pc += 4
+                self.cycles += 8
+                continue
             if b == 0xE0:                            # cpx #
                 r = x - (c[pc + 1] | c[pc + 2] << 8)
                 cf, zero, neg = r >= 0, r == 0, bool(r & 0x8000)
@@ -175,6 +180,24 @@ def main(n=5000, seed=1):
     for sd in range(seed, seed + 4):
         team, level, rng = sd % 2, (0, 2, 3, 4)[sd // 2 % 4], random.Random(sd)
         m, e = T.new(team, 777 + sd, level), Sim(code)
+        lib = T.snes_rom_bot_plays.library()
+        at = c.addr
+
+        def far(entry, a, y, e=e):
+            if entry - 0x8000 == 3:
+                e.wr(at["nn_seq"], lib.seq(e.rd(at["nn_at"])))
+            elif entry - 0x8000 == 6:
+                e.wr(at["nn_seq"], e.rd(at["nn_seq"]) + 1)
+                return lib.press[e.rd(at["nn_seq"]) - 1]
+            else:
+                found, _ = lib.find([e.rd(at[f"nn_q{k}"]) for k in range(6)], e.rd(at["nn_at"]) if a else -1, y)
+                if found < 0:
+                    return 0
+                e.wr(at["nn_at"], found)
+                e.wr(at["nn_pad"], lib.pad[found])
+                return 1
+            return a
+        e.far = far
         e.call(sym["reset"])
         for v in state + ["my0", "level"]:
             e.wr(c.addr[v], getattr(m, v) & 0xFFFF)
@@ -199,9 +222,9 @@ def main(n=5000, seed=1):
         print(f"seed {sd}: {n} decisions, buttons and state the same; decisions by phase {dict(sorted(kinds.items()))}", flush=True)
     cost.sort()
     ops.sort()
-    at = lambda v, q: v[min(len(v) - 1, int(q * len(v)))]
-    print("a decision, raster lines (682 SA-1 cycles each): " + ", ".join(f"{w} {at(cost, q) / 682:.1f}" for w, q in (("median", .5), ("90%", .9), ("99%", .99), ("most", 1)))
-          + f"; instructions: median {at(ops, .5)}, most {ops[-1]}")
+    pick = lambda v, q: v[min(len(v) - 1, int(q * len(v)))]
+    print("a decision, raster lines (682 SA-1 cycles each): " + ", ".join(f"{w} {pick(cost, q) / 682:.1f}" for w, q in (("median", .5), ("90%", .9), ("99%", .99), ("most", 1)))
+          + f"; instructions: median {pick(ops, .5)}, most {ops[-1]}")
 
 
 if __name__ == "__main__":

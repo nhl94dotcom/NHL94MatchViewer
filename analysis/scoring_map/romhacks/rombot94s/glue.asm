@@ -346,6 +346,9 @@ RbButtons: dw $0000,$8000,$0080,$8080,0,0,0,0,$0040,$8040,$00C0,$80C0,0,0,0,0
 RbTrace:			; the check's build only: what the brain is about to see, kept outside its block, two decisions' worth in turn
 if !TRACE
 	lda.w rbCount
+	inc a
+	sta.w !TRACE+$12A		; the decision begun: not yet rbCount, it is still at it
+	lda.w rbCount
 	and.w #$0001
 	xba
 	asl a

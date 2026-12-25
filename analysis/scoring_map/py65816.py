@@ -94,7 +94,7 @@ class Checked(ast.NodeTransformer):
         return ast.Assign([a.target], self.visit(a.value))
 
 
-HAND = ("udiv", "umod")
+HAND = ("udiv", "umod", "nn_find", "nn_begin", "nn_next")
 
 
 # ---- the assembler
@@ -729,6 +729,23 @@ class Compiler:
         self.o("lda_l", 0x2308)
         self.unit(0)
         self.o("rts")
+
+    def far(self, at):                               # find.asm's own bank, its entrances at its start
+        self.a.raw(0x22, *(self.find + at).to_bytes(3, "little"))
+        self.o("rts")
+
+    def nn_find(self):
+        self.o("ldy_a", self.addr["nn_find", "n"])
+        self.o("lda_a", self.addr["nn_find", "on"])
+        self.far(0)
+
+    def nn_begin(self):
+        self.far(3)
+
+    def nn_next(self):
+        self.far(6)
+
+    find = 0xBC8000
 
     def divide(self, b):
         self.o("tax")

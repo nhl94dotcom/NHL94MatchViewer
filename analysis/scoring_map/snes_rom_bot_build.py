@@ -11,9 +11,11 @@ import tempfile
 from pathlib import Path
 
 import py65816
+import snes_rom_bot_plays
 
 HERE = Path(__file__).resolve().parent / "romhacks" / "rombot94s"
 VERSION, RAM, RAMEND, TRACE, BANK = 1, 0xC000, 0xC1D0, 0xC200, 0xB98000
+PIECES = 0xBA8000, 0xBB8000, 0xBC8000               # the goals followed, find.asm
 OWN = dict(rbOn=0xC1D0, rbTeam=0xC1D2, rbLast=0xC1D4, rbOut=0xC1D6, rbCount=0xC1D8, rbPad=0xC1DA, rbAt=0xC1DC, rbLate=0xC1E0, rbMenu=0xC1F0)       # to $C1F1
 
 
@@ -73,13 +75,19 @@ def main(rom, sym, asar, out, *flags):
     with tempfile.TemporaryDirectory() as tmp:
         tmp, org = Path(tmp), 0x8400                         # twice: the brain goes after the glue
         for turn in range(2):
+            c.find = PIECES[2]
             code, sy, _ = c.build(RAM, game, BANK >> 16, org, RAMEND)
             (tmp / "brain.bin").write_bytes(code)
             names = "".join(f"g{k} = ${v:06X}\n" for k, v in g.items()) + "".join(f"{k} = ${0x400000 | v:06X}\n" for k, v in OWN.items())
             names += "".join(f"b{k} = ${v:06X}\n" for k, v in {**{v: 0x400000 | c.addr[v] for v in list(c.vars) + ["VX", "VY"]},
                                                               **{f: BANK & 0xFF0000 | sy[f] for f in ("reset", "step")}}.items())
+            files, sizes = snes_rom_bot_plays.library().banks()
+            for k, v in files.items():
+                (tmp / f"{k}.bin").write_bytes(v)
+            names += "".join(f"{v} = ${0x400000 | c.addr[v]:06X}\n" for v in c.vars if v.startswith("nn_"))
+            names += "".join(f"!{k} = {v}\n" for k, v in sizes.items()) + "".join(f"!PIECE{k + 1} = ${v:06X}\n" for k, v in enumerate(PIECES))
             head = f"!RAM = ${RAM:X}\n!RAMEND = ${RAMEND:X}\n!VERSION = ${VERSION:02X}\n!TRACE = {'$%X' % TRACE if trace else 0}\n!MENU = {int(menu)}\n"
-            (tmp / "all.asm").write_text(head + names + (HERE / "glue.asm").read_text(encoding="utf-8"), encoding="utf-8")
+            (tmp / "all.asm").write_text(head + names + (HERE / "glue.asm").read_text(encoding="utf-8") + "\n" + (HERE / "find.asm").read_text(encoding="utf-8"), encoding="utf-8")
             (tmp / "x.sfc").write_bytes(data)
             r = subprocess.run([asar, "--symbols=wla", f"--symbols-path={tmp / 'x.sym'}", str(tmp / "all.asm"), str(tmp / "x.sfc")], capture_output=True, text=True)
             if r.returncode:
@@ -99,7 +107,7 @@ def main(rom, sym, asar, out, *flags):
     if "--control" in flags:                         # the bot off and every hook but the job's undone: the same timing, the original's code
         b[lv - 1] = 0
         for i in range(len(b)):
-            if b[i] != data[i] and not (BANK >> 16 & 0x7F) * 0x8000 <= i < (BANK >> 16 & 0x7F) * 0x8000 + 0x8000 and not jat <= i < jat + 10:
+            if b[i] != data[i] and not (BANK >> 16 & 0x7F) * 0x8000 <= i < (BANK >> 16 & 0x7F) * 0x8000 + 0x8000 and not (PIECES[0] >> 16 & 0x7F) * 0x8000 <= i < (PIECES[0] >> 16 & 0x7F) * 0x8000 + 0x18000 and not jat <= i < jat + 10:
                 b[i] = data[i]
     if "--skip" in flags:                            # to play at home: from power-on straight to Game Setup (the user, 2026-12-24); the intro and the title not called
         for n in ("IntroSequence", "TitleScreen"):

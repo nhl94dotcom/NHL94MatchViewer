@@ -16,9 +16,11 @@ level = var("in")
 # ---- its state, cleared when it joins
 (seed, frame, phase, t, c_left, mate, passer, relief, lastx, lasty, stuck, hold, draws, shoot_ok, drawn, plan, cross_slap, cross_side,
  plan_f, cross_aim, open_shot, slap_aim, slap75, cycle, brk, deked, stops, gk_on, gk_take, poke_seen, poked, back_c, switch_b, faceoff_f,
- gk_n, gk_wait, gk_b, b_down, poke_pick, waited, aim_n, aim_d, ot_n, ot_d, ot_was, ot_hit, a_was) = (var("state") for _ in range(47))
+ gk_n, gk_wait, gk_b, b_down, poke_pick, waited, aim_n, aim_d, ot_n, ot_d, ot_was, ot_hit, a_was,
+ nn_at, nn_pad, nn_hand, nn_seq) = (var("state") for _ in range(51))
 # ---- worked out anew at each decision
 th0, me, gi, s, mx, my, mvx, mvy, ax, ay, vxa, vya, out, near, ahead, shot_now, px, py, pvx, pvy = (var("now") for _ in range(20))
+nn_q0, nn_q1, nn_q2, nn_q3, nn_q4, nn_q5, nn_n, nn_c, nn_b = (var("now") for _ in range(9))
 
 UP, DOWN, LEFT, RIGHT, B, C, XB = 1, 2, 4, 8, 16, 32, 128
 DPAD, NOPAD, NOC = 15, -16, -33
@@ -26,9 +28,11 @@ PADS = table(1, 9, 8, 10, 2, 6, 4, 5)
 GK_TRY = table(256, 256, 64, 128, 192)
 HOLD = table(0, 1, 2, 3, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 17, 18, 20, 22, 24, 26, 28, 31, 33, 37, 41, 45, 51, 59, 71, 96)
 FX, FY = table(0, 1, 1, 1, 0, -1, -1, -1), table(1, 1, 0, -1, -1, -1, 0, 1)
-FREE, CARRY, PASS, SHOT, WRIST, SLAP, DRIVE, SWING, DUMP, GOALIE = 0, 1, 2, 3, 4, 5, 6, 7, 8, 9
+FREE, CARRY, PASS, SHOT, WRIST, SLAP, DRIVE, SWING, DUMP, GOALIE, FOLLOW, PRESS = 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11
 NET, P = 264, 14
 DEKEHOLD = 1
+# people's goals followed frame by frame (snes_rom_bot_plays.py, 2026-12-25): the room to begin and to go on; its own deke on clean free runs
+NN, NNROOM, NNKEEP, NNDEKE, LISTS = 1, 15, 11, 1, 6
 # the SNES's own deke (snes_rom_bot_break.py, 2026-12-24): up the lane at LANE, across and up from DRIFT up the ice, back across and up from SNAP, a tap
 LANE, DRIFT, SNAP, DEKE_A, DEKE_LEN = -20, 140, 193, 14, 2
 KEEP, KEEP_UP, GATE_L, GATE_R, GATE_V = 14, 22, -110, 40, 100          # once on the run: the room round him and ahead; where the drift may start
@@ -174,7 +178,14 @@ def step():
     copies()
     if FLAGS[me] & 1024:
         return fight()
+    if phase == PRESS:                                      # a goal's shot is played to its end, the puck gone or not
+        o = press()
+        a_was = o & C
+        return o
     o = decide()
+    if phase == PRESS:
+        a_was = o & C
+        return o
     o = one_timer(o, c_left == 3 and c_was != 3)
     if phase != SWING and not (deked and shot_now):         # the deke's presses as they are
         o = keep_off(o)
@@ -489,6 +500,19 @@ def offence():
         vxa = -mvx
         vya = -mvy
     out = NET - ay
+    near = 9999
+    nk = gi
+    for o in range(th0, th0 + 6):
+        if o != gi and POS[o] >= 0:
+            d = dist(o, mx, my)
+            if d < near:
+                near = d
+                nk = o
+    ahead = s * (Y[nk] - my) > -5
+    if NN and not ps:
+        a = follow()
+        if a >= 0:
+            return a
     if (phase == CARRY or phase == FREE or phase == DRIVE) and not ps and out > 4 and out <= 150 and abs(ax) <= 15 + (230 * out >> 8):
         if hyp(X[gi], Y[gi] - s * NET) >= 35 and is_open(25):
             start(WRIST)
@@ -504,15 +528,6 @@ def offence():
         stuck = 0
         brk = 0
     t += 1
-    near = 9999
-    nk = gi
-    for o in range(th0, th0 + 6):
-        if o != gi and POS[o] >= 0:
-            d = dist(o, mx, my)
-            if d < near:
-                near = d
-                nk = o
-    ahead = s * (Y[nk] - my) > -5
     if phase == CARRY:
         if not alone():
             brk = 0
@@ -771,6 +786,88 @@ def cross_plan():
         cross_aim = 1 if vxa > 0 else 7
         plan = 0
     return a
+
+
+def nn_find(on, n):                                            # by hand in the ROM (find.asm): the recorded frame most like this one; 0 none near enough
+    global nn_at, nn_pad
+    at, _ = LIBRARY.find((nn_q0, nn_q1, nn_q2, nn_q3, nn_q4, nn_q5), nn_at if on else -1, n)
+    if at < 0:
+        return 0
+    nn_at = at
+    nn_pad = LIBRARY.pad[at]
+    return 1
+
+
+def nn_begin():                                             # by hand: where the goal's presses are, from the shot on
+    global nn_seq
+    nn_seq = LIBRARY.seq(nn_at)
+
+
+def nn_next():                                              # by hand: the next of them
+    global nn_seq
+    nn_seq += 1
+    return LIBRARY.press[nn_seq - 1]
+
+
+def byte(v):
+    return max(1, min(255, v + 128))
+
+
+def turn(v):
+    return v if nn_hand > 0 else -v
+
+
+def way(w):
+    """The pad held the way that person held it, his hand and end turned to ours."""
+    if w & 8:
+        return 0
+    return view(w & 7 if nn_hand > 0 else -w & 7)
+
+
+def follow():
+    """People's goals followed frame by frame: the d-pad of the recorded moment most like this one, and at a goal's shot its presses to the end."""
+    global phase, t, nn_hand, nn_q0, nn_q1, nn_q2, nn_q3, nn_q4, nn_q5
+    on = phase == FOLLOW
+    if on:
+        t += 1
+        if near < NNKEEP:
+            start(CARRY)
+            return -1
+    else:
+        if phase != CARRY and phase != FREE and phase != SHOT:
+            return -1
+        if out < 55 or out > 150 or near < NNROOM or vya < 77 or POS[gi] != 0:
+            return -1
+        if NNDEKE and brk != 3 and alone():
+            return -1
+    nn_hand = 1 if left(me) else -1
+    nn_q0 = max(0, min(127, out * 205 >> 8))
+    nn_q1 = byte(turn(ax) * 205 >> 8)
+    nn_q2 = byte(turn(vxa) >> 4)
+    nn_q3 = byte(vya >> 4)
+    nn_q4 = byte(turn(s * X[gi]) << 1)
+    nn_q5 = byte(turn(s * (px - mx)))
+    if not nn_find(on, umod(frame & 32767, LISTS)):
+        if on:
+            start(CARRY)
+        return -1
+    if nn_pad & 128:
+        event(100)
+        nn_begin()
+        start(PRESS)
+        return press()
+    if not on:
+        start(FOLLOW)
+    return way(nn_pad)
+
+
+def press():
+    global phase, t
+    w = nn_next()
+    if w & 128:
+        phase = SHOT
+        t = 0
+    return way(w) | (C if w & 64 else 0)
 
 
 def slot():

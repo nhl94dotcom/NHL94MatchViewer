@@ -112,7 +112,7 @@ def play(rom, out, n, mode="idle", frames=200000):
                 b = twin.step() & 0xFFFF
                 got = word(m, own["rbOut"])
                 state = {v: word(m, ad[v]) for v in info["state"]}
-                if not fresh and state["frame"] != before["frame"] + 1 & 0xFFFF:       # caught in mid-decision
+                if word(m, info["trace"] + 0x12A) != c or not fresh and state["frame"] != before["frame"] + 1 & 0xFFFF:       # caught in mid-decision (the next one begun)
                     tot["in mid-decision"] += 1
                     twin, late = None, []
                     continue

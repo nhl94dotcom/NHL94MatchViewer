@@ -8,8 +8,9 @@ the d-pad in his frame (in toward the net, out, to his right, to his left), A (t
 shooter's place and speed, the goalie's place against him and how far the goalie is off the line from the puck to
 the net. Goals against misses, by who had the goalie (the computer all through, a person all through, taken over).
 
-  python analysis/snes_deke_inputs.py [FOLDER ...] [--list] [--templates=OUT.json]     (default: the library and the Site Games folder)
+  python analysis/snes_deke_inputs.py [FOLDER ...] [--list] [--templates=OUT.json] [--solo --frames=OUT.json [--person]]     (default: the library and the Site Games folder)
 
+--frames: the goals frame by frame, for the bots to follow; --person: the ones past a person's goalie, not the computer's.
 Prints aggregates only."""
 import json
 import math
@@ -189,14 +190,14 @@ def templates(rows_with_tl, out_path):
 FRAMES = 70                                   # samples kept before the release for the frame library
 
 
-def frames(rows_with_tl, out_path):
+def frames(rows_with_tl, out_path, gk="computer"):
     """The same goals frame by frame for the SNES bot's frame-by-frame imitation (snes_bot NNPLAY): per goal, each of
     the last FRAMES samples as [out, across, speed across, speed in (over 6 samples), the goalie across, the puck
     beside him, d-pad side, d-pad in, A], then the presses after the release; all in the attacker's frame mirrored by
     HAND so every shooter is a left-hander (a right-hander's left is stored as right)."""
     T = []
     for d in rows_with_tl:
-        if not d["goal"] or d["gk"] != "computer":
+        if not d["goal"] or d["gk"] != gk:
             continue
         tl, hm = d["tl"], (1 if d["left"] else -1)
         i0 = max(6, len(tl) - 1 - FRAMES)
@@ -216,6 +217,7 @@ def main(args):
     lst = "--list" in args
     tout = next((a.split("=", 1)[1] for a in args if a.startswith("--templates=")), None)
     fout = next((a.split("=", 1)[1] for a in args if a.startswith("--frames=")), None)
+    flags = args
     args = [a for a in args if not a.startswith("--")]
     if not args:
         home = Path.home() / "Documents"
@@ -236,7 +238,7 @@ def main(args):
     if tout:
         templates(full, tout)
     if fout:
-        frames(full, fout)
+        frames(full, fout, "person" if "--person" in flags else "computer")
     print(f"{len(rows)} dekes by people, {sum(r['goal'] for r in rows)} goals")
     for gk in ("computer", "person", "taken over"):
         L = [r for r in rows if r["gk"] == gk]

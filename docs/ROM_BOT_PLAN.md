@@ -233,3 +233,6 @@ an older version of itself, so step 1 measures them again for a console-sized bo
 
 **SNES ROM Bot 2 (2026-12-25):** Bot 1 with a new deke (STUDY_NOTES "A deke for the SNES ROM bot"). Builds for playing at home take `--skip` (from power-on to Game Setup); the
 release keeps the opening screens and their credits.
+
+**SNES ROM Bot 3 (2026-12-25):** Bot 2 with people's goals followed frame by frame, in the ROM (STUDY_NOTES "People's goals followed in the SNES ROM"): 7.1 goals a game against 4.0 on the computer's
+goalie. NOSE4Web wants it as a patch: pieces of under 20,000 bytes that go anywhere, a list of every address to change, no Game Setup line, six SA-1 builds.

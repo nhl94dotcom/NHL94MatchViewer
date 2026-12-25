@@ -1,4 +1,4 @@
-SNES ROM BOT 2 WITH FIXES for NHL '94 (Super Nintendo)
+SNES ROM BOT 3 WITH FIXES for NHL '94 (Super Nintendo)
 ======================================================
 by NHL94 Match Viewer: https://github.com/nhl94dotcom/NHL94MatchViewer
 
@@ -6,7 +6,7 @@ A stronger opponent for one-player games, inside the game itself. When you
 play alone, the other team is run by the ROM Bot, which plays by pressing
 the second controller's buttons. It has the same players, ratings and rules
 as you. It looks for one-timers, shoots when the goalie is out of place,
-dekes, and takes over its own goalie.
+dekes, copies people's goals, and takes over its own goalie.
 
 
 HOW TO MAKE THE GAME
@@ -43,11 +43,14 @@ The easier levels are the same bot with slower reactions, and it takes its
 own goalie less often.
 
 
-WHAT'S NEW IN BOT 2
+WHAT'S NEW IN BOT 3
 -------------------
-A new deke, timed for the Super Nintendo's goalie, and the bot keeps at it
-when a defender is near. It scores more than twice as often on free runs at
-the game's own goalie, and on most penalty shots.
+It attacks the way people do. The ROM holds 88 goals from recorded games,
+moment by moment. When a chance looks like one of them, the bot follows that
+goal and shoots as the person did. Against the game's own goalie it scored
+7.1 goals a game in our tests; Bot 2 scored 4.0.
+
+New in Bot 2: a deke timed for the Super Nintendo's goalie.
 
 
 WHAT ELSE IS IN IT

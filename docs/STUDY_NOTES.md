@@ -15272,6 +15272,8 @@ Abdulahmad's faster routines (his disassembly's mods/speed, with permission and 
   ROM or both: that is timing, and nothing after it can be compared. A fault put in on purpose (friction 9 made 8) showed in 11 of 12 stretches.
 - **Late loops at the real speed** (3 games each): retail 6.8% -> 0.3%, CDL Season 12 7.2% -> 0.7%, a fixed ROM 6.8% -> 0.6%; with the bot: CDL 12 15.7% -> 5.9%, a fights ROM 15.6% -> 5.0%,
   ROM Bot 3 16.9% -> 5.8%, nearly every option on (six pieces) 11.3% -> 7.2%.
+- **NOSE4Web's option built into three ROMs** (651865FD, 5C7D6DF5, B08D04BC; bot on): byte for byte this script's own output; 66,451 loops, no fault, 12 of 349 stretches parted at a blank; late
+  loops 15.9 -> 6.8%, 13.4 -> 6.6%, 17.7 -> 7.6% (the last with six pieces).
 - **Method:** RAM compared at the end of each frame shows differences that aren't there (one ROM caught still at work): the sum has to be taken by the game at the end of its loop. The core's
   overclock option stops at 200%; any other number counts as 100%.
 
@@ -15290,3 +15292,21 @@ Genesis: ROM Bot 3 + NOSE4Web's fixes (Difficulty line, no fighting) + the speed
 - **Shootout on the Genesis:** the bot shoots, but seldom scored, about the same on the original ROM Bot 3 as on this one: for the offence work.
 - `release_screens.py ROM OUT pause|end|tie` photographs the pages. `NHL94_SNES_NO_INTRO=1` (starts at Game Setup) or `title` tells `snes_rom_bot_ways.py` where a ROM starts.
 - **NOSE4Web's EA skip, both ways, on retail, the 2 MB build and the SA-1 build of December** (`snes_ea_skip_check.py`): the call removed garbles the title's text on all three; an `rtl` in the routine ($37 bytes in) leaves the title right, only the random pucks differing, and Game Setup the same frame for frame (680 frames).
+
+## People's goals followed in the SNES ROM: SNES ROM Bot 3 (2026-12-25)
+
+The website bot's way of scoring (each frame the recorded moment most like this one, and that person's d-pad; at the shot his presses to the end), in the ROM. `snes_rom_bot_plays.py` (the rows and
+the search), `romhacks/rombot94s/find.asm` (the search on the SA-1), `brain.py` `follow()`; its own deke stays on clean free runs.
+- **Same chances played out** (`snes_attack_ledger.py chances`: the carrier 55 to 150 out, coming in, 200 frames, three dice, the computer's goalie; new games each time):
+  every goal, every frame searched: 18.5% scored against Bot 2's 12.3% (193 chances), 19.4 against 10.5 (184), 20.5 against 10.8 (185). With goals that never scored when followed left out (99 of 137
+  kept) and the deke kept on free runs 22.9 against 10.8. The form in the ROM (88 goals, a sixth of them each frame, all the shots' own frames every frame) 17.3 against 10.2 (173), then 12.9 against 6.5 (67).
+- **Whole games against the computer:** 7.10 goals a game against Bot 2's 4.00, both 1.00 against (10 games each, the same game numbers); 27.9 attempts against 17.6; entries ending in a shot 73% against 50%.
+- **No gain on a goalie who stands in the line from the puck to the net.** Against the ROM bot's own goalie Bot 2 and Bot 3 both score on 3.3% of chances (100); with that goalie's moves 8, 14 and
+  20 frames late 2-4% and 3-5% (161 chances). Six whole games against the bot, an earlier form: 1.17 against 1.00.
+- **The 161 recorded goals past a person's goalie** (`snes_deke_inputs.py --solo --frames=... --person`) did no better on any of these goalies, alone or added. People's own carried shots on a
+  person's goalie: 32% in (499); 5% with him under 4 off the line, 11% at 4-8, 35% at 8-12, 54% at 12-16, 79% further off (shots from under 60 out). Taken over during the shot: 9% (212).
+- **Six games say little** about one or two goals a game: a first six-game set read 5.17 against 4.67.
+- **In the ROM:** 52 KB of goals in three pieces, each frame stored once, in the order it is searched, with the row of the next. 42,342 decisions in six games as the twin's, 6 late frames in 35,281.
+- **The check's own fault:** it took the state over while the ROM was still at a decision, and then stayed one ahead (5 "wrong" in 41,853). The trace build now marks a decision begun.
+- **The release** (Bot 3 in the fixed SNES ROM, DCD5CDC3): 99,877 decisions in four games as the twin's, 14 late frames in 85,468; penalty shots 29 of 36 scored, 0 of 18 let in; every way into a game, the
+  levels, the shootout after a tie and what follows it right.

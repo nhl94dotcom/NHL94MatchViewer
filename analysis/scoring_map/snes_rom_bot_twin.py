@@ -9,6 +9,7 @@ from pathlib import Path
 
 import py65816
 import snes_rom_bot_brain as first
+import snes_rom_bot_plays
 import snes_view as V
 
 BRAIN = Path(os.environ.get("NHL94_SROM_BRAIN") or Path(__file__).resolve().parent / "romhacks" / "rombot94s" / "brain.py")     # (another version of it)
@@ -18,6 +19,8 @@ ARRAYS = dict(X=V.XPOS, Y=V.YPOS, POS=V.POSITION, FLAGS=V.FLAGS, ATTR=V.ATTR, FA
 
 def new(team, seed=1, level=0, checked=False, brain=None):
     m = py65816.load(Path(brain or BRAIN), checked)
+    if hasattr(m, "NN"):                             # people's goals to follow
+        m.LIBRARY = snes_rom_bot_plays.library()
     m.reset()
     m.seed, m.frame, m.my0, m.level, m.ticks = py65816.s16(seed), 1000, 6 * team, level, 1
     return m
