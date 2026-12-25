@@ -16,6 +16,8 @@ play ROM OUT.json GAME [cpu]: a one-player game (pad 1 idle) from power-on, the 
   against the skaters' records; the buttons the game took from pad 2 against the bot's; the raster lines a decision took.
 made_up ROM SEED [DECISIONS]: the brain alone, its reader switched off in a scratch copy: situations and states of every
   kind written into its block, each decision against the Python twin; the raster lines by what the carrier is at.
+NHL94_CHECK_SET=LINES=0,PENALTIES=2: Game Setup's options over the check's own, any command. NHL94_CHECK_STARTS=1: a ROM whose
+  shorter intro reaches Game Setup after one START.
 report OUT.json ..."""
 import json
 import math
@@ -127,12 +129,13 @@ def begin(rom, game, folder, nop, seed=True, **options):
     folder.mkdir(parents=True, exist_ok=True)
     e = Emu(rom)
     e.run(600)
-    for _ in range(5 if "bootinfo" in symbols(Path(rom).with_suffix(".sym")) else 2):      # the disassembly's two boot screens
+    for _ in range(5 if "bootinfo" in symbols(Path(rom).with_suffix(".sym")) else int(os.environ.get("NHL94_CHECK_STARTS", 2))):      # the disassembly's two boot screens
         e.run(4, hold=["START"])
         e.run(260)
     h, a = teams_for(game)
     want = {PLAYMODE: 0, sym["OptNOP"]: nop, TEAM1: h, TEAM2: a, PERLEN: 0, GOALIE: 0, RECORDS: 1, PENALTIES: 2, LINES: 1}
     want.update({globals()[k]: v for k, v in options.items()})
+    want.update({globals()[k]: int(v) for k, v in (x.split("=") for x in os.environ.get("NHL94_CHECK_SET", "").split(",") if x)})
     for addr, v in want.items():
         e.setw(addr, v)
     if LEVEL is not None:

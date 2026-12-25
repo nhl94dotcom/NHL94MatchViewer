@@ -15162,7 +15162,19 @@ builds were as before, byte for byte.
 **Fights.** The bot knew nothing of them (the original has none): against a fighter doing nothing it won 2 of 9 and mostly landed no punch. Fixed patterns from ten
 fight starts, both fighters' rating 14: C pressed fast (2 decisions down, 2 up) and a step in from more than 22 away won 20 of 20, idle
 fighter and the game's own; hits land at 16 to 22. 8 down and 8 up against the game's own fighter is about even (1 won, 1 lost, 8 undecided): Easy and Medium
-do that. In whole games with the rule: 22 of 22 won against an idle fighter. Not tested: the rosters' own fighting ratings, a person fighting back.
+do that. In whole games with the rule: 22 of 22 won against an idle fighter. The rosters' own ratings and a pad 1 fighting back: below.
+
+**NOSE4Web's builds with the patch (2026-12-24):** CDL 12 with the bot at Expert and at Easy, a fighting build (Expert, the block across the 1 MB line), one with nearly every
+option on (Medium). The block and hooks as sent; 74 games, 2.9 million decisions, all as the twin's; the bot in every one-player way in, Practice too, out of the
+demo and two-player games.
+- **Late loops** (both teams playing, 3 to 6 games each; the computer against itself without the bot -> the bot against the computer): retail 7.9% -> 17.3%, the fighting build 8.1% -> 17.9%,
+  all options 8.1% -> 13.9%. The bot costs 6 to 10 points; the options add nothing to that. No loop over 5 frames.
+- **Fights, the fighters' own ratings** (`rom_bot_fights.py`; each start fought against six kinds of pad 1). Expert, 36 starts, won - lost: idle 36-0, the game's own fighter 34-1, C tapped 6 a second
+  21-15, C as fast as the bot 20-16, C held 40 frames for charged punches 36-0, a person-like mix 25-10. Medium, 24 starts: 24-0, 18-3, 9-15, 11-13, 24-0, 13-5. The rest had no clear
+  winner. Play went on after every one.
+- **Easy against Expert** on CDL 12, 16 games each against the computer: -0.94 +- 0.51 and +4.94 +- 0.76 goals a game.
+- **Method:** the all-options build's intro is shorter, so a second START skipped Game Setup and ten different set-ups came out as one game (NHL94_CHECK_STARTS=1). An idle pad 1's goalie holds the
+  puck for minutes there: late loops are judged on games in which both teams play. CDL 12 at 2 MB has no fight code (it lies at $200000).
 
 **Method, twice nearly fooled:** the harness always put the bot at home, so at the top net, and the ROM check always visiting, at the bottom net: the
 first EA Special was only ever tried at one net (`NHL94_BREAK_AWAY`, `NHL94_BREAK_HAND` in `rom_bot_break.py` now). And a hand changed in RAM

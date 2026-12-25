@@ -140,8 +140,8 @@ Each step ends with a result to look at before the next.
      size. Then it sends trial ROMs, a league ROM and one with fighting among them. A ROM without room is refused.
    - **Built (2026-12-24): `rom_bot_patch.py`** (build, apply, crc, pack; NOSE4Web gets the block, the list of hooks and the CRC32s). 8,120 bytes, the same at
      every address, so no list of places to adjust. Any level byte but 0, 2, 3 and 4 is Expert. New in it, and only in it: a rule for fights (`fight94.asm`),
-     which ROMs with chaos's fighting need. Checked on retail and seven of NOSE4Web's builds: STUDY_NOTES "The ROM bot as a patch". Next: NOSE4Web's
-     trial ROMs (a league ROM, one with fighting).
+     which ROMs with chaos's fighting need. Checked on retail and seven of NOSE4Web's builds: STUDY_NOTES "The ROM bot as a patch". NOSE4Web's trial
+     ROMs with it in (CDL 12, fighting, all options) checked the same day: all passed.
    - The original bytes at each hook in the patch, so that it can be taken out again.
    - The speed-up: abdulahmad's, and allowed since 2026-12-24 with credit. Not in the first patch; to be tested on league ROMs before it is offered.
    - **Credit is a condition** (NHL94Genesis README, "Credits and derivative works"): in the README, in every release's notes and in any text file
