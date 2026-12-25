@@ -15349,3 +15349,9 @@ World Cup and 2026-12 with the bot, a season shootout after one overtime, 3-on-3
   B came just after the shooter got the puck and passed it away. Now no B without the puck when none of its own are on the ice (`brain.py` lone). Every level scores; `main` is 16,726 bytes (was 16,640), the goals' pieces are the same.
 - **Checks of 3.1:** about 175,000 decisions in games and 16,000 made up, none wrong; penalty shots 36 of 36 (its goalie 0 of 6 let in); the release ROM (3606EBDD) every way in, a pause, leaving, each level.
 - World Cup's setup starts its demo after about 5,000 frames: test games there need a number under about 65.
+
+## The Genesis shootout fix on a league ROM (2026-12-25)
+
+ROM Bot 3's new block (CRC32 5571AFD8) put into CDL 12 over the old one at $1ED0F2, Shootout mode, an idle person's goalie, goals by the scoreboard: the old block 0 of 26, the new one
+at Expert 48 of 59 (three runs), Hard 7 of 26, Medium 3 of 27, Easy 2 of 24. About 35,000 decisions checked in two games and a shootout (Expert and Easy), none wrong; the block out again gives the ROM back.
+CDL 12 has no season shootout: a tie after overtime ends the game. Still open: the easier levels' deke comes too late.
