@@ -11,13 +11,14 @@ python snes_rom_bot_break.py games ROM OUT.jsonl GAME BRAIN_A cpu|BRAIN_B     a 
   each deke and what came of it, each rush at a net and whether its goalie was taken, and when
 python snes_rom_bot_break.py moments ROM OUT.jsonl GAME MINUTES cpu|bot NAME=BRAIN[,CONSTANT=VALUE...] ...     the free runs of real games (the first brain playing),
   each played out from the same moment by every version, states in memory only; "straight" as a version's last word: no deke, the bot's other play
+  --goalie=gkN in search and play: the bot's goalie N frames late, both nets, and in search shapes with a second cut (d2 frames of ds2); play's NAME=brain,CONSTANT=VALUE,straight
 python snes_rom_bot_break.py report OUT.jsonl ... [TOP]"""
 import json
 import os
 import random
 import sys
 import time
-from collections import defaultdict
+from collections import defaultdict, deque
 
 import lowload
 import snes_bot_run as R
@@ -32,15 +33,28 @@ DIRS = (("UP",), ("UP", "RIGHT"), ("RIGHT",), ("DOWN", "RIGHT"), ("DOWN",), ("DO
 
 
 class Rig:
-    def __init__(self, rom, seed=70, goalie=None):
-        """goalie: None the game's own; "bot" the bot's goalie play on pad 1 (or a dict of brain.py's names to change in it)."""
+    def __init__(self, rom, seed=70, goalie=None, nets=1):
+        """goalie: None the game's own; "bot" the bot's goalie play on pad 1 (or a dict of brain.py's names to change in it); "gkN" the same, his moves N frames
+        late (12 = 0.2 s real), as a person's are. nets: 2 half of the starts from period 2, at the other net."""
         lowload.gentle()
-        self.goalie = goalie
+        self.goalie, self.lag = goalie, int(goalie[2:]) if isinstance(goalie, str) and goalie.startswith("gk") else 0
         self.e, self.m = e, m = K.begin(rom, seed, second=True, team1=int(os.environ.get("NHL94_BREAK_TEAM1") or 0) or None)      # 2: the bot at home, so the other net
         self.t = m.w(R.CONT1TEAM + 2) - 1            # the bot's team
         self.states = []
-        rng, f = random.Random(seed), 0
+        rng, f, still, clock = random.Random(seed), 0, 0, None
         while len(self.states) < 8 and f < 60000:    # moments of open play, in memory only
+            if nets == 2 and len(self.states) >= 4 and (m.w(R.GSP) == 0 or m.w(CLOCKSTOP)):      # the rest from period 2 (it counts as begun in the intermission)
+                if m.w(R.GSP) == 0 and m.w(CLOCK) > 3 and not m.w(CLOCKSTOP):
+                    m.setw(CLOCK, 3)
+                if f % 60 == 0:
+                    still = still + 1 if m.w(CLOCK) == clock else 0
+                    clock = m.w(CLOCK)
+                    if still >= 25:                  # the intermission
+                        e.run(4, hold=["START"])
+                        still = 0
+                e.run(1)
+                f += 1
+                continue
             if not goalie:
                 K.alone(m)
             e.run(1)
@@ -50,6 +64,8 @@ class Rig:
             if f % 200 == 0 and not m.w(CLOCKSTOP) and not m.w(R.SFLAGS) & 0x901 and self.ready():
                 self.states.append(e.serialize())
         self.rng = rng
+        if nets == 2 and len(self.states) < 8:
+            raise SystemExit(f"only {len(self.states)} of 8 starting moments")
 
     def ready(self):
         m, t = self.m, self.t
@@ -106,9 +122,16 @@ class Rig:
         """Plays the start out: goal, shot (out, across, the goalie off the line), lost."""
         e, m, me, gi, s, t = self.e, self.m, self.me, self.gi, self.s, self.t
         per = lambda: sum(m.w(R.GOALS_P + 4 * p + 2 * t) for p in range(3))
-        g0, stage, n, shot, twin = per(), "lane", 0, None, None
-        if move == "brain":
+        g0, stage, n, shot, twin, took = per(), "lane", 0, None, None, False
+        sets = move.split(",")[1:] if isinstance(move, str) else []
+        if isinstance(move, str):                    # brain[,NAME=VALUE][,straight]: its own play; straight: never its deke
             twin = T.new(t, m.w(R.SEED) or 1)
+            for z in sets:
+                if "=" in z:
+                    a_, v_ = z.split("=")
+                    assert hasattr(twin, a_), a_
+                    setattr(twin, a_, int(v_))
+        wants = deque([[]] * self.lag)
         keeper = T.new(1 - t, m.w(R.SEED + 2) or 1) if self.goalie else None
         if isinstance(self.goalie, dict):
             for a_, v_ in self.goalie.items():
@@ -119,6 +142,8 @@ class Rig:
             mine, a = m.w(PUCKC) == 2 * me, 0
             if twin:
                 T.fill(twin, m, t)
+                if "straight" in sets and twin.brk != 3:
+                    twin.brk = 3
                 o = twin.step()
                 hold = [n_ for b_, n_ in T.first.SnesRomBot.NAMES if o & b_]
                 a = o & 32
@@ -129,6 +154,8 @@ class Rig:
                 if stage == "drift" and out <= move["o1"]:
                     stage, n = "snap", 0
                 if stage == "snap" and n >= move["d"]:
+                    stage, n = "cut" if "d2" in move else "press", 0
+                if stage == "cut" and n >= move["d2"]:       # a second cut, the other way
                     stage, n = "press", 0
                 if stage == "press" and n >= move["a"]:
                     stage, n = "aim", 0
@@ -136,7 +163,7 @@ class Rig:
                     want = (move["x0"] - ax) * 0.06
                     d = 1 if vx < want - 0.12 else 7 if vx > want + 0.12 else 0
                 else:
-                    d = move[{"drift": "dd", "snap": "ds", "press": "ds", "aim": "da"}[stage]]
+                    d = move[{"drift": "dd", "snap": "ds", "cut": "ds2", "press": "ds2" if "d2" in move else "ds", "aim": "da"}[stage]]
                 a = stage == "press"
                 d = d if self.mir * s > 0 or d in (0, 4) else 8 - d              # his across to the screen's, then up to the net's end
                 d = d if s > 0 else (4 - d) % 8
@@ -150,15 +177,21 @@ class Rig:
                 T.fill(keeper, m, 1 - t)
                 o = keeper.step()
                 h1 = [n_ for b_, n_ in T.first.SnesRomBot.NAMES if o & b_]
+                if self.lag:
+                    mind = T.in_net(keeper)
+                    wants.append(h1 if mind else [])
+                    was = wants.popleft()
+                    h1 = was if mind else h1
+            took = took or bool(m.w(PFLAGS + 2 * gi) & 8)
             e.run(1, hold=h1, hold2=hold)
             if per() > g0:
-                return dict(goal=1, shot=shot, f=f)
+                return dict(goal=1, shot=shot, f=f, took=int(took))
             c = m.w(PUCKC)
             if c < 24 and c != 2 * me or m.w(CLOCKSTOP):
                 for _ in range(20):                  # (a goal counts a few frames after the whistle)
                     e.run(1)
-                return dict(goal=int(per() > g0), shot=shot, f=f)
-        return dict(goal=int(per() > g0), shot=shot, f=330)
+                return dict(goal=int(per() > g0), shot=shot, f=f, took=int(took))
+        return dict(goal=int(per() > g0), shot=shot, f=330, took=int(took))
 
 
 def setting(i):
@@ -168,37 +201,52 @@ def setting(i):
                 d=r.randint(1, 22), a=r.choice((2, 4, 6, 8, 12)), da=r.choice((6, 6, 7, 0, 1, 2)))
 
 
+def setting2(i):
+    """For a goalie who plays: half of them with a second cut (back the way he drifted), the snap later and longer too."""
+    r = random.Random(15485863 * i + 11)
+    mv = setting(i)
+    mv["o1"], mv["d"], mv["a"] = r.randint(35, min(110, mv["o0"] - 2)), r.randint(1, 34), r.choice((1, 2, 2, 4, 6, 8, 12))
+    if i // 6 % 2:                                   # (workers share the numbers out by 6: each gets both kinds)
+        mv.update(ds2=r.choice((2, 2, 1)), d2=r.randint(1, 26), da=r.choice((2, 2, 1, 0, 7, 6)), d=r.randint(3, 26))
+    return mv
+
+
 def search(rom, out, w, ws, minutes, keep=None):
     """Each worker its own settings; those doing well go on to more starts."""
-    end, g = time.time() + 60 * minutes, Rig(rom, goalie=keep)
-    i, best = w, []
+    end, late = time.time() + 60 * minutes, isinstance(keep, str) and keep.startswith("gk")
+    g = Rig(rom, goalie=keep, nets=2 if late else 1)
+    i = w
     with open(out, "a") as h:
         while time.time() < end:
-            mv, got, n = setting(i), 0, 0
+            mv, got, n = (setting2 if late else setting)(i), 0, 0
             for goal in (12, 36, 120):               # out early: under 1 of 12, under 9 of 36
                 while n < goal and time.time() < end:
                     g.start(n)
                     got += g.run(mv)["goal"]
                     n += 1
                 lowload.breathe()
-                if got * 4 < n * (0.7 if n < 13 else 1.0) and not (keep and got * 12 >= n):       # (the bot's goalie: 1 of 12 is worth a look)
+                if got * 4 < n * (0.7 if n < 13 else 1.0) and not (keep and got * 12 >= n * (2 if late and n > 12 else 1)):       # (the bot's goalie: 1 of 12 is worth a look; the late one: then 6 of 36)
                     break
             h.write(json.dumps(dict(i=i, n=n, goals=got, move=mv)) + "\n")
             h.flush()
             i += ws
 
 
+def goalie_of(a):
+    return "bot" if "--bot-goalie" in a else next((q[9:] for q in a if q.startswith("--goalie=")), None)
+
+
 def play(rom, out, first, n, names):
-    keep = "bot" if "--bot-goalie" in names else None
+    keep = goalie_of(names)
     names = [q for q in names if q[0] != "-"]
-    g = Rig(rom, goalie=keep)
+    g = Rig(rom, goalie=keep, nets=2 if keep and keep != "bot" else 1)
     with open(out, "a") as h:
         for q in names:
             name, _, js = q.partition("=")
             for k in range(first, first + n):
                 g.start(k)
-                r = g.run(json.loads(js) if js else "brain")
-                h.write(json.dumps(dict(name=name + (" / bot goalie" if keep else ""), k=k, left=g.left, s=g.s, side=g.mir, **r)) + "\n")
+                r = g.run(json.loads(js) if js[:1] == "{" else js or "brain")
+                h.write(json.dumps(dict(name=name + (f" / {'bot' if keep == 'bot' else keep} goalie" if keep else ""), k=k, left=g.left, s=g.s, side=g.mir, **r)) + "\n")
                 if k % 5 == 0:
                     lowload.breathe()
 
@@ -444,13 +492,13 @@ def report(files):
         sh = [r["shot"] for r in v if r["shot"]]
         by = lambda key: {x: f"{sum(r['goal'] for r in v if r[key] == x)}/{sum(r[key] == x for r in v)}" for x in sorted({r[key] for r in v})}
         print(f"{k}: {sum(r['goal'] for r in v)} of {len(v)} = {100 * p:.0f}% +- {100 * (p * (1 - p) / len(v)) ** 0.5:.0f}; pressed A in {len(sh)}, out "
-              f"{sum(q[0] for q in sh) / max(1, len(sh)):.0f}; left-handed {by('left')} net {by('s')} side {by('side')}")
+              f"{sum(q[0] for q in sh) / max(1, len(sh)):.0f}; left-handed {by('left')} net {by('s')} side {by('side')}; goalie taken in {sum(r.get('took', 0) for r in v)}")
 
 
 if __name__ == "__main__":
     c, a = sys.argv[1], sys.argv[2:]
     if c == "search":
-        search(a[0], a[1], int(a[2]), int(a[3]), float(a[4]), "bot" if "--bot-goalie" in a else None)
+        search(a[0], a[1], int(a[2]), int(a[3]), float(a[4]), goalie_of(a))
     elif c == "moments":
         moments(a[0], a[1], int(a[2]), float(a[3]), *a[4:])
     elif c == "games":

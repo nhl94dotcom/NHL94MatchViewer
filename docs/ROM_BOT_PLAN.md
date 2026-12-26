@@ -237,6 +237,8 @@ release keeps the opening screens and their credits.
 **SNES ROM Bot 3 (2026-12-25):** Bot 2 with people's goals followed frame by frame, in the ROM (STUDY_NOTES "People's goals followed in the SNES ROM"): 7.1 goals a game against 4.0 on the computer's
 goalie. NOSE4Web wants it as a patch: pieces of under 20,000 bytes that go anywhere, a list of every address to change, no Game Setup line, six SA-1 builds.
 
+**On hold (2026-12-26):** the plan below rests on a "late goalie" who was not late (STUDY_NOTES "The late goalie, made late"); against one who is, the present deke scores on about 4 free runs in 10. First the chances in play again, with him put right.
+
 **Next for the SNES bot, planned 2026-12-26, not started: a second deke, for a goalie a person plays.** The deke it has scores on the computer's goalie (about 1 in 3) and hardly ever on one who plays (8 of 396). The new one is
 used only once a goalie has been seen under a pad (the trial brain's `wise`), so play against the computer's goalie stays as it is.
 

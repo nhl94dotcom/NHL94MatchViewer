@@ -66,7 +66,7 @@ def play(rom, out, n, one, two):
                 b.ticks = min(7, max(1, m.w(V.TIMESTEP)))
                 o = b.step()
                 h1 = [q for w, q in T.first.SnesRomBot.NAMES if o & w]
-                mind = two[:2] != "gk" or b.phase == b.GOALIE
+                mind = two[:2] != "gk" or T.in_net(b)
                 late.append(h1 if mind else [])
                 was_h = late.popleft()
                 h1 = was_h if mind else h1
@@ -199,9 +199,9 @@ def chances(rom, out, n, minutes, two, *names):
                 q.ticks = min(7, max(1, m.w(V.TIMESTEP)))
                 o = q.step()
                 if slow and q is other:
-                    wants.append(o if q.phase == q.GOALIE else 0)
+                    wants.append(o if T.in_net(q) else 0)
                     was = wants.popleft()
-                    o = was if q.phase == q.GOALIE else o
+                    o = was if T.in_net(q) else o
                 h.extend(y for w, y in T.first.SnesRomBot.NAMES if o & w)
         e.run(1, hold=h1, hold2=h2)
     f, last, still, clock = 0, -9999, 0, None

@@ -26,6 +26,12 @@ def new(team, seed=1, level=0, checked=False, brain=None):
     return m
 
 
+def in_net(b):
+    """The decision just made by a ROM bot's brain (either system's) was its goalie's defending: taking him or moving him. (The phase GOALIE isn't: that
+    is the goalie holding the puck; a "late goalie" by it, before 2026-12-26, was never late.)"""
+    return b.frame in (b.gk_on, b.gk_take)
+
+
 def fill(m, e, team):
     """The reader, from the harness's memory."""
     for n, a in ARRAYS.items():

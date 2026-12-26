@@ -15389,6 +15389,8 @@ CDL 12 has no season shootout: a tie after overtime ends the game. Still open: t
 
 ## A night on the ROM bots' offence, both systems (2026-12-25 / 26; nothing adopted)
 
+**Corrected 2026-12-26: the "late goalie" in this section and the next was not late.** His moves were held back only while he had the puck, not while he defended: read "late goalie" as the ROM bot's goalie with no delay, who stops nearly everything. What was compared stands against him only; the leads about people in goal (dekes 2-4%) do not. "Whole pad late" and the computer's goalie are right as given, and so are the shootout tests (`rom_bot_moves.py` delays the whole pad). See "The late goalie, made late".
+
 Trial rules for the carrier, against the ROM bots as they are. **Pass:** a defender within 28, 15-150 out: a one-timer pass if one is on. **Pass or shoot:** the same, else a wrist shot. **Mild:** else a shot only when he would
 shoot anyway. **Cross:** across the slot from the wing on 43% of visits (12-15% now). **No following** (SNES): people's recorded goals not followed. "Late goalie": the ROM bot in goal, its moves 0.2 s (real) late; a stand-in, not a person.
 
@@ -15430,3 +15432,19 @@ A trial brain that remembers a goalie seen under a pad while it has the puck, an
 - **So:** the overnight +1.4 did not repeat; not adopted. A gain of a goal or so per 100 chances can't be ruled out.
 - **Fewer dekes was not really tested:** 365 dekes against 396, probably because most chances start with the run already chosen. The dekes themselves went in 8 times in 396 (2%), and they are a quarter of the first shots: the deke against a goalie who plays is the weak spot to work on, as the Genesis's second deke was.
 - `snes_attack_ledger.py`: opponent gkN in whole games too; NHL94_CHANCE_FRAMES the length of a play-out.
+
+## The late goalie, made late (2026-12-26)
+
+- **The fault:** the harness's gkN goalie was held back in the brain's phase GOALIE, which is the goalie holding the puck. Now by the decision itself (`snes_rom_bot_twin.in_net`; the same in `gen_attack_chances.py` and `rom_bot_trial.py`). Found because 8, 12 and 18 frames gave the same results to the goal.
+- **Placed free runs on the SNES** (`snes_rom_bot_break.py play --goalie=gkN`, 32 starts at each delay, both nets; standard errors about 9 points):
+
+| Frames late | The ROM bot as it is | People's goals not followed | No deke | A plain wrist shot |
+|---|---|---|---|---|
+| 0 | 0 | 1 | 1 | 0 |
+| 8 (0.13 s real) | 10 | 14 | 8 | 1 |
+| 12 (0.2 s real) | 13 | 18 | 15 | 6 |
+| 18 (0.3 s real) | 16 | 15 | 7 | 14 |
+| 24 (0.4 s real) | 16 | 14 | 6 | 10 |
+
+- **So:** the deke it has is no weak spot against a goalie with a person's delay, and the case for a second one is gone for now. To do again first: the chances in play against a goalie who is late.
+- **Trap:** check that a setting changes something before running a night on it.

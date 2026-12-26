@@ -131,7 +131,7 @@ class Late(Whole):
 
     def step(self, e):
         h = self.bot.step(e)
-        mind = self.bot.brain.phase == self.W.GOALIE
+        mind = self.bot.brain.frame in (self.bot.brain.gk_on, self.bot.brain.gk_take)      # defending (the phase GOALIE is the goalie with the puck)
         self.wants.append(h if mind else [])
         was = self.wants.popleft()
         return was if mind else h

@@ -111,9 +111,10 @@ def play(path, game, minutes, foe, versions):
         pads[t] = step(e)
         if other:
             h = other.step(e)
-            wants.append(h if other.brain.phase == W.GOALIE else [])
+            mind = other.brain.frame in (other.brain.gk_on, other.brain.gk_take)      # defending (the phase GOALIE is the goalie with the puck)
+            wants.append(h if mind else [])
             was = wants.popleft()
-            pads[1 - t] = was if other.brain.phase == W.GOALIE else h
+            pads[1 - t] = was if mind else h
         e.run(1, hold=pads[0], hold2=pads[1])
     f, last, still, loops = 0, -999, 0, None
     with open(path, "a") as out:
