@@ -15301,6 +15301,7 @@ the search), `romhacks/rombot94s/find.asm` (the search on the SA-1), `brain.py` 
   every goal, every frame searched: 18.5% scored against Bot 2's 12.3% (193 chances), 19.4 against 10.5 (184), 20.5 against 10.8 (185). With goals that never scored when followed left out (99 of 137
   kept) and the deke kept on free runs 22.9 against 10.8. The form in the ROM (88 goals, a sixth of them each frame, all the shots' own frames every frame) 17.3 against 10.2 (173), then 12.9 against 6.5 (67).
 - **Whole games against the computer:** 7.10 goals a game against Bot 2's 4.00, both 1.00 against (10 games each, the same game numbers); 27.9 attempts against 17.6; entries ending in a shot 73% against 50%.
+- **(Corrected 2026-12-26: the "late" goalie of this point and the next was not late; see "The late goalie, made late".)**
 - **No gain on a goalie who stands in the line from the puck to the net.** Against the ROM bot's own goalie Bot 2 and Bot 3 both score on 3.3% of chances (100); with that goalie's moves 8, 14 and
   20 frames late 2-4% and 3-5% (161 chances). Six whole games against the bot, an earlier form: 1.17 against 1.00.
 - **The 161 recorded goals past a person's goalie** (`snes_deke_inputs.py --solo --frames=... --person`) did no better on any of these goalies, alone or added. People's own carried shots on a
@@ -15448,3 +15449,17 @@ A trial brain that remembers a goalie seen under a pad while it has the puck, an
 
 - **So:** the deke it has is no weak spot against a goalie with a person's delay, and the case for a second one is gone for now. To do again first: the chances in play against a goalie who is late.
 - **Trap:** check that a setting changes something before running a night on it.
+
+**The SNES chances again, the goalie late by 0.2 s (real)** (604 chances in 30 games, 450 frames, three dice each; goals for less against per 100 chances):
+
+| Once a goalie is seen under a pad | Scored on | Change | First / second half of the games |
+|---|---|---|---|
+| The bot as it is (3.1's play) | 31.1% | | |
+| People's goals not followed | 28.0% | -3.0 +- 1.4 | -3.8 / -2.3 |
+| Not followed, more one-timer passes | 27.3% | -3.9 +- 1.4 | -4.0 / -3.7 |
+| Followed, more one-timer passes | 30.6% | -0.5 +- 0.8 | +0.3 / -1.3 |
+| Not followed, more passes, fewer dekes | 27.6% | -3.5 +- 1.4 | -3.7 / -3.3 |
+
+- **So:** the bot as it is stays. Following people's goals helps against a late goalie as well as against the computer's; more one-timer passes don't.
+- Its first shots there: followed goals 270 of 682 (40%), dekes 199 of 552 (36%), wrist shots 64 of 169 (38%), one-timer passes 31 of 148 (21%).
+- **Trap:** "followed, more passes" stood at +2.4 +- 0.8 after 195 of the 604 chances.
