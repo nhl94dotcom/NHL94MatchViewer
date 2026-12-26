@@ -9,10 +9,10 @@ what the ROM could run, in whole games in the harness, no ROM changes. A trial i
   lean      nolib+int, of the rules only goalie and open
   small     nolib+every2+int
   brain     rom_bot_brain.py: the lean rules written again in whole numbers, as the ROM will have them (step 3)
-Each trial plays the full bot (the sides swapped every other game, a seed for each two) or the computer (the 16
+gkN: the ROM bot with its goalie N frames late (Late). Each trial plays the full bot (the sides swapped every other game, a seed for each two) or the computer (the 16
 matchups), with the league's settings and manual goalies, as bot_level_test does.
 
-python rom_bot_trial.py play TRIAL bot|cpu FIRST GAMES OUT.jsonl     (one process; a line a game; games there are skipped)
+python rom_bot_trial.py play TRIAL bot|cpu|gkN FIRST GAMES OUT.jsonl     (one process; a line a game; games there are skipped)
 python rom_bot_trial.py report OUT.jsonl ...
 The counts: distances worked out a decision (mean, 99%, most), the brain's main cost."""
 import json
@@ -117,6 +117,26 @@ class Whole:
         return getattr(self.bot, name)
 
 
+class Late(Whole):
+    """The ROM bot from the file NHL94_FOE_BRAIN (rom_bot_brain.py as committed, say), its goalie's moves some frames late, as a person's eyes and hands are."""
+
+    def __init__(self, team, frames):
+        import importlib.util
+        import os
+        from collections import deque
+        spec = importlib.util.spec_from_file_location("foe_brain", os.environ["NHL94_FOE_BRAIN"])
+        self.W = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.W)
+        self.bot, self.counts, self.wants = self.W.RomBot(team), Counter({0: 1}), deque([[]] * frames)
+
+    def step(self, e):
+        h = self.bot.step(e)
+        mind = self.bot.brain.phase == self.W.GOALIE
+        self.wants.append(h if mind else [])
+        was = self.wants.popleft()
+        return was if mind else h
+
+
 def play(spec, foe, first, games, path):
     import bot_run as R
     from bot_level_test import Quiet
@@ -129,19 +149,19 @@ def play(spec, foe, first, games, path):
     for n in range(first, first + games):
         if n in done:
             continue
-        seed, side = (n // 2, n % 2) if foe == "bot" else (n, 0)
+        seed, side = (n, 0) if foe == "cpu" else (n // 2, n % 2)
         made = []
 
         def make(team, v):
             b = own(team, v)
             if team != side:
-                return Quiet(b)
+                return Quiet(b if foe == "bot" else Late(team, int(foe[2:])))
             made.append(Trial(b, spec) if spec != "brain" else Whole(team))
             return Quiet(made[0])
         R.Bot = make
         t = time.time()
         r = R.play(e, (WORK / f"bot_start_{seed % 16:02d}.state").read_bytes(), 0x9E3779B1 * (seed + 1) & 0xFFFFFFFF,
-                   home=R.VERSION, away=R.VERSION if foe == "bot" else None)
+                   home=R.VERSION, away=None if foe == "cpu" else R.VERSION)
         c = sorted(made[0].counts.elements())
         row = dict(trial=spec, foe=foe, game=n, ok=r["frames"] < R.MAX_FRAMES, gf=r["score"][side], ga=r["score"][1 - side],
                    sf=r["shots"][side], sa=r["shots"][1 - side], pen=r["penalties"][side], secs=round(time.time() - t),

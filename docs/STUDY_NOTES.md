@@ -15386,3 +15386,32 @@ CDL 12 has no season shootout: a tie after overtime ends the game. Still open: t
 - **Method, three traps:** (1) the harness's penalty shots are at the top net and overstated the gain; (2) shootout attempts are all but identical, so each needs its own dice, wait and goalie reaction, or 18 attempts are really 4;
   (3) tuned on one ROM, the gain on the original against a late goalie was not there: compare on both.
 - **Checks:** 61,000 decisions in games and shootouts and 20,000 made up, none wrong. The block would be 8,260 bytes.
+
+## A night on the ROM bots' offence, both systems (2026-12-25 / 26; nothing adopted)
+
+Trial rules for the carrier, against the ROM bots as they are. **Pass:** a defender within 28, 15-150 out: a one-timer pass if one is on. **Pass or shoot:** the same, else a wrist shot. **Mild:** else a shot only when he would
+shoot anyway. **Cross:** across the slot from the wing on 43% of visits (12-15% now). **No following** (SNES): people's recorded goals not followed. "Late goalie": the ROM bot in goal, its moves 0.2 s (real) late; a stand-in, not a person.
+
+Chances played out 450 frames, three dice each, goals for less against per 100 chances, change from the bot as it is (standard errors by game):
+
+| Rule | Genesis, late goalie (1,475 chances, now 12.7) | SNES, late goalie (1,088, now 3.5) | SNES, computer (421, now 21.3) |
+|---|---|---|---|
+| Pass | +0.1 +- 0.4 | +0.3 +- 0.2 | +0.6 +- 0.5 |
+| Pass or shoot | +1.6 +- 0.8 | +0.1 +- 0.4 | -2.0 +- 0.8 |
+| Mild | -0.2 +- 0.5 | 0.0 +- 0.3 | 0.0 +- 0.5 |
+| No following | not tried | +1.4 +- 0.6 | -4.2 +- 1.3 |
+
+Whole games, change in the goal margin (same games for every rule):
+
+| Rule | Genesis, late goalie (54) | Genesis, computer (54) | SNES, whole pad late (35) | SNES, computer (18) |
+|---|---|---|---|---|
+| Pass | +0.04 +- 0.48 | +0.46 +- 0.40 | not played | not played |
+| Pass or shoot | +0.22 +- 0.53 | +0.56 +- 0.43 | -0.97 +- 0.82 | -0.11 +- 0.85 |
+| Cross | -0.35 +- 0.35 | -0.33 +- 0.45 | +0.03 +- 0.75 | +0.72 +- 0.72 |
+
+- **So:** no rule is a clear gain in whole games. Pass or shoot on the Genesis is small at best, for three to five times the wrist shots.
+- **Cross was hardly tested in the chances** (the carrier has made that choice before most of them start): only the whole games speak for it.
+- **A lead, SNES:** without following, the late goalie concedes more and the computer's goalie less. Seven rules were compared, and the gain was +2.3 +- 0.8 in the first half of the games and +0.6 +- 1.0 in the second: to be repeated on fresh games, whole games too.
+- **Why the SNES bot struggles against a goalie who plays (first shots without following):** dekes scored on 36 of 988 chances (4%), one-timer passes on 128 of 1,169 (11%); against the computer's goalie dekes scored on 125 of 364 (34%).
+  The kinds come from different chances, so this is a hint, not proof, that he should pass more and deke less against such a goalie.
+- **Trap:** snes_bot_vs.setup waited longer for each game number; from 98 on (of each 150) the title's demo began and the game had no teams. The wait now starts again there.

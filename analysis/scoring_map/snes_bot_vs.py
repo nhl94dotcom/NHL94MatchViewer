@@ -38,7 +38,7 @@ def setup(rom, n, cpu=False, team1=None):
     e = M.emulator(rom)
     m = Mem(e, rom)
     tmp = RUNS / "x_tmp_snes_bot"
-    M.play(e, f"w{1500 + 53 * (n % 150)} {dict([('1', ''), ('title', 'START w240 ')]).get(os.environ.get('NHL94_SNES_NO_INTRO'), 'START w240 START w240 ')}DOWN*3 RIGHT*2 DOWN RIGHT*2 w30", tmp)
+    M.play(e, f"w{1500 + 53 * (n % 150 % 98)} {dict([('1', ''), ('title', 'START w240 ')]).get(os.environ.get('NHL94_SNES_NO_INTRO'), 'START w240 START w240 ')}DOWN*3 RIGHT*2 DOWN RIGHT*2 w30", tmp)
     for q in filter(None, os.environ.get("NHL94_SNES_OPTS", "").split(",")):     # Game Setup choices set in memory (a press can be lost): BW-RAM address=value, hex
         a, v = (int(x, 16) for x in q.split("="))
         m.bw[a], m.bw[a + 1] = v & 255, v >> 8

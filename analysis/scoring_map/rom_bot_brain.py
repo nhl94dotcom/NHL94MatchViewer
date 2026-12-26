@@ -15,6 +15,10 @@ EA_STAY = tuple(map(int, os.environ.get("NHL94_EA_STAY", "32,60").split(",")))  
 EA_TURN = (80, 105)                                  # how far before the spot he turns in: a left-hander, a right-hander
 DEKE = tuple(map(int, os.environ.get("NHL94_DEKE", "62,14").split(",")))     # the deke: how far from the goalie he cuts back, the frames before the shot
 PS_DEKES = ((48, 4), (62, 10))                         # the same on a penalty shot: the second half the time if a person has the goalie
+# trials, off by default and not in the ROM (STUDY_NOTES "A night on the ROM bots' offence"); PRESS's last: 0 shoots, 1 on his forehand only, 2 a one-timer pass first, 3 the pass only, 4 the pass, then a shot only if shoot_ok
+PRESS = tuple(map(int, os.environ.get("NHL94_PRESS", "0,0,0,0,0").split(",")))     # one of theirs this near, from .. to out, this wide: he passes or shoots
+CROSS = int(os.environ.get("NHL94_CROSS", 0))           # trial: of 256, across the slot from the wing (0: 38 a strong shooter, 31)
+OPEN = (1, 15, 26, 30)                               # trial: goalie on his side needed, room, the draw, how far across
 SLAP_P = int(os.environ.get("NHL94_SLAP_P", 115))      # of 256: a slot slapshot drawn (3: before the passes)
 LEVEL = int(os.environ.get("NHL94_ROMBOT_LEVEL", 0))    # the ROM's word: 0 Expert, 1 Original (the game's own computer), 2 Easy, 3 Medium, 4 Hard
 LATE = (0, 0, 8, 4, 2)                               # its buttons, decisions late, by level (as bot_level.py's 25, 50, 75)
@@ -317,6 +321,13 @@ class Brain:
                     self.ea, self.brk = 1, -1 if m.left else 1
                 elif self.rnd() < 51 * (1 + self.stops) and not self.ps:     # not always the deke: 1 in 5, 4 in 5 after three stopped; always on a penalty shot
                     self.brk = 3
+        if self.phase == CARRY and self.near < PRESS[0] and not self.ps and self.brk not in (1, -1) and PRESS[1] <= out < PRESS[2] and abs(ax) < PRESS[3] \
+                and (PRESS[4] != 1 or self.forehand()):
+            k = self.open_mate() if PRESS[4] >= 2 else -1
+            if k >= 0:
+                return self.pass_to(k)
+            if PRESS[4] < 3 or PRESS[4] == 4 and self.shoot_ok:
+                self.set(WRIST)                      # before the puck is taken off him
         if self.phase == CARRY:
             a = self.carry()
             if a >= 0:
@@ -515,7 +526,7 @@ class Brain:
     def habits(self):
         """People's carrying: nothing for a while, then a pass, a slapshot, a dump-in or the leave to shoot."""
         ax, ay, out, att = self.ax, self.ay, self.out, self.ay > 89
-        if att and self.frame % 6 == 0 and self.rnd() < 26:
+        if att and self.frame % 6 == 0 and self.rnd() < OPEN[2]:
             k = self.open_mate()
             if k >= 0:
                 return self.pass_to(k)
@@ -561,7 +572,7 @@ class Brain:
         strong = m.shp >= 18
         if not self.drawn:
             self.drawn, self.plan_f, self.cross_side = 1, self.frame, 0
-            self.plan = int(self.rnd() < (38 if strong else 31))
+            self.plan = int(self.rnd() < (CROSS or (38 if strong else 31)))
             self.cross_slap = int(self.plan and strong and self.rnd() < 154)
         if not self.plan:
             return -1
@@ -665,18 +676,18 @@ class Brain:
     def open_mate(self):
         """For a one-timer across the slot, with the goalie on the carrier's side."""
         m, s, gx = self.m, self.s, self.g.x
-        if not gx * m.x > 0:
+        if OPEN[0] and not gx * m.x > 0:
             return -1
         for k in self.mine:
             q = self.sk[k]
             if k == self.me or self.off(q):
                 continue
             out = NET - s * q.y
-            if not (30 < out < 120 and abs(q.x) < 60 and 30 < abs(q.x - m.x) < 130):
+            if not (30 < out < 120 and abs(q.x) < 60 and OPEN[3] < abs(q.x - m.x) < 130):
                 continue
             dx, dy = q.x - m.x, q.y - m.y
             L = hyp(dx, dy)
-            if L >= 170 or self.crowded(q, 15):
+            if L >= 170 or self.crowded(q, OPEN[1]):
                 continue
             if not any(self.sk[o].pos != OFF and self.on_path(self.sk[o], dx, dy, L, 5) for o in self.theirs):
                 return k
