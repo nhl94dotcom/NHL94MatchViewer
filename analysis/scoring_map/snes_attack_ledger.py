@@ -3,7 +3,7 @@ came of it, every attempt at the net with where it left from, how it was set up,
 
 python snes_attack_ledger.py play ROM OUT.jsonl GAME ATTACKER OPPONENT
   ATTACKER: a brain.py file, - (the repository's) or site (the website's SNES Bot 9), on pad 2 (home in odd games)
-  OPPONENT on pad 1: cpu (the computer), bot (the repository's ROM bot) or lagN (the same bot, its pad N frames late: 12 = 0.2 s real, a person's reaction)
+  OPPONENT on pad 1: cpu (the computer), bot (the repository's ROM bot), gkN (its goalie's moves N frames late) or lagN (the same bot, its pad N frames late: 12 = 0.2 s real, a person's reaction)
 python snes_attack_ledger.py report OUT.jsonl ...
 python snes_attack_ledger.py chances ROM OUT.jsonl GAME MINUTES cpu|bot|gkN NAME=BRAIN[,CONSTANT=VALUE...] ...     at each chance in a game (the first brain's
   carrier 55 to 150 out, coming in, nobody within 15) the same moment is played out 200 frames by every version, three dice each; states in memory only.
@@ -24,6 +24,7 @@ import snes_rom_bot_twin as T
 import snes_view as V
 from snes_60fps_cvc import CLOCK, CLOCKSTOP, PADSIDE, TEAMPADS
 
+FRAMES = int(os.environ.get("NHL94_CHANCE_FRAMES", 200))      # a chance played out this long (450 with goals for less against: 200 flatter quick shots)
 NET, KIND = 264, {0: "one-timer", 1: "wrist", 2: "deke", 3: "slapshot", 4: "followed goal"}
 
 
@@ -40,7 +41,7 @@ def play(rom, out, n, one, two):
     if not site:
         a.event = ev.append
     b = None if two == "cpu" else T.new(1 - t, n * 91 + 7)
-    late = deque([[]] * (int(two[3:]) if two.startswith("lag") else 0))
+    late = deque([[]] * (int(two[3:]) if two.startswith("lag") else int(two[2:]) if two.startswith("gk") else 0))      # lagN: the whole pad late; gkN: the goalie's moves
     per = lambda q, base=R.GOALS_P: sum(m.w(base + 4 * p + 2 * q) for p in range(3))
     mine, theirs = range(6 * t, 6 * t + 6), range(6 - 6 * t, 12 - 6 * t)
     goals, shots, tries, ents = [0, 0], 0, [], []
@@ -65,8 +66,10 @@ def play(rom, out, n, one, two):
                 b.ticks = min(7, max(1, m.w(V.TIMESTEP)))
                 o = b.step()
                 h1 = [q for w, q in T.first.SnesRomBot.NAMES if o & w]
-                late.append(h1)
-                h1 = late.popleft()
+                mind = two[:2] != "gk" or b.phase == b.GOALIE
+                late.append(h1 if mind else [])
+                was_h = late.popleft()
+                h1 = was_h if mind else h1
         e.run(1, hold=h1, hold2=h2)
         c = m.w(V.PUCKC)
         gk = next((k for k in theirs if m.w(V.POSITION + 2 * k) == 0), None)
@@ -240,7 +243,7 @@ def chances(rom, out, n, minutes, two, *names):
                     m.setw(R.SEED, 7001 * seed + f & 0xFFFF | 1)
                     m.setw(R.SEED + 2, 9001 * seed + 3 * f & 0xFFFF | 1)
                     g = per(t), per(1 - t)
-                    for i in range(200):
+                    for i in range(FRAMES):
                         frame(a)
                         if (per(t), per(1 - t)) != g:
                             break

@@ -15415,3 +15415,18 @@ Whole games, change in the goal margin (same games for every rule):
 - **Why the SNES bot struggles against a goalie who plays (first shots without following):** dekes scored on 36 of 988 chances (4%), one-timer passes on 128 of 1,169 (11%); against the computer's goalie dekes scored on 125 of 364 (34%).
   The kinds come from different chances, so this is a hint, not proof, that he should pass more and deke less against such a goalie.
 - **Trap:** snes_bot_vs.setup waited longer for each game number; from 98 on (of each 150) the title's demo began and the game had no teams. The wait now starts again there.
+
+### The SNES lead tried on fresh games (2026-12-26): not confirmed
+
+A trial brain that remembers a goalie seen under a pad while it has the puck, and only then plays differently (against the computer's goalie: the same play, as meant). 506 fresh chances in 29 games against the late goalie, 450 frames, goals for less against per 100 chances, against the bot as it is (3.4):
+
+| Once a played goalie is seen | Change | First half of the games | Second half |
+|---|---|---|---|
+| People's goals not followed | +0.5 +- 0.8 | +1.2 +- 1.2 | -0.1 +- 1.0 |
+| The same, looking for one-timer passes five times as often | +0.6 +- 0.8 | +0.9 +- 0.8 | +0.3 +- 1.5 |
+| Followed, looking for passes five times as often | -0.3 +- 0.4 | 0.0 +- 0.5 | -0.5 +- 0.6 |
+| Not followed, more passes, fewer dekes | +0.5 +- 0.8 | +0.8 +- 0.8 | +0.3 +- 1.5 |
+
+- **So:** the overnight +1.4 did not repeat; not adopted. A gain of a goal or so per 100 chances can't be ruled out.
+- **Fewer dekes was not really tested:** 365 dekes against 396, probably because most chances start with the run already chosen. The dekes themselves went in 8 times in 396 (2%), and they are a quarter of the first shots: the deke against a goalie who plays is the weak spot to work on, as the Genesis's second deke was.
+- `snes_attack_ledger.py`: opponent gkN in whole games too; NHL94_CHANCE_FRAMES the length of a play-out.
