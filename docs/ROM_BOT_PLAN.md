@@ -236,3 +236,14 @@ release keeps the opening screens and their credits.
 
 **SNES ROM Bot 3 (2026-12-25):** Bot 2 with people's goals followed frame by frame, in the ROM (STUDY_NOTES "People's goals followed in the SNES ROM"): 7.1 goals a game against 4.0 on the computer's
 goalie. NOSE4Web wants it as a patch: pieces of under 20,000 bytes that go anywhere, a list of every address to change, no Game Setup line, six SA-1 builds.
+
+**Next for the SNES bot, planned 2026-12-26, not started: a second deke, for a goalie a person plays.** The deke it has scores on the computer's goalie (about 1 in 3) and hardly ever on one who plays (8 of 396). The new one is
+used only once a goalie has been seen under a pad (the trial brain's `wise`), so play against the computer's goalie stays as it is.
+
+1. Set-up, no long run: `snes_rom_bot_break.py` gets a late goalie (the bot's goalie play, its moves N frames late; it has only the undelayed one) and shapes with a second cut or a late change of side, as the Genesis's second deke has. The old deke, a plain wrist shot and a pass-less carry in go in as marks to beat.
+2. Search, about 40 minutes, six quiet workers: many shapes from the same starts, at 12 frames late (0.2 s real); poor ones dropped after 12 starts, both nets, both sides, left and right shooters.
+3. The best few again, about 20 minutes, on starts none was chosen on, at 8, 12 and 18 frames late: one that works at a single delay only is dropped, since people differ.
+4. If one clearly beats the old deke there: into the trial brain behind `wise`, then real chances (`snes_attack_ledger.py chances`, about an hour) and whole games against `gk12` (a longer run). Each run approved first.
+5. Into the ROM only after that: compiled, twin against ROM, the block's size, then a build for the user to play. The late goalie is a stand-in: a person's games decide.
+
+If no shape beats the old one: on a clean run against a played goalie, look for the one-timer pass or a shot instead (the "fewer dekes" that the last trial did not really test, the choice made before the run starts).
