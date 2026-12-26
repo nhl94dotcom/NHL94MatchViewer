@@ -15366,3 +15366,23 @@ CDL 12 has no season shootout: a tie after overtime ends the game. Still open: t
   Medium's ordinary penalty shots 3 of 5 (0 of 5 with a lead of 1); Hard's 0 of 2.
 - **Our own ROM** (3.2, 2A31A28E; the same code at $17D4E0): Expert 10 of 14, Hard 20 of 40, Medium 8 of 15, Easy 7 of 17; 3.1: Expert 8 of 15, Easy 0 of 22.
 - **Checks:** about 178,000 decisions in play and 24,000 made up, none wrong. The block: 8,200 bytes, CRC32 49E27652.
+
+## A second deke for the Genesis ROM bot's penalty shots (2026-12-25, in the source, not released)
+
+- **What it does:** on a penalty shot or in a shootout the bot now always dekes (before, 1 attempt in 5 and more after stops was its usual play), and cuts back 48 from the goalie with the shot 4 frames later. Against a person in goal
+  half the attempts cut at 62 with the shot 10 frames later instead: as good, and at another moment, so harder to learn. Free runs in play keep 62 and 14: every other setting tried did worse there against a late goalie.
+- **Goals in Shootout mode, Expert, in the ROM** (`rom_bot_moves.py rom`; "person" is the bot's own goalie play 0.13 to 0.33 s (real) late, drawn for each attempt; not a real person):
+
+| Goalie | League ROM, 3.2 | League ROM, now | Original ROM, 3.2 | Original ROM, now |
+|---|---|---|---|---|
+| "person" | 79 of 150 | 105 of 146 | 67 of 113 | 70 of 117 and 71 of 117 (each cut alone) |
+| the game's own | 8 of 86 | 27 of 81 | 4 of 64 | 19 of 62 |
+| idle | 30 of 36 | 32 of 36 | 27 of 28 | 28 of 28 |
+
+- **So:** better against the game's goalie on both ROMs and against a late one on the league ROM; level with 3.2 against a late one on the original. Easier levels (two sets of games, "person" goalie): no clear change
+  (Easy 27 of 99, before 28 of 94; Medium 34 of 98, before 39 of 93; Hard 14 of 38, before 11 of 38).
+- **A goalie who tracks the puck without delay** stops nearly everything at the bottom net (at most 20% for any shape). At the top net a cut at 42 with 9 frames scored about 9 in 10 on him in the harness; at the bottom net 1 in 7. A shootout is always at the bottom net for the bot.
+- **Shapes that did not pay:** carrying on across to the far side, and cutting back twice.
+- **Method, three traps:** (1) the harness's penalty shots are at the top net and overstated the gain; (2) shootout attempts are all but identical, so each needs its own dice, wait and goalie reaction, or 18 attempts are really 4;
+  (3) tuned on one ROM, the gain on the original against a late goalie was not there: compare on both.
+- **Checks:** 61,000 decisions in games and shootouts and 20,000 made up, none wrong. The block would be 8,260 bytes.

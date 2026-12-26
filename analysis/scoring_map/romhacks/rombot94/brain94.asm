@@ -828,7 +828,9 @@ BrOffence
 	bne.s	.14
 	movea.l	a5,a1						;the deke: at him
 	bsr.w	BrToMe
-	cmp.w	#62,d0
+	bsr.w	BrDeke
+	move.b	(a1),d1
+	cmp.w	d1,d0
 	ble.s	.13
 	bsr.w	BrAcross
 	move.w	rfAY(a6),d1
@@ -847,10 +849,13 @@ BrOffence
 .14	cmp.b	#phSwing,d0
 	bne.s	.17
 	move.w	(rbT).w,d2					;across, then the shot back
+	bsr.w	BrDeke
+	move.b	1(a1),d1
 	moveq	#7,d0
-	cmp.w	#14,d2
+	cmp.w	d1,d2
 	blt.w	BrSide
-	cmp.w	#18,d2
+	addq.w	#4,d1
+	cmp.w	d1,d2
 	bge.s	.15
 	moveq	#6,d0
 	bsr.w	BrSide
@@ -929,6 +934,20 @@ BrOffence
 	rts
 .26	moveq	#0,d0
 .x	rts
+
+BrDeke								;a1 = the deke's two numbers, d1 = 0; keeps the rest
+	lea	.t(pc),a1
+	btst	#0,(rbShot1).w
+	beq.s	.x
+	addq.l	#2,a1						;a penalty shot
+	btst	#3,rkBits(a5)
+	beq.s	.x
+	btst	#0,(rbSeed).w					;a person in goal: one or the other, by the last throw of the dice (none is thrown during one)
+	beq.s	.x
+	addq.l	#2,a1
+.x	moveq	#0,d1
+	rts
+.t	dc.b	62,14,48,4,62,10				;how far from the goalie he cuts back, the frames before the shot
 
 BrSide								;d0 = a direction of the deke, mirrored up the right
 	move.b	(rbBreak).w,d1
@@ -1030,10 +1049,12 @@ BrFree								;a free run? rbBreak set
 	lsr.b	#3,d1
 	addq.w	#1,d1
 	mulu	#51,d1
-	moveq	#3,d2						;the usual play: 1 in 5, 4 in 5 after three stopped
+	moveq	#3,d2						;the usual play: 1 in 5, 4 in 5 after three stopped; never on a penalty shot
+	btst	#0,(rbShot1).w
+	bne.s	.24
 	cmp.w	d1,d0
 	bcs.s	.3
-	moveq	#1,d2
+.24	moveq	#1,d2
 	tst.w	rfAX(a6)
 	ble.s	.3
 	moveq	#2,d2

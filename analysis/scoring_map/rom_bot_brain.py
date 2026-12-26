@@ -13,6 +13,8 @@ EA_P = int(os.environ.get("NHL94_EA_P", 160))          # of 256: a free run up h
 EA_AT = (-84, 184, 181, 181)                         # both nets: a right-hander's release from his left, the way in (1/256)
 EA_STAY = tuple(map(int, os.environ.get("NHL94_EA_STAY", "32,60").split(",")))     # an EA Special is dropped with one of them this near, or this near ahead
 EA_TURN = (80, 105)                                  # how far before the spot he turns in: a left-hander, a right-hander
+DEKE = tuple(map(int, os.environ.get("NHL94_DEKE", "62,14").split(",")))     # the deke: how far from the goalie he cuts back, the frames before the shot
+PS_DEKES = ((48, 4), (62, 10))                         # the same on a penalty shot: the second half the time if a person has the goalie
 SLAP_P = int(os.environ.get("NHL94_SLAP_P", 115))      # of 256: a slot slapshot drawn (3: before the passes)
 LEVEL = int(os.environ.get("NHL94_ROMBOT_LEVEL", 0))    # the ROM's word: 0 Expert, 1 Original (the game's own computer), 2 Easy, 3 Medium, 4 Hard
 LATE = (0, 0, 8, 4, 2)                               # its buttons, decisions late, by level (as bot_level.py's 25, 50, 75)
@@ -313,18 +315,18 @@ class Brain:
                 self.ea = 0
                 if VERSION > 2 and self.ea_room() and self.rnd() < EA_P + 38 * self.stops:
                     self.ea, self.brk = 1, -1 if m.left else 1
-                elif self.rnd() < 51 * (1 + self.stops):     # not always the deke: 1 in 5, 4 in 5 after three stopped
+                elif self.rnd() < 51 * (1 + self.stops) and not self.ps:     # not always the deke: 1 in 5, 4 in 5 after three stopped; always on a penalty shot
                     self.brk = 3
         if self.phase == CARRY:
             a = self.carry()
             if a >= 0:
                 return a
         if self.phase == DRIVE:
-            if hyp(m.x - g.x, m.y - g.y) > 62:
+            if hyp(m.x - g.x, m.y - g.y) > self.cut()[0]:
                 return self.side(1 if self.across() < 128 + ((ay - 140) * 177 >> 7) else 0)
             self.set(SWING)
         if self.phase == SWING:                      # the deke: across, then the shot back
-            lag = 14
+            lag = self.cut()[1]
             if self.t < lag:
                 return self.side(7)
             if self.t < lag + 4:
@@ -364,6 +366,10 @@ class Brain:
             self.shot("slap")
             return PADS[self.slap_aim]
         return 0
+
+    def cut(self):
+        """The deke's numbers. The dice's last throw settles which: none is thrown during one."""
+        return PS_DEKES[bool(self.g.flags & 8 and self.seed & 0x100)] if self.ps else DEKE
 
     def deke_over(self, goal):
         self.deked, self.stops = 0, 0 if goal else min(3, self.stops + 1)
