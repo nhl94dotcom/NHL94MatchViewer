@@ -351,6 +351,8 @@ def play(rom, out, game, kind="bot", frames=45000):
                     diff = {k: (v, getattr(twin, k)) for k, v in now.items() if getattr(twin, k) != v}
                     ok = got == decided(e) and not diff
                     late = rom_bot_brain.LATE[now["level"]]
+                    if any(k > now["frame"] for k in decs):  # his count began again (a shootout): the old ones are of another time
+                        decs.clear()
                     decs[now["frame"]] = got
                     if 0 <= me < 12 and e.b(OBJ + 0x80 * me + 0x63) & 1:      # the patch's own buttons in a fight (fight94.asm)
                         tot["in a fight"] += 1

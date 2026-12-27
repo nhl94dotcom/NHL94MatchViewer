@@ -1,4 +1,4 @@
-ROM BOT 3 WITH FIXES for NHL '94 (Sega Genesis)
+ROM BOT 4 WITH FIXES for NHL '94 (Sega Genesis)
 ===============================================
 by NHL94 Match Viewer: https://github.com/nhl94dotcom/NHL94MatchViewer
 
@@ -8,6 +8,36 @@ players do, by pressing the second controller's buttons. It has the same
 players, ratings and rules as you. It dekes, looks for one-timers, tries
 EA Specials, takes slapshots from the slot with its big shooters, and takes
 over its own goalie.
+
+
+NEW IN 4
+--------
+The bot follows real goals. The ROM holds 60 goals scored by people in
+recorded games, moment by moment. When a chance looks like one of them, the
+bot plays that goal out and shoots as the person did. Against the game's own
+computer team, in 99 full games, it scored 5.9 goals a game; version 3.3
+scored 4.3 in the same matchups. The easier levels follow the goals too.
+Nothing else changed.
+
+
+NEW IN 3.3
+----------
+On penalty shots and in shootouts the bot always dekes now, with a sharper
+cut. When a person plays the goalie it uses two different cuts, so it is
+harder to read. Nothing else changed.
+
+
+NEW IN 3.2
+----------
+On penalty shots and in shootouts, Hard, Medium and Easy no longer shoot too
+late, from beside the net: they score now, less often the easier the level.
+The bot also plays penalty shots as it was meant to. Nothing else changed.
+
+
+NEW IN 3.1
+----------
+The bot can shoot in shootouts now. In version 3 it took a parked player for
+the goalie, shot from far out, and almost never scored. Nothing else changed.
 
 
 HOW TO MAKE THE GAME
@@ -35,11 +65,13 @@ The last line in Game Setup is Difficulty:
      Expert    the bot at full strength
      Hard
      Medium
-     Easy      about as strong as the game's own computer team
+     Easy      a little stronger than the game's own computer team
      Original  no bot: the game's own computer team
 
 The easier levels are the same bot with slower reactions, and it takes its
-own goalie less often.
+own goalie less often. Against the game's own computer team the bot won by
+about 5 goals a game on Expert, 3.5 on Hard, 2 on Medium and just under 1 on
+Easy.
 
 
 WHAT ELSE IS IN IT

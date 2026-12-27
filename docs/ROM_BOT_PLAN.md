@@ -218,7 +218,7 @@ an older version of itself, so step 1 measures them again for a console-sized bo
 | One-timer passes: rules (68) | rule + numbers | part of lean, not measured apart | Bot 1 |
 | C or CB check by the weights | rule | part of lean, not measured apart | Bot 1 |
 | People's one-timer passes (108) | library, small (12 KB) | as strong as 105; more one-timer goals | Bot 3 |
-| Following people's goals (105) | library, slow | +0.96 ± 0.17 goals a game over 103; in the ROM +1.58 ± 0.33 on the computer | **Bot 4, built** |
+| Following people's goals (105) | library, slow | +0.96 ± 0.17 goals a game over 103; in the ROM +1.58 ± 0.33 on the computer | **Bot 4, done** |
 | Tricks against a goalie who stops it (WISE114) | rule | no gain in step 1 | Bot 2: fewer dekes after stops; the rest later |
 | EA Special, scripted (version 8's, a new spot) | rule + numbers | half its tries score, at both nets, on any goalie | **Bot 3, done** |
 | People's EA Special (110) | library, slow | as strong as 109 | later |
@@ -241,7 +241,7 @@ goalie. NOSE4Web wants it as a patch: pieces of under 20,000 bytes that go anywh
 
 **On hold (2026-12-26):** the plan below rests on a "late goalie" who was not late (STUDY_NOTES "The late goalie, made late"); against one who is, the present deke scores on about 4 free runs in 10. First the chances in play again, with him put right.
 
-**Genesis, steps 1 and 2 done (2026-12-27; STUDY_NOTES "ROM Bot 4 (Genesis)": +1.58 +- 0.33 goals a game on the computer, no more late loops); next the user plays it, then release and NOSE4Web's patch:** people's goals followed, as on the SNES. The trial gains 5.5 +- 1.7 goals per 100 chances on the computer's goalie and loses nothing on a late one (STUDY_NOTES "People's goals followed by the Genesis ROM bot").
+**Genesis, steps 1 and 2 done (2026-12-27; STUDY_NOTES "ROM Bot 4 (Genesis)": +1.58 +- 0.33 goals a game on the computer, no more late loops); live on NOSE4Web's site the same day, the release zip made:** people's goals followed, as on the SNES. The trial gains 5.5 +- 1.7 goals per 100 chances on the computer's goalie and loses nothing on a late one (STUDY_NOTES "People's goals followed by the Genesis ROM bot").
 1. The rule into the twin (`rom_bot_brain.py`) and the search in 68000 assembly; late loops measured in the ROM first: if too many, the best 42 goals or fewer searched a frame.
 2. Whole games against the computer and the late goalie, old and new, the same game numbers.
 3. The usual checks, then a build for the user. For NOSE4Web's patch the 36 KB of goals need room of their own, apart from the block (under 8.3 KB now).
