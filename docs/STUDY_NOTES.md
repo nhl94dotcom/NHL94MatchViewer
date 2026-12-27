@@ -15489,3 +15489,11 @@ Shootout attempts, Expert: against the game's own goalie (Goalies on Auto, `NHL9
   **The game's own goalie: 7 of 150, the 3.2 block 4 of 93: no gain here**, where in yesterday's release with the new block it was 18 of 64 against 2 of 63. Why the two ROMs differ is not known.
 - **SNES** (original SA-1 build, its fixes but hot / cold's, SNES ROM Bot 3.2; 064A8334): what our tool gives byte for byte; 88,534 decisions in eight games, none wrong; every way right, penalty shots 12 of 12 scored, 0 of 6 let in.
   Hot / cold as on the original: its code the same bytes, and in play every cold rating is 15 on both (49 of 49 and 46 of 46). It starts at Game Setup (`NHL94_SNES_NO_INTRO=1`).
+
+## The releases: ROM Bot 3.3 (Genesis) and SNES ROM Bot 3.2, with fixes (2026-12-26)
+
+The user played NOSE4Web's two trial ROMs and gave the OK; both bots are live on its site. The release zips are the posted ROMs (2A31A28E, 3606EBDD) with the new bots in, so Game Setup keeps its Difficulty line, which the trial ROMs don't have.
+- **Genesis (3696F82B):** the patch's block (630A1059) at $110000, three hooks turned to it; its fixed level replaced by a call of the menu line's own routine and the test for Original; the old bot's marker blanked, the new one's version byte 3.
+  103,575 decisions in nine games at the four levels, none wrong, and 12,000 made up; every way into a game, Original (the bot stays out), the tied game's shootout and the menu line by real presses right.
+- **SNES (11958664; from Game Setup 0241ECFF):** the new build's bytes over the old build's, only in two banks, nothing else there changed. 66,548 decisions in six games, none wrong; no two late frames in a row; every level and way right;
+  penalty shots 23 of 24 scored, 0 of 18 let in (`shots ... 3 shoot` gives no attempt on any build: another number).
