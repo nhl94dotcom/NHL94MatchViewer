@@ -256,3 +256,7 @@ used only once a goalie has been seen under a pad (the trial brain's `wise`), so
 5. Into the ROM only after that: compiled, twin against ROM, the block's size, then a build for the user to play. The late goalie is a stand-in: a person's games decide.
 
 If no shape beats the old one: on a clean run against a played goalie, look for the one-timer pass or a shot instead (the "fewer dekes" that the last trial did not really test, the choice made before the run starts).
+
+**SNES, under way (2026-12-27): where its rushes break down**, against people's, by the viewer's own events: `snes_rush_study.py run|report` (recorded games of the ROM bot against the computer and against
+a bot 0.2 s (real) late; can be stopped and carried on). Choosing among finishes has given little; this is about how many entries never become a shot, and why. People (112 team games): 25 entries per 15 minutes,
+43% with a shot, 12 xG per 100 entries.
