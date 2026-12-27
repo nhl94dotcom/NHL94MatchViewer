@@ -15482,3 +15482,10 @@ All against the ROM bot's goalie moving 12 frames (0.2 s real) late unless said;
 
 The block 630A1059 (8,260 bytes) in the original ROM with NOSE4Web's fixes and the speed-up: 118,598 decisions in play, none wrong, and 24,000 made up; every way into a game right.
 Shootout attempts, Expert: against the game's own goalie (Goalies on Auto, `NHL94_CHECK_SET=GOALIE=1`; without it the goalie is an idle person's) 18 of 64, the 3.2 block 2 of 63; against the "person" goalie 49 of 89, before 49 of 86.
+
+## NOSE4Web's two trial ROMs with the new bots (2026-12-26): both pass
+
+- **Genesis** (retail, its fixes, the speed-up, block 630A1059; D06497F4): 42,209 decisions in two games, none wrong; every way into a game right. Shootout, Expert, "person" goalie 39 of 58 (the 3.2 block in the same ROM 34 of 57).
+  **The game's own goalie: 7 of 150, the 3.2 block 4 of 93: no gain here**, where in yesterday's release with the new block it was 18 of 64 against 2 of 63. Why the two ROMs differ is not known.
+- **SNES** (original SA-1 build, its fixes but hot / cold's, SNES ROM Bot 3.2; 064A8334): what our tool gives byte for byte; 88,534 decisions in eight games, none wrong; every way right, penalty shots 12 of 12 scored, 0 of 6 let in.
+  Hot / cold as on the original: its code the same bytes, and in play every cold rating is 15 on both (49 of 49 and 46 of 46). It starts at Game Setup (`NHL94_SNES_NO_INTRO=1`).
