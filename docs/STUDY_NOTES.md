@@ -15571,3 +15571,26 @@ The trial above as it is (`rom_bot_brain.py` `follow()`, `NHL94_ROMBOT=3` for th
   2,843,043 decisions at the three easier levels, none wrong. Each level is over a goal a game from the next (Expert in those 33: +5.00).
 - **The release, ROM Bot 4 with fixes (E63E60D5)**, a patch for the original ROM: 3.3's release with the smaller block in, nothing else changed. NOSE4Web's site has the bot live since 2026-12-27, with the user's OK. 103,226 decisions in play and shootouts at four levels and 12,000 made up, none wrong;
   every way in, Original, penalty shots both ways, the pages after a game. **A false alarm in the check:** at the easier levels some 70 buttons in a shootout seemed not to be the ones of 8, 4 or 2 decisions before (3.3 the same): the bot's count begins again at a shootout, and the check still held the old decisions under those numbers. It forgets them now: none.
+
+## The SNES ROM bot's rushes against people's (2026-12-27): they don't break down; its own end does
+
+SNES ROM Bot 3.2 in its release ROM, 75 whole games recorded and converted as people's are (`snes_rush_study.py run|report|own`), beside 56 recorded games of two people (112 team games). Per 15 minutes; standard errors by team game.
+**The opponents differ:** the computer and a bot 0.2 s (real) late, not people, so the bot's figures flatter it.
+
+| | Bot v computer (38) | Bot v late bot (37) | People v people (112) |
+|---|---|---|---|
+| Entries | 27.9 +- 0.4 | 27.1 +- 0.5 | 25.1 +- 0.3 |
+| Entries with a shot, % | 68 +- 1 | 75 +- 1 | 43 +- 1 |
+| Game seconds to the first shot | 4.3 | 4.3 | 7.0 |
+| Entries lost without a shot, % | 20 +- 1 | 16 +- 1 | 39 +- 1 |
+| xG per 100 entries | 19.1 +- 0.8 | 30.9 +- 1.4 | 12.0 +- 0.5 |
+| Pucks lost in its own zone | 7.9 +- 0.5 | 5.3 +- 0.4 | 4.9 +- 0.2 |
+| Of them in front of the net | 4.6 | 2.5 | 2.1 |
+| Goals within 10 game s of one | 0.37 | 0.11 | 0.37 |
+
+- **So:** it gets in as often as people do and shoots from far more of its entries: nothing to mend there. It passes in less (6% of entries, people 15%).
+- **Its own end:** against the computer it loses more pucks than people do, the most in front of its net. **Its goalie's passes:** 28% of 443 don't reach a teammate (people's 18% of 842; the computer's goalie in the same games 15% of 421; against the late bot 19%).
+  Those let go within a game second of getting the puck: 36% of 146, held 1 to 3 game seconds 24% of 276.
+- **What it could be worth:** little against the computer: 0.85 goals against per 15 minutes in all, 0.37 of them after a puck lost there, 5 goals in 38 games after the goalie's bad passes. A person may make more of them: not known.
+- **Next, if wanted:** the goalie's pass played out from the same moments: waited with, to another teammate, or as it is.
+- **A trap:** a slice of a ctypes array is a list: copying the memory that way took 5.5 ms a frame, `ctypes.string_at` 0.09.

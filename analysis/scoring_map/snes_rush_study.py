@@ -1,5 +1,5 @@
 """Where the SNES ROM bot's rushes break down, against people's (2026-12-27). The bot plays from inside a finished SA-1 ROM, every frame recorded as
-the helper records a person's game (snes_fight_capture.Reader) and converted by tools/export_match.py, so the blue-line entries, turnovers, shots and
+the helper records a person's game and converted by tools/export_match.py, so the blue-line entries, turnovers, shots and
 xG are the viewer's own for both.
 
 python snes_rush_study.py run ROM OUT MINUTES [WORKERS]     games until the time is up, a file OUT/STOP appears, or it is killed. Each game a process of
@@ -7,6 +7,7 @@ python snes_rush_study.py run ROM OUT MINUTES [WORKERS]     games until the time
 python snes_rush_study.py one ROM OUT GAME cpu|lagN         one game (lagN: pad 1 is the Python ROM bot, its whole pad N frames late: 12 = 0.2 s real)
 python snes_rush_study.py report OUT                        the table, whatever has been played so far, beside people's games (NHL94_HOME)
 Nothing is deleted: a game stopped half-way leaves its unfinished recording, written over the next time."""
+import ctypes
 import gzip
 import json
 import os
@@ -33,7 +34,6 @@ def one(rom, out, n, two):
     import snes_rom_bot_twin as T
     import snes_view as V
     from snes_60fps_cvc import CLOCK, CLOCKSTOP, PADSIDE
-    from snes_fight_capture import Reader
     from systems import snes
     lowload.gentle()
     lowload.WAIT_MAX = 8.0                           # short rests while the machine is busy: a STOP is seen soon
@@ -48,8 +48,14 @@ def one(rom, out, n, two):
     t = K.word(m, own["rbTeam"]) // 2
     b = None if two == "cpu" else T.new(1 - t, n * 91 + 7)
     late = deque([[]] * (0 if b is None else int(two[3:])))
-    g = type("G", (), dict(e=e, bw=m.bw, sa1=True))()
-    r = Reader(g)
+    at, moved, size = ctypes.addressof(e.ram), ctypes.addressof(m.bw), max(snes.RAM_SIZE, max(s + k for s, k in snes.BLOCKS))
+
+    def memory():
+        """snes_fight_capture.Reader's whole memory, sixty times faster (a slice of a ctypes array is a list)."""
+        x = bytearray(ctypes.string_at(at, size))
+        for lo, hi, to in snes.SA1_MOVED:
+            x[lo:min(hi, size)] = ctypes.string_at(moved + to, min(hi, size) - lo)
+        return bytes(x)
     fast, full = (gzip.open(folder / f"{x}.bin.gz", "wb", compresslevel=3) for x in ("fast", "full"))
     per = lambda base, q: sum(m.w(base + 4 * p + 2 * q) for p in range(3))
     still, last, f = 0, None, 0
@@ -66,7 +72,7 @@ def one(rom, out, n, two):
         e.run(1, hold=press)
         f += 1
         ms = struct.pack("<q", f * 1000 // 60)
-        ram = r.read(0, max(snes.RAM_SIZE, max(s + k for s, k in snes.BLOCKS)))
+        ram = memory()
         fast.write(ms + b"".join(ram[s:s + k] for s, k in snes.BLOCKS))
         if f % 600 == 0:
             full.write(ms + ram[:snes.RAM_SIZE])
@@ -228,6 +234,59 @@ def report(out):
     row("game seconds to the loss", ["seconds to the loss"], ["none, lost"])
     for k in sorted({k for g in groups.values() for c in g for k in c if k.startswith("exit ")}):
         per15(k, k)
+
+
+def own_losses(m, t):
+    """Pucks a team lost in its own zone: by whom, how, after how long with it, and what the other side made of it in the next 10 game seconds."""
+    from export_match import own_end, zone_of
+    C, N = Counter(), len(m["t"])
+    C["minutes"] = side(m, t)["minutes"]
+    theirs = [s for s in m["shotList"] if s["team"] != t]
+    C["goals against"] = sum(s["result"] == "goal" for s in theirs)
+    C["xg against"] = sum(s.get("xg") or 0 for s in theirs)
+    seen = set()
+    for q in m["turnovers"]:
+        f = q["lost"]
+        e = own_end(m, f, t)
+        if q["from"] != t or e is None or zone_of(q["y"], -e) != "def":
+            continue
+        k = m["owner"][f - 1]
+        if not 0 <= k < 12:
+            continue
+        who = "goalie" if m["role"][12 * (f - 1) + k] == "0" else "his skater" if m["ctrl"][f - 1] >> k & 1 else "a teammate"
+        a = f - 1
+        while a and m["owner"][a - 1] == k:
+            a -= 1
+        held = (m["t"][f - 1] - m["t"][a]) / 400
+        C["lost"] += 1
+        C["by " + who] += 1
+        C["how " + q["how"]] += 1
+        C["held " + ("under 1" if held < 1 else "1 to 4" if held < 4 else "over 4")] += 1
+        C["at " + ("the slot (under 90 out, 50 wide)" if 264 - abs(q["y"]) < 90 and abs(q["x"]) < 50 else "elsewhere")] += 1
+        S = [s for s in theirs if f <= s["f"] and m["t"][min(N - 1, s["f"])] - m["t"][f] < 4000 and s["f"] not in seen]
+        seen |= {s["f"] for s in S}
+        C["a shot after"] += bool(S)
+        C["xg after"] += sum(s.get("xg") or 0 for s in S)
+        C["goals after"] += sum(s["result"] == "goal" for s in S)
+    return C
+
+
+def own(out):
+    G = defaultdict(Counter)
+    for f in sorted((Path(out) / "games").glob("*.json")):
+        r = json.loads(f.read_text())
+        G["bot v " + ("computer" if r["two"] == "cpu" else "late bot")].update(own_losses(load(Path(out) / "matches" / f"{r['name']}.js"), r["team"]))
+    home = Path(os.environ.get("NHL94_HOME", Path.home() / "Documents" / "NHL94 Viewer")) / "matches"
+    for f in sorted(home.glob("*.summary.json")):
+        d = json.loads(f.read_text())
+        js = f.with_name(f.name.replace(".summary.json", ".js"))
+        if d.get("system") == "snes" and (d.get("seconds") or 0) >= 600 and all(d.get("humans") or [False]) and not d.get("bot") and js.exists():
+            m = load(js)
+            for t in (0, 1):
+                G["people"].update(own_losses(m, t))
+    print(f"{'per 15 minutes':44s}" + "".join(f"{n:>18s}" for n in G))
+    for k in sorted({k for c in G.values() for k in c} - {"minutes"}, key=lambda k: (k.split()[0], -G["people"][k])):
+        print(f"{k:44s}" + "".join(f"{15 * c[k] / c['minutes']:18.2f}" for c in G.values()))
 
 
 if __name__ == "__main__":
