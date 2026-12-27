@@ -1088,12 +1088,16 @@ BrFollow
 	move.w	#256-BR_DROP,d6					;the next few frames of the same goal first
 	move.w	(rbMate).w,d2
 	moveq	#BR_AHEAD-1,d7
-.ahead	BrPart	1,a0
+.ahead	sub.w	#BR_HALF,d2					;the second half: each the frame before the one that far up
+	bcc.s	.a2
+	add.w	#BR_HALF,d2					;the first: a table
+	BrPart	1,a0
 	add.w	d2,d2
 	move.w	0(a0,d2.w),d2
-	BrPart	0,a0
-	move.w	d2,d1
+.a2	BrPart	0,a0
+	move.w	d2,d1						;7 bytes a row
 	lsl.w	#3,d1
+	sub.w	d2,d1
 	adda.w	d1,a0
 	BrRow	.a1
 	sub.b	d6,d1						;its sum
@@ -1147,8 +1151,11 @@ BrFollow
 	sub.w	d7,d1
 	beq.s	.next
 	BrPart	0,a0
+	move.w	d7,d0
 	lsl.w	#3,d7
+	sub.w	d0,d7
 	adda.w	d7,a0
+	moveq	#0,d0
 	move.w	d1,d7
 	subq.w	#1,d7
 .row	BrRow	.no
@@ -1157,7 +1164,7 @@ BrFollow
 	move.b	d1,d6
 	neg.b	d6
 	beq.w	.found
-.no	addq.l	#8,a0
+.no	addq.l	#7,a0
 	dbf	d7,.row
 .next	cmp.w	#BR_SLICES,d2
 	beq.w	.found
@@ -1176,7 +1183,7 @@ BrFollow
 .got	movea.l	d5,a1
 	BrPart	0,a0
 	sub.l	a0,d5
-	lsr.w	#3,d5
+	divu	#7,d5
 	move.w	d5,(rbMate).w
 	move.b	6(a1),d1
 	bmi.s	.shot

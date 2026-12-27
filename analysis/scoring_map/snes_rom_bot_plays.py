@@ -150,12 +150,35 @@ def genesis():
     return _GENESIS
 
 
+_ROOM = None
+
+
+def genesis_rows():
+    """The Library's rows by their place in the ROM (-1 a gap), and the places by row. First the rows that are searched and the goals' last frames, as in the Library;
+    then as many again, each the frame before the one that far up, so only the first half needs a table of next rows. Frames no search can come to are left out."""
+    global _ROOM
+    if _ROOM is None:
+        L = genesis()
+        half = L.lasts + len(L.seqs)
+        real = [p for p in range(half) if L.goal[p] >= 0]
+        assert all(L.pad[p] & 128 for p in range(L.lasts, half))
+        there = [p if L.goal[p] >= 0 else -1 for p in range(half)] + [-1] * half
+        for p in real:
+            q = L.next[p]
+            if not L.pad[p] & 128 and q >= half:     # a frame kept but not searched: the next one after it is
+                assert L.next[q] < half and not L.pad[q] & 128 and there[half + L.next[q]] in (-1, q)
+                there[half + L.next[q]] = q
+        _ROOM = there, {p: j for j, p in enumerate(there) if p >= 0}
+    return _ROOM
+
+
 def genesis_piece():
     """The goals as the Genesis ROM holds them (one piece, at any even address): eight longs, where each part starts from the piece's own start, then the parts.
-    A row: its measures in GEN_ORDER, the pad, 0. The squares by the difference -255 to 255: their long is the middle one's."""
-    L = genesis()
+    A row, 7 bytes: its measures in GEN_ORDER, the pad (genesis_rows: which are there). The squares by the difference -255 to 255: their long is the middle one's."""
+    L, (there, place) = genesis(), genesis_rows()
     words = lambda v: b"".join(int(x).to_bytes(2, "big") for x in v)
-    parts = dict(rows=b"".join(bytes([int(r[c]) for c in GEN_ORDER] + [p, 0]) for r, p in zip(L.at, L.pad)), next=words(L.next), first=words(x for f in L.first for x in f),
+    parts = dict(rows=b"".join(bytes([int(L.at[j][c]) for c in GEN_ORDER] + [L.pad[j]]) if j >= 0 else b"\xff" * 7 for j in there),
+                 next=words(place[L.next[j]] if j >= 0 else 0 for j in there[:L.lasts]), first=words(x for f in L.first for x in f),
                  seq=words(L.seqs), presses=bytes(L.press), squares=bytes(min(255, quarter(d)) for d in range(-255, 256)), own=bytes(OWN), reach=bytes(REACH))
     head, body = b"", b""
     for n in GEN_HEAD:
@@ -163,7 +186,7 @@ def genesis_piece():
         head += (4 * len(GEN_HEAD) + len(body) + 255 * (n == "squares")).to_bytes(4, "big")
         body += parts[n]
     b = head + body
-    return b + b"\0" * (len(b) % 2), dict(LASTS=L.lasts, SLICES=L.slices, START=LIMIT["start"], DROP=LIMIT["drop"], FIRE=LIMIT["fire"], AHEAD=AHEAD)
+    return b + b"\0" * (len(b) % 2), dict(LASTS=L.lasts, HALF=len(there) // 2, SLICES=L.slices, START=LIMIT["start"], DROP=LIMIT["drop"], FIRE=LIMIT["fire"], AHEAD=AHEAD)
 
 
 def genesis_asm():

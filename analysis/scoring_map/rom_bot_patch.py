@@ -21,7 +21,7 @@ from rom_bot_check import symbols
 from snes_rom_bot_plays import genesis_asm
 
 HERE = Path(__file__).parent / "romhacks" / "rombot94"
-VERSION = 0x84                                       # the top bit: the patch, not one of our own ROMs
+VERSION = 0x85                                       # the top bit: the patch, not one of our own ROMs
 LEVELS = {"Expert": 0, "Easy": 2, "Medium": 3, "Hard": 4}
 AT_VERSION, AT_SWITCH, AT_LEVEL = 8, 9, 10           # from the marker
 CONT2 = "c32a"
