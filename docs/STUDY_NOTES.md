@@ -15559,3 +15559,13 @@ The trial above as it is (`rom_bot_brain.py` `follow()`, `NHL94_ROMBOT=3` for th
   Both ROMs with the bot and the speed-up out are the same here and there.
 - **A trap NOSE4Web found: the bot taken out under the speed-up.** The speed-up's own copy of `updateplayers` holds the bot's pad 2 hook, so a ROM whose bot went first still calls the emptied block. Take the speed-up out first and put it back last;
   `rom_bot_patch.py ... off` now stops if anything still calls the block.
+- **By level, ROM Bot 4 against the computer** (the ROM itself, the fixes and the speed-up in; the easier levels in the same 33 matchups, all among Expert's 99; about half at home):
+
+| Level | Games | Goals for | Against | Margin | Won / lost / tied | Shots |
+|---|---|---|---|---|---|---|
+| Expert | 99 | 5.90 | 0.98 | +4.92 +- 0.27 | 94 / 1 / 4 | 20.5 to 12.3 |
+| Hard | 33 | 5.06 | 1.61 | +3.45 +- 0.35 | 30 / 1 / 2 | 17.6 to 11.4 |
+| Medium | 33 | 4.06 | 1.82 | +2.24 +- 0.40 | 25 / 3 / 5 | 15.5 to 13.1 |
+| Easy | 33 | 2.27 | 1.55 | +0.73 +- 0.35 | 20 / 9 / 4 | 10.0 to 13.0 |
+
+  2,843,043 decisions at the three easier levels, none wrong. Each level is over a goal a game from the next (Expert in those 33: +5.00).
