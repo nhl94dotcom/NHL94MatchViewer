@@ -15547,3 +15547,5 @@ The trial above as it is (`rom_bot_brain.py` `follow()`, `NHL94_ROMBOT=3` for th
 - **The block is 46,842 bytes** (8,260 before), 37,718 of them the goals. They can sit apart: `RomBotGoalsAt` alone says where, as a distance from itself.
 - **From power-on to Game Setup** (the user's own builds): the High Score screen's call left out, the title's replaced by its seeding of the dice and its song, the EA screen run black for one frame, since it sets the display chip up (without it: a black screen).
 - **A trap:** `rom_bot_check.py play` drops "_home" from the kind it saves: tell the bot's side by its pad's team.
+- **The patch for NOSE4Web (version byte $84):** two pieces, the code (9,124 bytes) and the goals (37,718), together or apart (`rom_bot_patch.py apply ... --goals=ADDRESS`; one long says how far). On the original ROM: Expert A1394E43, Easy 35A1C775,
+  Medium 6340E27F, Hard 53795A6E. Goals before the code or far after it: 10,000 made up and 49,994 in play, none wrong; every way into a game and the easier levels right; off gives the original back. Late loops there, without the speed-up, 17.9% (3.3: 17.2%), three games each.

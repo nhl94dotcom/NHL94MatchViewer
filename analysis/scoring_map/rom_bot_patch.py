@@ -5,7 +5,7 @@ python rom_bot_patch.py build STOCK_DISASM_COPY OUT     a scratch copy whose sto
   assembled there against retail's own addresses, at four places: it must come out the same at each (nothing in it depends on where it sits).
   Writes OUT/rombot.bin (the block), rombot.json (hooks, the level byte, size), rombot.sym.
 python rom_bot_patch.py apply OUT ROM NEW_ROM ADDRESS [LEVEL] [--grow=SIZE]     puts it in at ADDRESS (hex; the room must be all $FF or $00),
-  every hook found by the code round it; LEVEL 0 Expert, 2 Easy, 3 Medium, 4 Hard; off: every hook's original bytes put back, the block blanked.
+  --goals=ADDRESS puts the recorded goals (the block's tail) somewhere else; every hook found by the code round it; LEVEL 0 Expert, 2 Easy, 3 Medium, 4 Hard; off: every hook's original bytes put back, the block blanked.
   NEW_ROM.sym: retail's names and the block's, for rom_bot_check.py.
 python rom_bot_patch.py probe PATCHED_ROM TEST_ROM     a scratch copy for rom_bot_check.py: each game loop's start and end left in RAM (as the
   disassembly's perfprobe does), by two stubs at the ROM's end; needs PATCHED_ROM.sym.
@@ -108,7 +108,7 @@ def build(disasm, out):
         was = retail[i:i + len(old)]
         hooks.append(dict(name=name, address=i, old=was.hex(), new=new, before=retail[i - 12:i].hex(), after=retail[i + len(old):i + len(old) + 12].hex()))
     json.dump(dict(version=VERSION, size=len(b), marker=m, switch=m + AT_SWITCH, level=m + AT_LEVEL, levels=LEVELS, ram=["FFEA00", "FFEAF4"],
-                   hooks=hooks, calls=calls, names=names), open(out / "rombot.json", "w"), indent=1)
+                   hooks=hooks, calls=calls, names=names, goals=names["rombotgoals"], goals_at=names["rombotgoalsat"]), open(out / "rombot.json", "w"), indent=1)
     (out / "rombot.bin").write_bytes(b)
     (out / "rombot.sym").write_bytes((obj / "nhl94.sym").read_bytes())
     print(f"block {len(b)} bytes, marker at +{m}, level byte at marker +{AT_LEVEL}")
@@ -144,27 +144,35 @@ def new_bytes(h, names, base):
     return bytes.fromhex(w[0]) + (b"" if len(w) == 1 else (base + names[w[1].lower()]).to_bytes(4, "big"))
 
 
-def put(folder, rom, base, level="0", grow=0):
+def put(folder, rom, base, level="0", grow=0, goals=None):
+    """goals: where the recorded goals go, None: right behind the code, as they are built."""
     folder = Path(folder)
     b, info = (folder / "rombot.bin").read_bytes(), json.load(open(folder / "rombot.json"))
     r = bytearray(rom)
     if grow:
         r += b"\xff" * (grow - len(r))
         r[0x1A4:0x1A8] = (len(r) - 1).to_bytes(4, "big")
-    assert base % 2 == 0 and base + len(b) <= len(r)
+    cut = info["goals"]
+    goals = base + cut if goals is None else goals
+    parts = (base, b[:cut]), (goals, b[cut:])
+    assert base % 2 == 0 == goals % 2 and all(a + len(x) <= len(r) for a, x in parts) and (goals >= base + cut or goals + len(b) - cut <= base)
     if level == "off":
         assert r[base:base + 2] == b[:2]
         for h in info["hooks"]:
             a = find(r, h, "new", info["names"], base)
             r[a:a + len(h["old"]) // 2] = bytes.fromhex(h["old"])
-        r[base:base + len(b)] = b"\xff" * len(b)
+        for a, x in parts:
+            r[a:a + len(x)] = b"\xff" * len(x)
     else:
-        assert set(r[base:base + len(b)]) <= {0xFF} or set(r[base:base + len(b)]) <= {0}, "no room there"
+        assert all(set(r[a:a + len(x)]) <= {0xFF} or set(r[a:a + len(x)]) <= {0} for a, x in parts), "no room there"
         for h in info["hooks"]:
             a, n = find(r, h), new_bytes(h, info["names"], base)
             assert len(n) == len(h["old"]) // 2
             r[a:a + len(n)] = n
-        r[base:base + len(b)] = b
+        for a, x in parts:
+            r[a:a + len(x)] = x
+        at = base + info["goals_at"]
+        r[at:at + 4] = (goals - at & 0xFFFFFFFF).to_bytes(4, "big")
         r[base + info["level"]] = int(level)
     if r[0x300:0x306] == bytes.fromhex("4eb9000ffac0") and level != "off":   # the power-on check of the ROM's sum
         r[0x300:0x306] = b"\x4e\x71" * 3
@@ -197,9 +205,15 @@ def probe(rom, out):
 def pack(folder, retail, out):
     import zipfile
     info, base = json.load(open(folder / "rombot.json")), 0x100000
-    lines = [f"ROM Bot 3 as a patch for NHL '94 Genesis ROMs (NHL94 Match Viewer project). Version byte ${VERSION:X}.", "",
-             f"rombot.bin: the block, {info['size']} bytes. It goes at any even address, unchanged: nothing in it depends on where it sits.",
-             "RAM: $FFEA00-$FFEAF4.", "", "From the start of the block (the marker ROMBOT94):",
+    b, cut = (folder / "rombot.bin").read_bytes(), info["goals"]
+    lines = [f"ROM Bot 4 as a patch for NHL '94 Genesis ROMs (NHL94 Match Viewer project). Version byte ${VERSION:X}.", "",
+             f"Two pieces, each at any even address, together or apart, in any order:",
+             f"  rombot.bin  the code, {cut} bytes",
+             f"  goals.bin   the recorded goals it follows, {len(b) - cut} bytes (read only while the bot has the puck)",
+             f"One long has to be set, at start+${info['goals_at']:X}: the address of goals.bin less the address of that long itself (32 bits, may be negative).",
+             f"As delivered it is ${int.from_bytes(b[info['goals_at']:info['goals_at'] + 4], 'big'):08X}: goals.bin right behind rombot.bin. Nothing else in either piece depends on where it sits.",
+             "goals.bin must be readable during play: not where save RAM is switched in over the ROM ($200000 up on bigger ROMs).",
+             "RAM: $FFEA00-$FFEAF4.", "", "From the start of rombot.bin (the marker ROMBOT94):",
              "  +0 the marker, 8 bytes; +8 the version (top bit set: the patch; clear: one of our own ROMs); +9 the switch, 1 on, 0 off;",
              "  +10 the level: 0 Expert, 2 Easy, 3 Medium, 4 Hard; anything else plays as Expert.", "",
              "The seven hooks, retail's addresses (new: an address in it is the block's start plus the offset shown):"]
@@ -209,17 +223,19 @@ def pack(folder, retail, out):
                      + f"   (before it {h['before']}, after it {h['after']})")
     lines += ["", "Addresses of the game's inside the block (they matter only on a ROM where these routines have moved):"]
     lines += [f"  start+${c['places'][0]:X}: ${c['address']:06X} {c['name']}" for c in info["calls"]]
-    lines += ["", f"The retail ROM with only this in: 2 MB filled with $FF, the block at ${base:X}, header end $1FFFFF, the power-on sum check at $300",
+    lines += ["", f"The retail ROM with only this in: 2 MB filled with $FF, rombot.bin at ${base:X}, goals.bin right behind it at ${base + cut:X}, header end $1FFFFF, the power-on sum check at $300",
               "blanked (3 x 4E71), the header's checksum set. CRC32:"]
     for name, v in LEVELS.items():
         lines.append(f"  {name:7s} {zlib.crc32(put(folder, retail, base, str(v), 0x200000)[0]):08X}")
+    lines.append(f"The same at Expert with goals.bin at $180000 instead: {zlib.crc32(put(folder, retail, base, '0', 0x200000, 0x180000)[0]):08X}")
     lines += ["", "Credits: built over abdulahmad's (Abdul Ahmad's) disassembly, https://github.com/abdulahmad/NHL94Genesis, with permission. That project",
               "credits chaos, StaticEck, McMarkis (Mhopkinsinc) and Drezz, with special thanks to smozoma and kingraph.", ""]
     text = "\r\n".join(lines)
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("README.txt", text)
-        z.write(folder / "rombot.bin", "rombot.bin")
-        z.writestr("rombot.json", json.dumps({k: v for k, v in info.items()}, indent=1))
+        z.writestr("rombot.bin", b[:cut])
+        z.writestr("goals.bin", b[cut:])
+        z.writestr("rombot.json", json.dumps(dict(info, size=cut, goals_size=len(b) - cut), indent=1))
     print(text)
 
 
@@ -233,8 +249,8 @@ def main():
         probe(a[1], a[2])
     elif a[0] == "apply":
         grow = next((int(x[7:], 16) for x in sys.argv if x.startswith("--grow=")), 0)
-        base = int(a[4], 16)
-        r, info = put(a[1], Path(a[2]).read_bytes(), base, a[5] if len(a) > 5 else "0", grow)
+        base, goals = int(a[4], 16), next((int(x[8:], 16) for x in sys.argv if x.startswith("--goals=")), None)
+        r, info = put(a[1], Path(a[2]).read_bytes(), base, a[5] if len(a) > 5 else "0", grow, goals)
         Path(a[3]).write_bytes(r)
         s = bytearray((Path(a[1]) / "rombot.sym").read_bytes())
         for n, o in info["names"].items():
