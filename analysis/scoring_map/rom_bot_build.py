@@ -12,6 +12,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+from snes_rom_bot_plays import genesis_asm
+
 HERE = Path(__file__).resolve().parents[2] / "analysis" / "scoring_map" / "romhacks" / "rombot94"
 HOOKS = [       # file, what stands there (once, after the label), what goes in
     ("engine/setup94.asm", "FigureJoy\t", "\tmovem.l\t(sp)+,d0-d3/a0-a1\n\trts\n", "\tjmp\t(RomBotJoin).l\n"),
@@ -36,12 +38,13 @@ def lay(disasm, speed=False):
         if speed:                                    # abdulahmad's speed mod, with permission (2026-12-24)
             s = s.replace(b"'disassembly by'", b"'disassembly and speed-up by'")
         (mod / "src" / f).write_bytes(s)
+    (mod / "src" / "goals94.asm").write_text(genesis_asm(), encoding="latin-1", newline="\r\n")      # people's goals, made here
     boot = disasm / "mods" / "bootinfo" / "mod.json"     # his boot screens left out, as agreed with him: credits in the title's instead
     boot.write_text(json.dumps(dict(json.loads(boot.read_text(encoding="utf-8")), always=False), indent=2), encoding="utf-8")
     (mod / "README.md").write_text("The ROM bot of the NHL94 Match Viewer project.\n")
     (mod / "mod.json").write_text(json.dumps(dict(
         title="ROM bot", code="ROMBOT", section="developer", source="NHL94 Match Viewer project",
-        about="The computer's team played by a bot through controller 2.", includeHigh=["rombot94.asm", "brain94.asm", "credits94.asm"],
+        about="The computer's team played by a bot through controller 2.", includeHigh=["rombot94.asm", "brain94.asm", "goals94.asm", "credits94.asm"],
         needs=["setuplines"], defines=dict(ROMBOT=1), conflicts=["cpu"]), indent=1))
     lines = disasm / "mods" / "setuplines"             # abdulahmad's mod for more Game Setup lines: ours the last
     menu, patch = lines / "src" / "front" / "setuplines94.asm", lines / "src.patch"

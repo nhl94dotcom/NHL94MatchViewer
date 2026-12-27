@@ -1,4 +1,4 @@
-;	ROM Bot 3's brain: rom_bot_brain.py in assembly, routine for routine, every decision checked against it
+;	ROM Bot 4's brain: rom_bot_brain.py in assembly, routine for routine, every decision checked against it
 ;	(rom_bot_check.py play). It sees the reader's block and its own state, nothing of the game's.
 ;	Speeds in 1/256 of a rink unit a frame, chances in 1/256, "seen" = as if attacking up the screen.
 ;	Everywhere: a4 = the bot's skater, a5 = their goalie, a6 = the decision's frame. d0-d3 / a0-a3 are anyone's.
@@ -15,6 +15,8 @@ phDump		equ	8
 phGoalie	equ	9
 phEa		equ	10					;an EA Special's first shot, its follow-up
 phEa2		equ	11
+phFollow	equ	12					;a person's goal followed, its presses from the shot on
+phPress		equ	13
 btB		equ	16
 btC		equ	32
 
@@ -818,8 +820,15 @@ BrOffence
 .11	move.w	d1,rfAhead(a6)
 
 	cmp.b	#phCarry,(rbPhase).w
-	bne.s	.12
+	bne.s	.115
 	bsr.w	BrFree
+.115	btst	#0,(rbShot1).w
+	bne.s	.116
+	bsr.w	BrFollow
+	tst.w	d0
+	bpl.w	.x
+.116	cmp.b	#phCarry,(rbPhase).w
+	bne.s	.12
 	bsr.w	BrCarry
 	tst.w	d0
 	bpl.w	.x
@@ -933,6 +942,291 @@ BrOffence
 	clr.w	(rbT).w
 	rts
 .26	moveq	#0,d0
+.x	rts
+
+;	---- people's goals followed: the d-pad of the recorded moment most like this one, and at a goal's shot its presses to the end; -1 = not now ----
+
+BrGoalsAt							;d4 = where the goals are (goals94.asm: eight longs, its parts from there), a0 too
+	lea	RomBotGoalsAt(pc),a0
+	adda.l	(a0),a0
+	move.l	a0,d4
+	rts
+	even
+RomBotGoalsAt	dc.l	RomBotGoals-RomBotGoalsAt			;(a patch may put them elsewhere: this is all that says where)
+
+BrPart	macro							;\2 = the goals' part \1
+	movea.l	d4,\2
+	adda.l	\1*4(\2),\2
+	endm
+
+BrRow	macro							;the row at a0 against ours: d1 = d6 and its sum, to \1 at the limit (the carry)
+	move.b	d6,d1						;d6 = 256 less the limit; a1-a6 = the squares' middles less ours
+	move.b	(a0),d0
+	add.b	0(a1,d0.w),d1
+	bcs.s	\1
+	move.b	1(a0),d0
+	add.b	0(a2,d0.w),d1
+	bcs.s	\1
+	move.b	2(a0),d0
+	add.b	0(a3,d0.w),d1
+	bcs.s	\1
+	move.b	3(a0),d0
+	add.b	0(a4,d0.w),d1
+	bcs.s	\1
+	move.b	4(a0),d0
+	add.b	0(a5,d0.w),d1
+	bcs.s	\1
+	move.b	5(a0),d0
+	add.b	0(a6,d0.w),d1
+	bcs.s	\1
+	endm
+
+BrByte								;d0 = 1-255, 128 the middle
+	add.w	#128,d0
+	bgt.s	.0
+	moveq	#1,d0
+.0	cmp.w	#255,d0
+	ble.s	.x
+	move.w	#255,d0
+.x	rts
+
+BrFollow
+	move.b	(rbPhase).w,d0
+	cmp.b	#phPress,d0
+	beq.w	BrPress
+	cmp.b	#phFollow,d0
+	bne.s	.begin
+	cmp.w	#11,rfNear(a6)
+	bge.s	.go
+.drop	moveq	#phCarry,d0
+	bsr.w	BrSet
+.none	moveq	#-1,d0
+	rts
+.begin	cmp.b	#phCarry,d0
+	bne.s	.none
+	cmp.w	#40,rfOut(a6)
+	blt.s	.none
+	cmp.w	#155,rfOut(a6)
+	bgt.s	.none
+	cmp.w	#15,rfNear(a6)
+	blt.s	.none
+	cmp.w	#77,rfVYA(a6)
+	blt.s	.none
+	tst.b	rkPos(a5)
+	bne.s	.none
+	move.b	(rbBreak).w,d0					;its own deke and EA Special on a free run
+	and.b	#3,d0
+	subq.b	#1,d0
+	cmp.b	#2,d0
+	bcs.s	.none
+.go	bsr.w	BrGoalsAt
+	BrPart	5,a0						;the squares, the middle one
+	moveq	#0,d7						;ne = turned round: his end and his hand to a left-hander's going up
+	tst.b	rkWeight(a4)
+	bmi.s	.1
+	moveq	#1,d7
+.1	tst.w	rfS(a6)
+	bpl.s	.2
+	eor.b	#1,d7
+.2	move.w	rkX(a4),d0					;across
+	tst.b	d7
+	beq.s	.3
+	neg.w	d0
+.3	muls	#205,d0
+	asr.l	#8,d0
+	bsr.w	BrByte
+	movea.l	a0,a1
+	suba.w	d0,a1
+	move.w	rfVYA(a6),d0					;his speed in
+	asr.w	#4,d0
+	bsr.w	BrByte
+	movea.l	a0,a2
+	suba.w	d0,a2
+	move.w	rkVX(a4),d0					;his speed across
+	tst.b	d7
+	beq.s	.4
+	neg.w	d0
+.4	asr.w	#4,d0
+	bsr.w	BrByte
+	movea.l	a0,a3
+	suba.w	d0,a3
+	move.w	(rbPuck).w,d0					;the puck beside him
+	sub.w	rkX(a4),d0
+	tst.b	d7
+	beq.s	.5
+	neg.w	d0
+.5	bsr.w	BrByte
+	move.w	d0,d2
+	move.w	rkX(a5),d0					;the goalie across
+	tst.b	d7
+	beq.s	.6
+	neg.w	d0
+.6	add.w	d0,d0
+	bsr.w	BrByte
+	move.w	d0,d5
+	move.w	rfOut(a6),d3					;how far out
+	muls	#205,d3
+	asr.l	#8,d3
+	bpl.s	.7
+	moveq	#0,d3
+.7	cmp.w	#127,d3
+	ble.s	.8
+	moveq	#127,d3
+.8	movem.l	a4-a6,-(sp)
+	movea.l	a0,a4
+	suba.w	d2,a4
+	movea.l	a0,a5
+	suba.w	d5,a5
+	movea.l	a0,a6
+	suba.w	d3,a6
+	moveq	#0,d0						;(its high byte stays 0)
+	moveq	#0,d5						;d5 = the best row yet, its address
+	move.w	#256-BR_START,d6
+	cmp.b	#phFollow,(rbPhase).w
+	bne.w	.lists
+
+	move.w	#256-BR_DROP,d6					;the next few frames of the same goal first
+	move.w	(rbMate).w,d2
+	moveq	#BR_AHEAD-1,d7
+.ahead	BrPart	1,a0
+	add.w	d2,d2
+	move.w	0(a0,d2.w),d2
+	BrPart	0,a0
+	move.w	d2,d1
+	lsl.w	#3,d1
+	adda.w	d1,a0
+	BrRow	.a1
+	sub.b	d6,d1						;its sum
+	tst.b	6(a0)
+	bpl.s	.a0
+	cmp.b	#BR_FIRE,d1					;a shot only from near where that person took it
+	bcc.s	.a1
+.a0	move.l	a0,d5
+	move.b	d1,d6
+	neg.b	d6
+	beq.w	.found						;the very same: nothing can be nearer
+.a1	tst.b	6(a0)
+	dbmi	d7,.ahead
+	tst.l	d5
+	beq.w	.lists
+	neg.b	d6						;another goal's frame must be nearer by a step
+	moveq	#0,d1
+	move.b	d6,d1
+	BrPart	6,a0
+	move.b	0(a0,d1.w),d6
+	beq.w	.found
+	neg.b	d6
+
+.lists	move.w	(rbFrame).w,d2					;a share of the goals each decision, then every goal's shot
+	and.w	#BR_SLICES-1,d2
+.list	moveq	#0,d1
+	move.b	d6,d1
+	neg.b	d1						;the limit
+	BrPart	7,a0
+	move.b	0(a0,d1.w),d0					;how far out they can differ
+	move.w	d3,d1
+	add.w	d0,d1
+	cmp.w	#128,d1
+	ble.s	.l0
+	move.w	#128,d1
+.l0	move.w	d3,d7
+	sub.w	d0,d7
+	bpl.s	.l1
+	moveq	#0,d7
+.l1	BrPart	2,a0
+	move.w	d2,d0						;129 words a list
+	lsl.w	#7,d0
+	add.w	d2,d0
+	add.w	d0,d0
+	adda.w	d0,a0
+	moveq	#0,d0
+	add.w	d1,d1
+	add.w	d7,d7
+	move.w	0(a0,d1.w),d1					;to this row
+	move.w	0(a0,d7.w),d7					;from this one
+	sub.w	d7,d1
+	beq.s	.next
+	BrPart	0,a0
+	lsl.w	#3,d7
+	adda.w	d7,a0
+	move.w	d1,d7
+	subq.w	#1,d7
+.row	BrRow	.no
+	sub.b	d6,d1
+	move.l	a0,d5
+	move.b	d1,d6
+	neg.b	d6
+	beq.w	.found
+.no	addq.l	#8,a0
+	dbf	d7,.row
+.next	cmp.w	#BR_SLICES,d2
+	beq.w	.found
+	moveq	#BR_SLICES,d2
+	cmp.b	#256-BR_FIRE,d6					;the shots' own limit, if it is the lower
+	bcc.w	.list
+	move.b	#256-BR_FIRE,d6
+	bra.w	.list
+
+.found	movem.l	(sp)+,a4-a6
+	tst.l	d5
+	bne.s	.got
+	cmp.b	#phFollow,(rbPhase).w
+	beq.w	.drop
+	bra.w	.none
+.got	movea.l	d5,a1
+	BrPart	0,a0
+	sub.l	a0,d5
+	lsr.w	#3,d5
+	move.w	d5,(rbMate).w
+	move.b	6(a1),d1
+	bmi.s	.shot
+	cmp.b	#phFollow,(rbPhase).w
+	beq.s	BrWay
+	moveq	#phFollow,d0
+	bsr.w	BrSet
+	bra.s	BrWay
+.shot	BrPart	3,a0						;where his presses are
+	sub.w	#BR_LASTS,d5
+	add.w	d5,d5
+	move.w	0(a0,d5.w),d1
+	tst.b	rkWeight(a4)
+	bmi.s	.s0
+	or.w	#$8000,d1
+.s0	move.w	d1,(rbPasser).w
+	moveq	#phPress,d0
+	bsr.w	BrSet
+
+BrPress								;the next of the goal's presses
+	bsr.w	BrGoalsAt
+	BrPart	4,a0
+	move.w	(rbPasser).w,d2
+	addq.w	#1,(rbPasser).w
+	and.w	#$7FFF,d2
+	move.b	0(a0,d2.w),d1
+	bpl.s	.0
+	moveq	#phShot,d0					;the last
+	bsr.w	BrSet
+.0	move.w	(rbPasser).w,d2
+	bsr.s	BrWay1
+	btst	#6,d1
+	beq.s	.x
+	or.b	#btC,d0
+.x	rts
+
+BrWay								;d1 = the way that person held it: d0 = the same for his hand and end
+	move.b	rkWeight(a4),d2
+	not.b	d2
+	ext.w	d2
+BrWay1	moveq	#0,d0						;d2 minus: he shoots right
+	btst	#3,d1
+	bne.s	.x
+	moveq	#7,d0
+	and.b	d1,d0
+	tst.w	d2
+	bpl.w	BrView
+	neg.w	d0
+	and.w	#7,d0
+	bra.w	BrView
 .x	rts
 
 BrDeke								;a1 = the deke's two numbers, d1 = 0; keeps the rest

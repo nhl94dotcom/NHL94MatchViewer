@@ -8,7 +8,7 @@
 ;		four tests of cont2team -> rbHuman	line changes, the goalie pull, name entry: the bot's team as
 ;							the computer's
 
-RB_VERSION	equ	3					;ROM Bot 3 (from GENS Bot 114): brain94.asm
+RB_VERSION	equ	4					;ROM Bot 4 (from GENS Bot 114): brain94.asm, goals94.asm
 
 rb		equ	PALflag+$B0E				;$FFEA00 to $FFEAE5: NOSE4Web keeps it clear
 rbOn		equ	rb+0					;b the bot has pad 2
@@ -25,8 +25,8 @@ rbBreak		equ	rb+15					;b a free run: bits 0-1 1 the deke up the left, 2 up the 
 rbSeed		equ	rb+16					;w its dice
 rbFrame		equ	rb+18					;w decisions, its clock
 rbT		equ	rb+20					;w frames at what the carrier is at
-rbMate		equ	rb+22					;w the pass: to whom, by whom (records)
-rbPasser	equ	rb+24					;w
+rbMate		equ	rb+22					;w the pass: to whom, by whom (records); a goal followed: the recorded frame's row,
+rbPasser	equ	rb+24					;w the next of its presses (bit 15: he shoots right)
 rbLastX		equ	rb+26					;w where he was 30 frames before
 rbLastY		equ	rb+28					;w
 rbHold		equ	rb+30					;w he decides again at this rbT

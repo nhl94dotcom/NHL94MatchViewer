@@ -11,23 +11,23 @@ from pathlib import Path
 import numpy as np
 
 SCALE = (0.8, 0.8, 16, 16, 2, 1)
-_ROWS = None
+_ROWS = {}
 FILES = ("snes_play_frames.json",) + (("snes_play_frames_person.json",) if os.environ.get("NHL94_SNES_PERSON_GOALS") else ())     # with it: the goals past a person's goalie too, numbered after the rest
 
 
-def rows():
-    global _ROWS
-    if _ROWS is None:
-        _ROWS = []
+def rows(files=None):
+    files = files or FILES
+    if files not in _ROWS:
+        _ROWS[files] = out = []
         clip = lambda v: max(-127, min(127, round(v)))
-        G = [g for f in FILES for g in json.loads(Path(__file__).with_name(f).read_text())]
+        G = [g for f in files for g in json.loads(Path(__file__).with_name(f).read_text())]
         for g in G:
             fr = g["fr"]
             a = next((i for i in range(1, len(fr)) if fr[i][8] and not fr[i - 1][8]), None)
             if a is not None:
-                _ROWS.append(dict(fr=[tuple(clip(v * k) for v, k in zip(r, SCALE)) + (r[6], r[7]) for r in fr[:a + 1]],
+                out.append(dict(fr=[tuple(clip(v * k) for v, k in zip(r, SCALE)) + (r[6], r[7]) for r in fr[:a + 1]],
                                   press=[tuple(r[6:9]) for r in fr[a:]] + [tuple(q) for q in g["post"]]))
-    return _ROWS
+    return _ROWS[files]
 
 # ---- the search as the ROM does it (romhacks/rombot94s/find.asm)
 
@@ -46,8 +46,8 @@ class Library:
     goal's last frame (A goes down), whose SEQ is where its presses start; NEXT the row of the goal's next frame. The rows lie as they are searched:
     a share of the goals each decision (list 0 on), by distance out, then every goal's last frame (the last list), then the frames never searched."""
 
-    def __init__(self, keep=None, slices=6, step=1):
-        G, self.slices = rows(), slices
+    def __init__(self, keep=None, slices=6, step=1, files=None):
+        G, self.slices = rows(files), slices
         self.keep = keep = list(range(len(G))) if keep is None else keep
         frames, lists, press, seq = {}, [[] for _ in range(slices + 2)], [], {}
         way = lambda a, b: {(0, 1): 0, (1, 1): 1, (1, 0): 2, (1, -1): 3, (0, -1): 4, (-1, -1): 5, (-1, 0): 6, (-1, 1): 7}.get((a, b), 8)
@@ -132,3 +132,42 @@ def library():
     if _LIBRARY is None:
         _LIBRARY = Library(**json.loads(Path(os.environ.get("NHL94_SNES_LIBRARY") or KEEP).read_text()))
     return _LIBRARY
+
+
+# ---- the Genesis ROM bot's (romhacks/rombot94/goals_kept.json, people's goals in gen_play_frames.json): the same search, its measures in the order that drops a row soonest
+
+GEN_KEEP = Path(__file__).parent / "romhacks" / "rombot94" / "goals_kept.json"
+GEN_ORDER = (1, 3, 2, 5, 4, 0)
+GEN_HEAD = ("rows", "next", "first", "seq", "presses", "squares", "own", "reach")
+_GENESIS = None
+
+
+def genesis():
+    global _GENESIS
+    if _GENESIS is None:
+        _GENESIS = Library(**json.loads(GEN_KEEP.read_text()), files=("gen_play_frames.json",))
+        assert len(_GENESIS.at) < 4096 and len(_GENESIS.press) < 0x8000      # a row's place and the presses' in signed words
+    return _GENESIS
+
+
+def genesis_piece():
+    """The goals as the Genesis ROM holds them (one piece, at any even address): eight longs, where each part starts from the piece's own start, then the parts.
+    A row: its measures in GEN_ORDER, the pad, 0. The squares by the difference -255 to 255: their long is the middle one's."""
+    L = genesis()
+    words = lambda v: b"".join(int(x).to_bytes(2, "big") for x in v)
+    parts = dict(rows=b"".join(bytes([int(r[c]) for c in GEN_ORDER] + [p, 0]) for r, p in zip(L.at, L.pad)), next=words(L.next), first=words(x for f in L.first for x in f),
+                 seq=words(L.seqs), presses=bytes(L.press), squares=bytes(min(255, quarter(d)) for d in range(-255, 256)), own=bytes(OWN), reach=bytes(REACH))
+    head, body = b"", b""
+    for n in GEN_HEAD:
+        body += b"\0" * (len(body) % 2)
+        head += (4 * len(GEN_HEAD) + len(body) + 255 * (n == "squares")).to_bytes(4, "big")
+        body += parts[n]
+    b = head + body
+    return b + b"\0" * (len(b) % 2), dict(LASTS=L.lasts, SLICES=L.slices, START=LIMIT["start"], DROP=LIMIT["drop"], FIRE=LIMIT["fire"], AHEAD=AHEAD)
+
+
+def genesis_asm():
+    """The same as a source file, goals94.asm (made at each build, not kept)."""
+    b, names = genesis_piece()
+    return "".join(f"BR_{k}\tequ\t{v}\n" for k, v in names.items()) + "\teven\nRomBotGoals\n" + "".join(
+        "\tdc.b\t" + ",".join(map(str, b[i:i + 16])) + "\n" for i in range(0, len(b), 16)) + "\teven\nRomBotGoalsEnd\n"

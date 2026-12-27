@@ -8,7 +8,7 @@ slides on slapshots. Rough distance everywhere: the longer side + 3/8 of the sho
 RomBot is the brain in the harness (rom_bot_trial.py's trial "brain")."""
 import os
 
-VERSION = int(os.environ.get("NHL94_ROMBOT", 3))        # 1: ROM Bot 1's rules, for comparing
+VERSION = int(os.environ.get("NHL94_ROMBOT", 4))        # 1: ROM Bot 1's rules, 3: people's goals not followed, for comparing
 EA_P = int(os.environ.get("NHL94_EA_P", 160))          # of 256: a free run up his own wing is an EA Special (38 more a stopped deke)
 EA_AT = (-84, 184, 181, 181)                         # both nets: a right-hander's release from his left, the way in (1/256)
 EA_STAY = tuple(map(int, os.environ.get("NHL94_EA_STAY", "32,60").split(",")))     # an EA Special is dropped with one of them this near, or this near ahead
@@ -26,7 +26,8 @@ GK_TRY = (256, 256, 64, 128, 192)                    # of 256: it takes its goal
 UP, DOWN, LEFT, RIGHT, B, C, A = 1, 2, 4, 8, 16, 32, 64
 PADS = (UP, UP | RIGHT, RIGHT, DOWN | RIGHT, DOWN, DOWN | LEFT, LEFT, UP | LEFT)       # directions 0-7, 0 up, clockwise
 NET = 264
-FREE, CARRY, PASS, SHOT, WRIST, SLAP, DRIVE, SWING, DUMP, GOALIE, EA, EA2 = range(12)          # what the carrier is at
+NN_OUT, NN_ROOM, NN_KEEP = (40, 155), 15, 11            # people's goals followed: begun from .. to out, one of theirs no nearer; dropped with one this near
+FREE, CARRY, PASS, SHOT, WRIST, SLAP, DRIVE, SWING, DUMP, GOALIE, EA, EA2, FOLLOW, PRESS_ON = range(14)          # what the carrier is at
 G, OFF = 0, 255                                                                       # positions: goalie, off the ice
 # a hold's length by a random 0-31: 16 x its half-life count, -log2(1 - (i + .5) / 32)
 HOLD = (0, 1, 2, 3, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 17, 18, 20, 22, 24, 26, 28, 31, 33, 37, 41, 45, 51, 59, 71, 96)
@@ -75,6 +76,8 @@ class Brain:
         self.deked = self.stops = 0                  # a deke whose end isn't known yet; dekes stopped since the last goal by one (0-3)
         self.gk_on = self.gk_take = self.poke_seen = self.poked = self.back_c = self.switch_b = self.faceoff_f = 0
         self.gk_n = self.gk_wait = self.gk_b = self.b_down = self.poke_pick = self.cb_at = self.cb = self.waited = 0
+        self.nn_at = self.nn_seq = 0                 # the recorded frame followed; the next of its goal's presses
+        self.nn_hand = 1                             # 1 he shoots left, as every recorded shooter is turned to
         self.events = None                           # the harness's only: shots by kind
 
     # ---- small things
@@ -328,6 +331,10 @@ class Brain:
                 return self.pass_to(k)
             if PRESS[4] < 3 or PRESS[4] == 4 and self.shoot_ok:
                 self.set(WRIST)                      # before the puck is taken off him
+        if VERSION > 3 and not self.ps:
+            a = self.follow()
+            if a >= 0:
+                return a
         if self.phase == CARRY:
             a = self.carry()
             if a >= 0:
@@ -451,6 +458,53 @@ class Brain:
         k = min(256, (self.ay - 40) * 771 >> 8)
         want = (k >> 1) + ((k * 10 >> 8) - 55 - ax) * 8
         return self.side(1 if vxa < want - 31 else 7 if vxa > want + 31 else 0)
+
+    # ---- people's goals followed frame by frame (snes_rom_bot_plays.py): the d-pad of the recorded moment most like this one, and at a goal's shot its presses to the end
+
+    def turn(self, v):
+        return v if self.nn_hand > 0 else -v
+
+    def way(self, w):
+        return 0 if w & 8 else self.view(w & 7 if self.nn_hand > 0 else -w & 7)
+
+    def follow(self):
+        m, on = self.m, self.phase == FOLLOW
+        if self.phase == PRESS_ON:
+            return self.press()
+        if on:
+            if self.near < NN_KEEP:
+                self.set(CARRY)
+                return -1
+        elif self.phase != CARRY or not NN_OUT[0] <= self.out <= NN_OUT[1] or self.near < NN_ROOM or self.vya < 77 or self.g.pos != G or self.brk in (1, -1):
+            return -1                                # (its own deke and EA Special on a free run)
+        from snes_rom_bot_plays import genesis
+        L = genesis()
+        self.nn_hand = 1 if m.left else -1
+        byte = lambda v: max(1, min(255, v + 128))
+        at, _ = L.find((max(0, min(127, self.out * 205 >> 8)), byte(self.turn(self.ax) * 205 >> 8), byte(self.turn(self.vxa) >> 4), byte(self.vya >> 4),
+                        byte(self.turn(self.s * self.g.x) << 1), byte(self.turn(self.s * (self.pk.x - m.x)))), self.nn_at if on else -1, self.frame % L.slices)
+        if at < 0:
+            if on:
+                self.set(CARRY)
+            return -1
+        self.nn_at = at
+        if L.pad[at] & 128:
+            if self.events is not None:
+                self.events.append("nn")
+            self.nn_seq = L.seq(at)
+            self.set(PRESS_ON)
+            return self.press()
+        if not on:
+            self.set(FOLLOW)
+        return self.way(L.pad[at])
+
+    def press(self):
+        from snes_rom_bot_plays import genesis
+        w = genesis().press[self.nn_seq]
+        self.nn_seq += 1
+        if w & 128:
+            self.set(SHOT)
+        return self.way(w) | (C if w & 64 else 0)
 
     def wrist(self):
         m, g = self.m, self.g

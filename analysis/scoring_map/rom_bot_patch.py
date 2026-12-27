@@ -18,9 +18,10 @@ import zlib
 from pathlib import Path
 
 from rom_bot_check import symbols
+from snes_rom_bot_plays import genesis_asm
 
 HERE = Path(__file__).parent / "romhacks" / "rombot94"
-VERSION = 0x83                                       # the top bit: the patch, not one of our own ROMs
+VERSION = 0x84                                       # the top bit: the patch, not one of our own ROMs
 LEVELS = {"Expert": 0, "Easy": 2, "Medium": 3, "Hard": 4}
 AT_VERSION, AT_SWITCH, AT_LEVEL = 8, 9, 10           # from the marker
 CONT2 = "c32a"
@@ -70,12 +71,13 @@ def build(disasm, out):
     src, obj = disasm / "src", disasm / "output" / "obj"
     for name, t in zip(("rb_rom.asm", "rb_brain.asm"), sources()):
         (src / name).write_text(t, encoding="latin-1", errors="replace", newline="\r\n")
+    (src / "rb_goals.asm").write_text(genesis_asm(), encoding="latin-1", newline="\r\n")
     top = (src / "nhl94.asm").read_text(encoding="latin-1")
     args = (obj / "nhl94.rsp").read_text(encoding="latin-1").replace("CHECKSUM=1", "CHECKSUM=0")
     args = args[:args.rindex("nhl94.asm")]
     blocks = {}
     for base in (0x100000, 0x100002, 0x13A7F6, 0x2C0C0E):
-        (src / "rb_top.asm").write_text(top + f"\n\tdcb.b\t${base:X}-*,$FF\nRbStart\n\tinclude\trb_rom.asm\n\tinclude\trb_brain.asm\n\teven\nRbEnd\n",
+        (src / "rb_top.asm").write_text(top + f"\n\tdcb.b\t${base:X}-*,$FF\nRbStart\n\tinclude\trb_rom.asm\n\tinclude\trb_brain.asm\n\tinclude\trb_goals.asm\n\teven\nRbEnd\n",
                                         encoding="latin-1", newline="\r\n")
         o = "..\\output\\obj\\rb"
         (obj / "rb.rsp").write_text(args + f"rb_top.asm,{o}.raw.bin,{o},{o}", encoding="latin-1")

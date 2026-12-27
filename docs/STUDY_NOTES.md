@@ -15525,3 +15525,25 @@ ROM Bot 3.3's rules with `gen_play_frames.json`'s goals followed as the SNES ROM
 - **Time, an estimate, not measured in the ROM:** counted from the trial's own searches at about 44 processor cycles a measure compared: 11 raster lines a decision while following (99% within 28), 15 when looking for a start (99% within 25),
   against 13 for a whole decision now and about 22 to spare with the speed-up. While following most other rules are skipped; while looking for a start the search comes on top. All 85 goals, a sixth each frame: 28 and 44 lines, too many.
 - **Not known yet:** whole games, late loops in the ROM, a person's goalie.
+
+## ROM Bot 4 (Genesis): people's goals followed, in the ROM (2026-12-27, built and checked, not yet played by a person)
+
+The trial above as it is (`rom_bot_brain.py` `follow()`, `NHL94_ROMBOT=3` for the rules before it), searched in 68000 assembly (`brain94.asm` `BrFollow`); the goals are made into the block at each build (`snes_rom_bot_plays.genesis_asm`).
+- **Whole games in the ROM against the computer, the release's bot and the new one in the same 99 matchups:**
+
+| A game | ROM Bot 3.3 | ROM Bot 4 | Change |
+|---|---|---|---|
+| Goals for | 4.32 | 5.90 | **+1.58 +- 0.33** |
+| Goals against | 1.06 | 0.98 | -0.08 +- 0.15 |
+| Shots | 15.0 | 20.5 | +5.5 +- 0.6 |
+| Won / lost of 99 | 83 / 5 | 94 / 1 | |
+
+- **Against the ROM bot with its goalie 0.2 s (real) late** (harness, 91 pairs): goals 7.42 and 7.76, +0.34 +- 0.36: no clear gain and no loss; shots +2.8 +- 0.6.
+- **Time:** late loops 7.27% against 7.08%; a decision 16 raster lines (median, both), 99% within 36 (27). What made it cheap: the running sum begins at 256 less the limit, so the carry ends a row, and
+  the most telling measures come first (place across, then speed in): 1.2 of the six looked at on average, some 60 rows a decision.
+- **No more memory:** the pass's two words (`rbMate`, `rbPasser`) hold the frame followed and the next press; he is never at both.
+- **Decisions as the twin's:** 2,983,174 in those games, 15,000 made up near people's goals, then in the ROM with the fixes, the speed-up and the Difficulty line 103,422 at four levels and in shootouts and 12,000 made up: none wrong.
+  Every way into a game, Original, pause, a tie into the shootout and penalty shots right.
+- **The block is 46,842 bytes** (8,260 before), 37,718 of them the goals. They can sit apart: `RomBotGoalsAt` alone says where, as a distance from itself.
+- **From power-on to Game Setup** (the user's own builds): the High Score screen's call left out, the title's replaced by its seeding of the dice and its song, the EA screen run black for one frame, since it sets the display chip up (without it: a black screen).
+- **A trap:** `rom_bot_check.py play` drops "_home" from the kind it saves: tell the bot's side by its pad's team.

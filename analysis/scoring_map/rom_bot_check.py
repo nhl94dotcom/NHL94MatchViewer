@@ -36,6 +36,7 @@ import lowload
 import rom_bot_brain
 from cvc_record import teams_for
 from emu import Emu
+from snes_rom_bot_plays import genesis
 
 RB = int(os.environ.get("NHL94_ROMBOT_RAM", "EA00"), 16)          # E602 for the builds with --ram-e602
 LEVEL = os.environ.get("NHL94_ROMBOT_LEVEL")          # Game Setup's Difficulty in play and ways: the ROM's word, 0 Expert, 1 Original, 2 Easy ...
@@ -236,6 +237,13 @@ def state(e):
         elif k not in UNSIGNED and v >= 128 << 8 * (n - 1):
             v -= 256 << 8 * (n - 1)
         out[name] = v
+    if out["phase"] != rom_bot_brain.PASS:           # the pass's two words: a followed goal's place and presses meanwhile, else left over
+        del out["mate"], out["passer"]
+    if out["phase"] == rom_bot_brain.FOLLOW:
+        out["nn_at"] = e.w(AT["Mate"][0])
+    elif out["phase"] == rom_bot_brain.PRESS_ON:
+        v = e.w(AT["Passer"][0])
+        out["nn_seq"], out["nn_hand"] = v & 0x7FFF, -1 if v >> 15 else 1
     v = e.b(BREAK)
     out["level"] = e.w(AT["Level"][0])
     out.update(brk=(0, 1, -1, 3)[v & 3], deked=v >> 2 & 1, stops=v >> 3)
@@ -556,7 +564,32 @@ def situation(r):
             sk[k][:2] = [max(-130, min(130, sk[me][0] + round(d * math.sin(w)))), max(-295, min(295, sk[me][1] + s * round(d * math.cos(w))))]
         carrier, puck[:3] = me, [sk[me][0], sk[me][1], 0]
         st["phase"] = r.choice((0, 1, 1, 1, 1, 1, 1, 3, 6, 7, 10))
-    return sk, puck, carrier, team, int(r.random() < .06), st
+    ps = int(r.random() < .06)
+    st["nn_at"] = st["nn_seq"] = 0
+    if r.random() < .35 and sk[me][4]:               # near a moment of a person's goal, or on one
+        L = genesis()
+        p = r.choice([j for j in range(len(L.at)) if L.goal[j] >= 0])
+        their, s = sk[6 - base], r.choice((-1, 1))
+        h = 1 if sk[me][7] & 0x80 else -1
+        c, wide = [int(v) for v in L.at[p]], r.choice((0, 1, 3, 6))
+        j = lambda k: int(r.gauss(0, wide * k)) if wide else 0
+        sk[me][:4] = [s * h * ((c[1] - 128) * 5 // 4) + j(1), s * (264 - c[0] * 5 // 4) + j(1), s * h * ((c[2] - 128) << 4) + j(12), s * ((c[3] - 128) << 4) + j(12)]
+        their[:2], their[4] = [s * h * ((c[4] - 128) // 2) + j(.4), s * r.randint(236, 262)], 0
+        carrier, puck[:3] = me, [sk[me][0] + s * h * (c[5] - 128) + j(.7), sk[me][1] + r.randint(-9, 9), 0]
+        for k in range(6 - base + 1, 12 - base):
+            if r.random() < .9:                      # the others mostly out of his way
+                sk[k][:2] = [r.randint(-128, 128), sk[me][1] - s * r.randint(14, 200)]
+        st["phase"] = r.choice((1, 1, 1, 12, 12, 12, 12, 13))
+        st["brk"] = r.choice((0, 0, 0, 3, 1, -1))
+        prev = [q for q in range(len(L.at)) if L.next[q] == p and L.goal[q] == L.goal[p] and not L.pad[q] & 128]
+        st["nn_at"] = r.choice(prev) if prev and r.random() < .7 else r.choice([q for q in range(len(L.at)) if L.goal[q] >= 0 and not L.pad[q] & 128])
+    if st["phase"] >= 12:
+        L = genesis()
+        st["nn_at"] = st["nn_at"] or 1 + r.randrange(L.lasts // 2)
+        while L.goal[st["nn_at"]] < 0 or L.pad[st["nn_at"]] & 128:
+            st["nn_at"] += 1
+        st["nn_seq"], st["nn_hand"] = r.randrange(len(L.press)), r.choice((-1, 1))
+    return sk, puck, carrier, team, ps, st
 
 
 def made_up(rom, seed, n=20000):
@@ -586,7 +619,7 @@ def made_up(rom, seed, n=20000):
             tot["decisions checked"] += 1
             tot["as Python's"] += got == pad and not diff
             own = carrier in twin.mine
-            kind = ("puck: " + "free carry pass shot wrist slap drive swing dump goalie ea ea2".split()[st["phase"]]) if carrier == getattr(twin, "me", -2) \
+            kind = ("puck: " + "free carry pass shot wrist slap drive swing dump goalie ea ea2 follow press".split()[st["phase"]]) if carrier == getattr(twin, "me", -2) \
                 else "a mate has it" if own else "loose" if carrier < 0 else "theirs"
             lines.setdefault(kind, []).append((S.line(e.w(hv1)) - S.line(e.w(hv0))) % 262)
             if (got != pad or diff) and len(wrong) < 6:
@@ -615,6 +648,8 @@ def made_up(rom, seed, n=20000):
             v, (x, size) = st[name], AT[k]
             if k in ("Mate", "Passer"):
                 v = at + 12 * v
+                if st["phase"] >= 12:                # a followed goal's
+                    v = st["nn_at"] if k == "Mate" else st["nn_seq"] | (st["nn_hand"] < 0) << 15
             if size == 2:
                 e.setw(x, v & 0xFFFF)
             else:
