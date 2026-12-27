@@ -26,6 +26,8 @@ from snes_60fps_cvc import CLOCK, CLOCKSTOP, PADSIDE, TEAMPADS
 
 FRAMES = int(os.environ.get("NHL94_CHANCE_FRAMES", 200))      # a chance played out this long (450 with goals for less against: 200 flatter quick shots)
 DICE = int(os.environ.get("NHL94_CHANCE_DICE", 3))
+GOALIE_ONLY = os.environ.get("NHL94_CHANCE_GOALIE")          # the moments the bot's goalie gets the puck, instead: goals, shots and who has it next
+STOP = os.environ.get("NHL94_CHANCE_STOP")                   # a file: once it is there the run ends (every finished moment is kept)
 RUNS_ONLY = os.environ.get("NHL94_CHANCE_RUNS")              # only clean runs at the goal (where his own deke or a followed goal is chosen)
 NET, KIND = 264, {0: "one-timer", 1: "wrist", 2: "deke", 3: "slapshot", 4: "followed goal"}
 
@@ -176,7 +178,7 @@ def chances(rom, out, n, minutes, two, *names):
     other = None if two == "cpu" else T.new(1 - t, n * 91 + 7)
     slow = int(two[2:]) if two.startswith("gk") else 0       # gkN: the bot, its goalie's moves N frames late, as a person's eyes and hands are
     wants = deque([0] * slow)
-    per = lambda q: sum(m.w(R.GOALS_P + 4 * p + 2 * q) for p in range(3))
+    per = lambda q, base=R.GOALS_P: sum(m.w(base + 4 * p + 2 * q) for p in range(3))
     live = lambda: not m.w(R.SFLAGS) & 0x801 and (m.w(CLOCKSTOP) == 0 or m.w(R.SFLAGS) & 0x100)
     keep = lambda b: {a: v for a, v in vars(b).items() if a.islower() and isinstance(v, int) and not a.startswith("_")} if b else {}
 
@@ -208,7 +210,7 @@ def chances(rom, out, n, minutes, two, *names):
         e.run(1, hold=h1, hold2=h2)
     f, last, still, clock = 0, -9999, 0, None
     with open(out, "a") as h:
-        while time.time() < end and m.w(R.GSP) < 3:
+        while time.time() < end and m.w(R.GSP) < 3 and not (STOP and os.path.exists(STOP)):
             frame(main_)
             f += 1
             if m.w(CLOCK) > 300:
@@ -226,9 +228,12 @@ def chances(rom, out, n, minutes, two, *names):
             if f % 4 == 0:
                 lowload.breathe()
             b = main_
+            c = m.w(V.PUCKC)
+            if GOALIE_ONLY and not (live() and f - last >= 150 and c < 24 and c // 12 == t and m.w(V.POSITION + c) == 0 and b.owner != c // 2 and not b.ps):
+                continue
             if RUNS_ONLY and not (live() and f - last >= 150 and b.owner == b.me >= 0 and b.brk and not b.ps and b.alone()):
                 continue
-            if not live() or f - last < 150 or b.owner != b.me or b.me < 0 or b.phase != b.CARRY or not 55 <= b.out <= 150 or b.near < 15 or b.vya < 77:
+            if not GOALIE_ONLY and (not live() or f - last < 150 or b.owner != b.me or b.me < 0 or b.phase != b.CARRY or not 55 <= b.out <= 150 or b.near < 15 or b.vya < 77):
                 continue
             last = f
             st, mind, om, wm = e.serialize(), keep(b), keep(other), list(wants)
@@ -249,11 +254,16 @@ def chances(rom, out, n, minutes, two, *names):
                     m.setw(R.SEED, 7001 * seed + f & 0xFFFF | 1)
                     m.setw(R.SEED + 2, 9001 * seed + 3 * f & 0xFFFF | 1)
                     g = per(t), per(1 - t)
+                    shots, first = (per(t, R.SHOTS_P), per(1 - t, R.SHOTS_P)), None
                     for i in range(FRAMES):
                         frame(a)
+                        now = m.w(V.PUCKC)
+                        if first is None and now < 24 and now != c:
+                            first = [int(now // 12 == t), i]
                         if (per(t), per(1 - t)) != g:
                             break
-                    row["res"].setdefault(name, []).append((per(t) - g[0], per(1 - t) - g[1], a.log_[:3] if q else []))
+                    row["res"].setdefault(name, []).append((per(t) - g[0], per(1 - t) - g[1], a.log_[:3] if q else [])
+                                                             + ((per(t, R.SHOTS_P) - shots[0], per(1 - t, R.SHOTS_P) - shots[1], first) if GOALIE_ONLY else ()))
                     lowload.breathe()
             h.write(json.dumps(row) + "\n")
             h.flush()
