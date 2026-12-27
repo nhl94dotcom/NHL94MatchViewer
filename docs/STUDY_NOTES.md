@@ -15463,3 +15463,22 @@ A trial brain that remembers a goalie seen under a pad while it has the puck, an
 - **So:** the bot as it is stays. Following people's goals helps against a late goalie as well as against the computer's; more one-timer passes don't.
 - Its first shots there: followed goals 270 of 682 (40%), dekes 199 of 552 (36%), wrist shots 64 of 169 (38%), one-timer passes 31 of 148 (21%).
 - **Trap:** "followed, more passes" stood at +2.4 +- 0.8 after 195 of the 604 chances.
+
+## SNES ROM Bot 3.2: his deke mixed, and people's goals chosen again (2026-12-26)
+
+All against the ROM bot's goalie moving 12 frames (0.2 s real) late unless said; chances played out 450 frames, goals for less against.
+- **People's goals ranked on the late goalie** (811 chances in 36 games, 298 goals: the 137 and the 161 past a person's goalie; each game a random third of them at a time): some are better to follow, and it holds: the half ranked
+  better in some games scored 41% in the others, the other half 31%. Those past a person's goalie are no better as a group (34%).
+- **Sets of the best tried on new games: no gain** (726 chances, 35 games; and 149 chances against the computer's goalie). In the ROM now 31.9% (computer 25.8%); best 70 33.2% (+1.1 +- 1.4; computer 20.1%); best 100 32.5% (+0.5 +- 1.4;
+  19.5%); best 140 31.5% (18.5%); the present 88 without the 22 worst 31.5% (21.8%). All worse against the computer's goalie: the goals stay as they are.
+- **The deke mixed, adopted:** on a clean run at the goal his own deke was left out 1 time in 5 (1 in 5 more after each stop, back to 1 in 5 after a goal). Once the other goalie has been on a pad while the bot had the puck (`played`),
+  it is left out half the time from the start (`MIX`), and a recorded goal followed where one is near. Clean runs only (`NHL94_CHANCE_RUNS=1`), 622 in 52 games: 33.6% against 32.3% (+1.3 +- 0.7); the deke never used 34.6% (+2.2 +- 1.2).
+  The computer's goalie never sets the flag: against him nothing changes. Whether it is harder for a person to read can't be measured here.
+- **In the ROM:** `main` 16,783 bytes (was 16,726), version byte 2, no more memory, hooks the same; the goals' pieces the same but for addresses. 459,296 decisions in three builds, none wrong, 285,382 of them after pad 1 had taken its
+  goalie (`snes_rom_bot_check.py play ... goalie`, new); no two late frames in a row. Every level, tied games through the shootout, penalty shots, demo, playoffs, pause and leaving right.
+- **A trap:** on World Cup (starts at Game Setup) game numbers from 75 on wait so long there that the demo starts and the bot never joins; 51 to 58 are fine.
+
+## The Genesis ROM bot's shootout deke, checked for release (2026-12-26)
+
+The block 630A1059 (8,260 bytes) in the original ROM with NOSE4Web's fixes and the speed-up: 118,598 decisions in play, none wrong, and 24,000 made up; every way into a game right.
+Shootout attempts, Expert: against the game's own goalie (Goalies on Auto, `NHL94_CHECK_SET=GOALIE=1`; without it the goalie is an idle person's) 18 of 64, the 3.2 block 2 of 63; against the "person" goalie 49 of 89, before 49 of 86.

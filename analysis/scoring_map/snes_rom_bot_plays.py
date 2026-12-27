@@ -12,7 +12,7 @@ import numpy as np
 
 SCALE = (0.8, 0.8, 16, 16, 2, 1)
 _ROWS = None
-FILES = ("snes_play_frames.json",)                    # snes_play_frames_person.json, the goals past a person's goalie, was no better on any goalie (2026-12-25)
+FILES = ("snes_play_frames.json",) + (("snes_play_frames_person.json",) if os.environ.get("NHL94_SNES_PERSON_GOALS") else ())     # with it: the goals past a person's goalie too, numbered after the rest
 
 
 def rows():

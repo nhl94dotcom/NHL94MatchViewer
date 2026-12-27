@@ -17,7 +17,7 @@ level = var("in")
 (seed, frame, phase, t, c_left, mate, passer, relief, lastx, lasty, stuck, hold, draws, shoot_ok, drawn, plan, cross_slap, cross_side,
  plan_f, cross_aim, open_shot, slap_aim, slap75, cycle, brk, deked, stops, gk_on, gk_take, poke_seen, poked, back_c, switch_b, faceoff_f,
  gk_n, gk_wait, gk_b, b_down, poke_pick, waited, aim_n, aim_d, ot_n, ot_d, ot_was, ot_hit, a_was,
- nn_at, nn_pad, nn_hand, nn_seq) = (var("state") for _ in range(51))
+ nn_at, nn_pad, nn_hand, nn_seq, played) = (var("state") for _ in range(52))
 # ---- worked out anew at each decision
 th0, me, gi, s, mx, my, mvx, mvy, ax, ay, vxa, vya, out, near, ahead, shot_now, px, py, pvx, pvy = (var("now") for _ in range(20))
 nn_q0, nn_q1, nn_q2, nn_q3, nn_q4, nn_q5, nn_n, nn_c, nn_b = (var("now") for _ in range(9))
@@ -31,6 +31,7 @@ FX, FY = table(0, 1, 1, 1, 0, -1, -1, -1), table(1, 1, 0, -1, -1, -1, 0, 1)
 FREE, CARRY, PASS, SHOT, WRIST, SLAP, DRIVE, SWING, DUMP, GOALIE, FOLLOW, PRESS = 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11
 NET, P = 264, 14
 DEKEHOLD = 1
+MIX = 96        # of 256: against a goalie a person has played (seen on a pad with the puck on this side), his own deke left out this often more on a clean run
 # people's goals followed frame by frame (snes_rom_bot_plays.py, 2026-12-25): the room to begin and to go on; its own deke on clean free runs
 NN, NNROOM, NNKEEP, NNDEKE, LISTS = 1, 15, 11, 1, 6
 # the SNES's own deke (snes_rom_bot_break.py, 2026-12-24): up the lane at LANE, across and up from DRIFT up the ice, back across and up from SNAP, a tap
@@ -498,7 +499,7 @@ def pass_to(k, rel):
 
 
 def offence():
-    global ax, ay, vxa, vya, out, open_shot, slap75, lastx, lasty, stuck, brk, near, ahead, t, phase, deked
+    global ax, ay, vxa, vya, out, open_shot, slap75, lastx, lasty, stuck, brk, near, ahead, t, phase, deked, played
     if s > 0:
         ax = mx
         ay = my
@@ -519,6 +520,8 @@ def offence():
                 near = d
                 nk = o
     ahead = s * (Y[nk] - my) > -5
+    if FLAGS[gi] & 8 and not ps:
+        played = 1
     if NN and not ps:
         a = follow()
         if a >= 0:
@@ -546,6 +549,8 @@ def offence():
             if deked:
                 deke_over(0)
             if rnd() < 51 * (1 + stops):
+                brk = 3
+            if played and not ps and rnd() < MIX:
                 brk = 3
         a = carry()
         if a >= 0:

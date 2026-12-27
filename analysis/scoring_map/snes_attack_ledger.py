@@ -25,6 +25,8 @@ import snes_view as V
 from snes_60fps_cvc import CLOCK, CLOCKSTOP, PADSIDE, TEAMPADS
 
 FRAMES = int(os.environ.get("NHL94_CHANCE_FRAMES", 200))      # a chance played out this long (450 with goals for less against: 200 flatter quick shots)
+DICE = int(os.environ.get("NHL94_CHANCE_DICE", 3))
+RUNS_ONLY = os.environ.get("NHL94_CHANCE_RUNS")              # only clean runs at the goal (where his own deke or a followed goal is chosen)
 NET, KIND = 264, {0: "one-timer", 1: "wrist", 2: "deke", 3: "slapshot", 4: "followed goal"}
 
 
@@ -224,13 +226,15 @@ def chances(rom, out, n, minutes, two, *names):
             if f % 4 == 0:
                 lowload.breathe()
             b = main_
+            if RUNS_ONLY and not (live() and f - last >= 150 and b.owner == b.me >= 0 and b.brk and not b.ps and b.alone()):
+                continue
             if not live() or f - last < 150 or b.owner != b.me or b.me < 0 or b.phase != b.CARRY or not 55 <= b.out <= 150 or b.near < 15 or b.vya < 77:
                 continue
             last = f
             st, mind, om, wm = e.serialize(), keep(b), keep(other), list(wants)
             row = dict(game=n, f=f, two=two, out=b.out, ax=b.ax, near=b.near, res={})
             for name, q in kinds:
-                for seed in (1, 2, 3):
+                for seed in range(1, DICE + 1):
                     e.unserialize(st)
                     if q is None:
                         a = R.SnesBot(t, R.VERSION)
@@ -238,6 +242,8 @@ def chances(rom, out, n, minutes, two, *names):
                         a = q
                         back(a, mind)
                         a.log_.clear()
+                        if RUNS_ONLY:                    # on a clean run: each version chooses again, by its own dice
+                            a.brk, a.seed = 0, a.seed ^ 977 * seed & 0xFFFF
                     back(other, om)
                     wants = deque(wm)
                     m.setw(R.SEED, 7001 * seed + f & 0xFFFF | 1)
@@ -263,7 +269,7 @@ def chances_report(*files):
         v = [r for r in rows if r["two"] == two]
         names = list(v[0]["res"])
         print(f"{len(v)} chances in {len({r['game'] for r in v})} games against {two}")
-        rate = lambda r, k: sum(q[0] for q in r["res"][k]) / 3
+        rate = lambda r, k: sum(q[0] for q in r["res"][k]) / len(r["res"][k])
         for k in names:
             d = [rate(r, k) - rate(r, names[0]) for r in v]
             mean = sum(d) / len(d)

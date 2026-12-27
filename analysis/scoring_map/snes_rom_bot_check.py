@@ -1,7 +1,7 @@
 """Checks of the SNES ROM bot (docs/ROM_BOT_PLAN.md step 8; builds by snes_rom_bot_build.py, with --trace for `play`).
 
-play ROM OUT.jsonl GAME [idle|alone|idle_home|alone_home][_tie] [FRAMES]: a one-player game from power-on, the bot joining by itself; pad 1 idle, or (alone) its team left to the
-  computer; _home: the bot at home. Every decision is worked out again in Python from what the brain saw: buttons, the whole state after it, and the pad words the
+play ROM OUT.jsonl GAME [idle|alone|goalie|idle_home|alone_home|goalie_home][_tie] [FRAMES]: a one-player game from power-on, the bot joining by itself; pad 1 idle, or (alone) its team left to the
+  computer, or (goalie) taking its goalie whenever the bot has the puck; _home: the bot at home. Every decision is worked out again in Python from what the brain saw: buttons, the whole state after it, and the pad words the
   game was given. Late game frames counted (TV frames in which no game frame began while the clock runs).
   _tie: from a tie at the 3rd period's last seconds on, through a minute of overtime and a season shootout to the end; skaters on the ice in overtime, the shootout's
   score, and pictures beside OUT.
@@ -97,7 +97,17 @@ def play(rom, out, n, mode="idle", frames=200000):
                 computer_only(m)
         elif mode.startswith("alone") and f >= hands:
             alone(m)
-        e.run(1)
+        press = []
+        if mode.startswith("goalie") and r["team"] in (0, 1):       # pad 1 takes its goalie (X) while the bot has the puck, and moves about
+            c, them = m.w(0x0AD9), r["team"]
+            if c < 24 and c // 12 == them:
+                gk = next((k for k in range(6 - 6 * them, 12 - 6 * them) if m.w(0x0F43 + 2 * k) == 0), None)
+                if gk is not None and not m.w(PFLAGS + 2 * gk) & 8:
+                    press = ["X"] if f % 12 < 3 else []
+                elif gk is not None:
+                    tot["frames he plays the goalie"] += 1
+                    press = [("LEFT", "RIGHT", "UP", "DOWN")[f // 20 * 7 % 4]]
+        e.run(1, hold=press)
         g = m.w(GAMEFRAMES)
         now = [any(m.w(PFLAGS + 2 * k) & 0x400 for k in range(6 * s, 6 * s + 6)) for s in (0, 1)]
         if now[0] and now[1] and not (fight[0] and fight[1]):
@@ -157,6 +167,7 @@ def play(rom, out, n, mode="idle", frames=200000):
                                               before=before, block=bytes(m.bw[0xC000:0xC1D0]).hex(), arr={a: getattr(twin, a)[:15] for a in ("X", "Y", "POS", "FLAGS", "ATTR", "FACE", "SHP", "VX", "VY")},
                                               inp={a: getattr(twin, a) for a in ("PZ", "ots", "ps", "owner", "ticks", "my0", "level")}))
                     tot["phase " + str(twin.phase)] += 1
+                    tot["a played goalie known"] += int(bool(state.get("played")))
                 for v in info["state"]:
                     setattr(twin, v, T.py65816.s16(state[v]))
                 late.append(got)
