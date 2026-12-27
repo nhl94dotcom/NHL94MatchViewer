@@ -241,6 +241,11 @@ goalie. NOSE4Web wants it as a patch: pieces of under 20,000 bytes that go anywh
 
 **On hold (2026-12-26):** the plan below rests on a "late goalie" who was not late (STUDY_NOTES "The late goalie, made late"); against one who is, the present deke scores on about 4 free runs in 10. First the chances in play again, with him put right.
 
+**Genesis, next (2026-12-27):** people's goals followed, as on the SNES. The trial gains 5.5 +- 1.7 goals per 100 chances on the computer's goalie and loses nothing on a late one (STUDY_NOTES "People's goals followed by the Genesis ROM bot").
+1. The rule into the twin (`rom_bot_brain.py`) and the search in 68000 assembly; late loops measured in the ROM first: if too many, the best 42 goals or fewer searched a frame.
+2. Whole games against the computer and the late goalie, old and new, the same game numbers.
+3. The usual checks, then a build for the user. For NOSE4Web's patch the 36 KB of goals need room of their own, apart from the block (under 8.3 KB now).
+
 **Next for the SNES bot, planned 2026-12-26, not started: a second deke, for a goalie a person plays.** The deke it has scores on the computer's goalie (about 1 in 3) and hardly ever on one who plays (8 of 396). The new one is
 used only once a goalie has been seen under a pad (the trial brain's `wise`), so play against the computer's goalie stays as it is.
 

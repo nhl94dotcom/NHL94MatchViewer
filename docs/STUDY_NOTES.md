@@ -15497,3 +15497,31 @@ The user played NOSE4Web's two trial ROMs and gave the OK; both bots are live on
   103,575 decisions in nine games at the four levels, none wrong, and 12,000 made up; every way into a game, Original (the bot stays out), the tied game's shootout and the menu line by real presses right.
 - **SNES (11958664; from Game Setup 0241ECFF):** the new build's bytes over the old build's, only in two banks, nothing else there changed. 66,548 decisions in six games, none wrong; no two late frames in a row; every level and way right;
   penalty shots 23 of 24 scored, 0 of 18 let in (`shots ... 3 shoot` gives no attempt on any build: another number).
+
+## People's goals followed by the Genesis ROM bot: a trial (2026-12-27, not in the ROM yet)
+
+ROM Bot 3.3's rules with `gen_play_frames.json`'s goals followed as the SNES ROM bot does it (`snes_rom_bot_plays.Library`: the two bots' scales are the same), whole numbers, its own deke and EA Special kept on clean free runs.
+`gen_attack_chances.py`, 300 frames, three dice each, goals for less against per 100 chances; standard errors by whole games.
+
+| First run (24 games) | Computer's goalie (588 chances) | Goalie 0.2 s (real) late (514) |
+|---|---|---|
+| ROM Bot 3.3 | 13.8 scored | 31.2 |
+| 85 goals, all searched each frame | +7.4 +- 1.6 | -0.1 +- 1.8 |
+| a sixth of them each frame | +7.1 +- 1.3 | -0.5 +- 1.6 |
+| a twelfth | +5.2 +- 1.3 | -0.7 +- 2.0 |
+
+- **Some goals are better to follow, and it holds:** the half ranked better in some games scored 30% and 32% in the others, the other half 18% and 24% (computer's goalie); 38% and 36% against 31% and 29% (late goalie).
+- **So the best 60 and 42 were tried on new games**, only every second frame of theirs searched:
+
+| Second run (24 new games) | Computer's goalie (445 chances) | Late goalie (390) |
+|---|---|---|
+| ROM Bot 3.3 | 13.4 scored | 27.4 |
+| 85 goals, a twelfth each frame | +3.2 +- 1.7 | +2.6 +- 2.2 |
+| **best 60, an eighth, every second frame** | **+5.5 +- 1.7** (19.0 scored) | +2.6 +- 1.8 |
+| best 42, a sixth, every second frame | +4.4 +- 1.7 | +2.8 +- 1.8 |
+| the same, free runs too in place of its own deke | +4.3 +- 1.8 | +1.0 +- 1.9 |
+
+- **The best 60 go forward** (`romhacks/rombot94/goals_kept.json`, 36 KB). Four versions were compared, so the true gain may be a little under the one shown.
+- **Time, an estimate, not measured in the ROM:** counted from the trial's own searches at about 44 processor cycles a measure compared: 11 raster lines a decision while following (99% within 28), 15 when looking for a start (99% within 25),
+  against 13 for a whole decision now and about 22 to spare with the speed-up. While following most other rules are skipped; while looking for a start the search comes on top. All 85 goals, a sixth each frame: 28 and 44 lines, too many.
+- **Not known yet:** whole games, late loops in the ROM, a person's goalie.
