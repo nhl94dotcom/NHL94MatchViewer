@@ -15554,4 +15554,8 @@ The trial above as it is (`rom_bot_brain.py` `follow()`, `NHL94_ROMBOT=3` for th
   (`snes_rom_bot_plays.genesis_rows`). None wrong in 25,000 made up and 131,000 in play, at every level, apart and together, in shootouts; with the speed-up, nine games each: late loops 7.6% against 8.2% for the bigger one (160,000 decisions each), lines a decision 16.05 against 16.32.
   On the original ROM: Expert B545A62B, Easy 1887EC3F, Medium 52CBA8A4, Hard 6969303A.
 - **NOSE4Web's trials with version $84** (the original with its fixes; CDL 12): the pieces byte for byte, hooks right, 88,471 decisions in play and 10,000 made up as the twin's, every way in, penalty shots both ways, shootouts.
-  A trap: CDL 12 comes to play a screen sooner, so `rom_bot_check.begin`'s last START can pause it: a check that waited for play waited for ever (it presses START once more now).
+  A trap: CDL 12 comes to play a screen sooner, so `rom_bot_check.begin`'s last START can pause it: a check that waited for play waited for ever (it presses START once more now, only when the game's loop stands still).
+- **NOSE4Web's trials with version $85 pass** (the original with its fixes 3F9B498C, CDL 12 6D1A6A21): both pieces byte for byte, 64,557 decisions in play and shootouts and 20,000 made up as the twin's, every way in, the bot's penalty shots on both, a person's on the original.
+  Both ROMs with the bot and the speed-up out are the same here and there.
+- **A trap NOSE4Web found: the bot taken out under the speed-up.** The speed-up's own copy of `updateplayers` holds the bot's pad 2 hook, so a ROM whose bot went first still calls the emptied block. Take the speed-up out first and put it back last;
+  `rom_bot_patch.py ... off` now stops if anything still calls the block.

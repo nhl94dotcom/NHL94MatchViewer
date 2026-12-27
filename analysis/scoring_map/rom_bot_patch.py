@@ -163,6 +163,9 @@ def put(folder, rom, base, level="0", grow=0, goals=None):
             r[a:a + len(h["old"]) // 2] = bytes.fromhex(h["old"])
         for a, x in parts:
             r[a:a + len(x)] = b"\xff" * len(x)
+        left = [hex(i) for i in range(0, len(r) - 5, 2) if r[i:i + 2] in (b"\x4e\xb9", b"\x4e\xf9")
+                and any(q <= int.from_bytes(r[i + 2:i + 6], "big") < q + len(x) for q, x in parts)]
+        assert not left, f"still called from {left}: the speed-up's copy of a hooked routine? Take the speed-up out first and put it back last"
     else:
         assert all(set(r[a:a + len(x)]) <= {0xFF} or set(r[a:a + len(x)]) <= {0} for a, x in parts), "no room there"
         for h in info["hooks"]:

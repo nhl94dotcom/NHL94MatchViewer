@@ -152,10 +152,13 @@ def begin(rom, game, folder, nop, seed=True, **options):
                 break
         else:
             raise AssertionError("never got into play")
-        if e.b(0xFFF7):                              # a ROM with fewer screens: the last START paused the game
+        if e.b(0xFFF7):                              # the opening's end, or, on a ROM with fewer screens, paused by the last START
             e.run(120)
-            e.run(4, hold=["START"])
-            e.run(200)
+            n = e.w(S.PROBE + 6)
+            e.run(60)
+            if e.b(0xFFF7) and e.w(S.PROBE + 6) == n:    # the game's loop stands still
+                e.run(4, hold=["START"])
+                e.run(200)
         e.screenshot(folder / f"start_{nop}.png")
         e.setl(0xD066, (0x2545F491 * (game + 1)) & 0xFFFFFFFF or 1)
     return e, sym
