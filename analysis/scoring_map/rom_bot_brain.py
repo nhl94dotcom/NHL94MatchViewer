@@ -17,7 +17,8 @@ DEKE = tuple(map(int, os.environ.get("NHL94_DEKE", "62,14").split(",")))     # t
 PS_DEKES = ((48, 4), (62, 10))                         # the same on a penalty shot: the second half the time if a person has the goalie
 # trials, off by default and not in the ROM (STUDY_NOTES "A night on the ROM bots' offence"); PRESS's last: 0 shoots, 1 on his forehand only, 2 a one-timer pass first, 3 the pass only, 4 the pass, then a shot only if shoot_ok
 PRESS = tuple(map(int, os.environ.get("NHL94_PRESS", "0,0,0,0,0").split(",")))     # one of theirs this near, from .. to out, this wide: he passes or shoots
-CROSS = int(os.environ.get("NHL94_CROSS", 0))           # trial: of 256, across the slot from the wing (0: 38 a strong shooter, 31)
+CUT_P = int(os.environ.get("NHL94_CUT_P", 96))          # of 256, a visit: the cross-crease cut, when he comes in on a wing with room
+CUT_OUT, CUT_WIDE, CUT_ROOM, CUT_V, CUT_MID, CUT_HOLD, CUT_VIN = (95, 175), (35, 125), 30, 384, 50, 8, (128, 560)     # begun from .. to out, how wide, nobody this near; speed across; where he meets the middle; frames of C; speed in
 OPEN = (1, 15, 26, 30)                               # trial: goalie on his side needed, room, the draw, how far across
 SLAP_P = int(os.environ.get("NHL94_SLAP_P", 115))      # of 256: a slot slapshot drawn (3: before the passes)
 LEVEL = int(os.environ.get("NHL94_ROMBOT_LEVEL", 0))    # the ROM's word: 0 Expert, 1 Original (the game's own computer), 2 Easy, 3 Medium, 4 Hard
@@ -27,7 +28,7 @@ UP, DOWN, LEFT, RIGHT, B, C, A = 1, 2, 4, 8, 16, 32, 64
 PADS = (UP, UP | RIGHT, RIGHT, DOWN | RIGHT, DOWN, DOWN | LEFT, LEFT, UP | LEFT)       # directions 0-7, 0 up, clockwise
 NET = 264
 NN_OUT, NN_ROOM, NN_KEEP = (40, 155), 15, 11            # people's goals followed: begun from .. to out, one of theirs no nearer; dropped with one this near
-FREE, CARRY, PASS, SHOT, WRIST, SLAP, DRIVE, SWING, DUMP, GOALIE, EA, EA2, FOLLOW, PRESS_ON = range(14)          # what the carrier is at
+FREE, CARRY, PASS, SHOT, WRIST, SLAP, DRIVE, SWING, DUMP, GOALIE, EA, EA2, FOLLOW, PRESS_ON, CUT = range(15)          # what the carrier is at
 G, OFF = 0, 255                                                                       # positions: goalie, off the ice
 # a hold's length by a random 0-31: 16 x its half-life count, -log2(1 - (i + .5) / 32)
 HOLD = (0, 1, 2, 3, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 17, 18, 20, 22, 24, 26, 28, 31, 33, 37, 41, 45, 51, 59, 71, 96)
@@ -68,8 +69,7 @@ class Brain:
         self.c_left = self.mate = self.passer = self.relief = 0
         self.lastx = self.lasty = self.stuck = 0
         self.hold = self.draws = self.shoot_ok = 0
-        self.drawn = self.plan = self.cross_slap = self.cross_side = self.plan_f = 0
-        self.cross_aim = -1                          # none
+        self.cut_seen = self.cut_side = self.cut_c = self.cut_f = 0
         self.open_shot = self.slap_aim = 0
         self.slap75 = -1                             # not drawn on this visit to the zone
         self.cycle = 0
@@ -343,6 +343,10 @@ class Brain:
                 return self.pass_to(k)
             if PRESS[4] < 3 or PRESS[4] == 4 and self.shoot_ok:
                 self.set(WRIST)                      # before the puck is taken off him
+        if CUT_P and not self.ps:
+            a = self.cut_play()
+            if a >= 0:
+                return a
         if VERSION > 3 and not self.ps:
             a = self.follow()
             if a >= 0:
@@ -572,18 +576,15 @@ class Brain:
     def wrist(self):
         m, g = self.m, self.g
         aim = (2 if self.s * g.x < 0 else 6) ^ (0 if self.s > 0 else 4)                 # the side he leaves
-        if self.cross_aim >= 0:
-            aim = self.cross_aim
         if self.open(8):                             # he is off the line: the side of the line he isn't on
             ny = self.s * NET - m.y
             c = (g.x - m.x) * ny + (g.y - m.y) * m.x
             aim = 6 if (c > 0) == (ny > 0) and c else 2
         if self.open_shot:
             aim = 4
-        if self.t < (12 if self.cross_aim >= 0 else 4):
+        if self.t < 4:
             return C | PADS[aim]
         self.shot("wrist")
-        self.cross_aim = -1
         return PADS[aim]
 
     def carry(self):
@@ -607,9 +608,6 @@ class Brain:
             k = self.front_mate()
             if k >= 0:
                 return self.pass_to(k)
-        a = self.cross_plan()
-        if a >= 0:
-            return a
         if 170 < ay < NET and abs(ax) >= 140:
             return self.view(dir8(-ax, max(0, 215 - ay) + 5))
         a = self.habits()
@@ -680,47 +678,38 @@ class Brain:
             self.shoot_ok = int(self.rnd() < 102 or self.draws >= 2)
         return -1
 
-    def cross_plan(self):
-        """On some visits to the zone: across the slot from the wing, then the shot at the side he comes from."""
-        ax, out, m, s = self.ax, self.out, self.m, self.s
-        if self.ay < 89:
-            self.plan = self.drawn = 0
-            return -1
-        strong = m.shp >= 18
-        if not self.drawn:
-            self.drawn, self.plan_f, self.cross_side = 1, self.frame, 0
-            self.plan = int(self.rnd() < (CROSS or (38 if strong else 31)))
-            self.cross_slap = int(self.plan and strong and self.rnd() < 154)
-        if not self.plan:
-            return -1
-        if self.since(self.plan_f) > 180:
-            self.plan = 0
-            return -1
-        side = 1 if ax >= 0 else -1
-        if not self.cross_side:
-            if abs(ax) >= 35 and 95 <= out <= 175:
-                self.cross_side = side
-            elif out < 95 or abs(ax) >= 35:
-                self.plan = 0
+    def cut_play(self):
+        """The cross-crease cut: in from the wing, across the slot so that he meets the middle CUT_MID out, the wrist shot from there on, aimed level the way he moves."""
+        ax, out = self.ax, self.out
+        if self.phase != CUT:
+            if self.ay < 89:
+                self.cut_seen = 0
                 return -1
-            else:
-                return self.view(dir8(side * 60 - ax, 30))
-        sx = self.cross_side
-        if out < 30:
-            self.plan = 0
+            if self.cut_seen or self.phase not in (CARRY, FOLLOW) or self.brk in (1, -1) or not (CUT_OUT[0] <= out <= CUT_OUT[1] and CUT_WIDE[0] <= abs(ax) <= CUT_WIDE[1]) \
+                    or self.near < CUT_ROOM or self.vya < 77 or self.g.pos != G:
+                return -1
+            self.cut_seen = 1                        # drawn once a visit to the zone
+            if self.rnd() >= CUT_P:
+                return -1
+            self.cut_c, self.cut_side, self.cut_f = 0, 1 if ax > 0 else -1, self.frame
+            self.set(CUT)
+        sx = self.cut_side
+        x, aim = ax * sx, 2 if -sx * self.s > 0 else 6               # still to go to the middle; the way he moves, on the screen
+        if self.cut_c:
+            self.cut_c += 1
+            if self.cut_c <= CUT_HOLD:
+                return C | PADS[aim]
+            self.shot("cut")
+            return PADS[aim]
+        if out < 28 or self.since(self.cut_f) > 120:
+            self.set(CARRY)
             return -1
-        if self.cross_slap and ax * sx < 30 and out < 120 and self.forehand() and self.slot():
-            self.set(SLAP)
-            self.slap_aim = self.far_side()
-            self.plan = self.cross_slap = 0
-            return C | PADS[self.slap_aim]
-        wx, wy = -sx * 384 - self.vxa, 346 - self.vya
-        a = 0 if hyp(wx, wy) < 31 else self.view(dir8(wx, wy))
-        if ax * sx < 0 and out < 95 and (ax * sx < -8 or self.open()):
-            self.set(WRIST)
-            self.cross_aim = 1 if self.vxa > 0 else 7
-            self.plan = 0
-        return a
+        if x <= 0:
+            self.cut_c = 1
+            return C | PADS[aim]
+        vin = max(CUT_VIN[0], min(CUT_VIN[1], div((out - CUT_MID) * CUT_V, max(8, x))))
+        wx, wy = -sx * CUT_V - self.vxa, vin - self.vya
+        return 0 if hyp(wx, wy) < 31 else self.view(dir8(wx, wy))
 
     def slot(self):
         return abs(self.ax) < 35 and 40 <= self.out <= 130

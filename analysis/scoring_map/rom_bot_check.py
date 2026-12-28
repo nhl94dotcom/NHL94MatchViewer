@@ -224,14 +224,14 @@ def layout():
 
 AT = layout()
 # rb... -> the twin's: signed bytes and words, the pass's skaters kept as records' addresses
-STATE = dict(Seed="seed", Frame="frame", T="t", Mate="mate", Passer="passer", LastX="lastx", LastY="lasty", Hold="hold", PlanF="plan_f",
+STATE = dict(Seed="seed", Frame="frame", T="t", Mate="mate", Passer="passer", LastX="lastx", LastY="lasty", Hold="hold", CutF="cut_f",
              GkOn="gk_on", GkTake="gk_take", PokeSeen="poke_seen", Poked="poked", BackC="back_c", SwitchB="switch_b",
              Faceoff="faceoff_f", GkWait="gk_wait", CbAt="cb_at", Waited="waited", Phase="phase", CLeft="c_left", Relief="relief",
-             Stuck="stuck", Draws="draws", ShootOK="shoot_ok", Drawn="drawn", Plan="plan", CrossSlap="cross_slap",
-             CrossSide="cross_side", CrossAim="cross_aim", OpenShot="open_shot", SlapAim="slap_aim", Slap75="slap75", Cycle="cycle",
+             Stuck="stuck", Draws="draws", ShootOK="shoot_ok", CutSeen="cut_seen", CutC="cut_c", CutSide="cut_side",
+             OpenShot="open_shot", SlapAim="slap_aim", Slap75="slap75", Cycle="cycle",
              GkN="gk_n", GkB="gk_b", BDown="b_down", PokePick="poke_pick", Cb="cb", EaF="ea_f", Ea="ea")
 BREAK = AT["Break"][0]                               # three of the twin's in one byte: brk, deked, stops
-UNSIGNED = {"Seed", "Frame", "PlanF", "GkOn", "GkTake", "PokeSeen", "Poked", "BackC", "SwitchB", "Faceoff", "CbAt", "EaF"}
+UNSIGNED = {"Seed", "Frame", "CutF", "GkOn", "GkTake", "PokeSeen", "Poked", "BackC", "SwitchB", "Faceoff", "CbAt", "EaF"}
 
 
 def state(e):
@@ -548,12 +548,12 @@ def situation(r):
     st = dict(seed=r.randint(0, 65535), frame=frame, t=r.choice((r.randint(0, 50), r.randint(0, 130), 29, 28, 59)), mate=base + r.randint(0, 5),
               passer=me if b(.8) else base + r.randint(0, 5), lastx=sk[me][0] + r.randint(-9, 9), lasty=sk[me][1] + r.randint(-9, 9),
               hold=r.randint(0, 120), waited=r.randint(0, 46), gk_wait=r.choice((0, 0, 0, 1, 900)), cb_at=(frame + r.choice((1, 1, 2, 4))) & 0xFFFF,
-              phase=r.choice((0, 1, 1, 1, 1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11)), c_left=r.choice((0, 0, 1, 3)), relief=b(), stuck=r.choice((0, 0, 1, 2)),
-              draws=r.randint(0, 2), shoot_ok=b(.7), drawn=b(.7), plan=b(.4), cross_slap=b(), cross_side=r.choice((-1, 0, 1)),
-              cross_aim=r.choice((-1, 1, 7)), open_shot=b(.2), slap_aim=r.choice((2, 6)), slap75=r.choice((-1, 0, 1)),
+              phase=r.choice((0, 1, 1, 1, 1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 14, 14)), c_left=r.choice((0, 0, 1, 3)), relief=b(), stuck=r.choice((0, 0, 1, 2)),
+              draws=r.randint(0, 2), shoot_ok=b(.7), cut_seen=b(.4), cut_c=r.choice((0, 0, 0, 1, 4, 7, 8)), cut_side=r.choice((-1, 1)),
+              open_shot=b(.2), slap_aim=r.choice((2, 6)), slap75=r.choice((-1, 0, 1)),
               cycle=r.choice((-1, 0, 1)), gk_n=r.choice((1, 39, 40)), gk_b=b(), b_down=b(), poke_pick=b(), cb=b(.3),
               brk=r.choice((0, 0, 1, 1, -1, -1, 3)), deked=b(.3), stops=r.randint(0, 3), level=r.choice((0, 0, 2, 3, 4)), ea=r.choice((0, 0, 1, 1, 2)))
-    for k in ("plan_f", "gk_on", "gk_take", "poke_seen", "poked", "back_c", "switch_b", "faceoff_f"):
+    for k in ("cut_f", "gk_on", "gk_take", "poke_seen", "poked", "back_c", "switch_b", "faceoff_f"):
         st[k] = near_by(frame)
     st["ea_f"] = (frame - r.choice((5, 30, 73, 74, 75, 76, 500))) & 0xFFFF
     if r.random() < .2 and sk[me][4]:                # a free run: in on their goalie, the others mostly behind
@@ -592,7 +592,7 @@ def situation(r):
         st["brk"] = r.choice((0, 0, 0, 3, 1, -1))
         prev = [q for q in genesis_rows()[1] if L.next[q] == p and L.goal[q] == L.goal[p] and not L.pad[q] & 128]
         st["nn_at"] = r.choice(prev) if prev and r.random() < .7 else r.choice([q for q in genesis_rows()[1] if not L.pad[q] & 128])
-    if st["phase"] >= 12:
+    if st["phase"] in (12, 13):
         L = genesis()
         st["nn_at"] = st["nn_at"] or 1 + r.randrange(L.lasts // 2)
         while st["nn_at"] not in genesis_rows()[1] or L.pad[st["nn_at"]] & 128:
@@ -628,7 +628,7 @@ def made_up(rom, seed, n=20000):
             tot["decisions checked"] += 1
             tot["as Python's"] += got == pad and not diff
             own = carrier in twin.mine
-            kind = ("puck: " + "free carry pass shot wrist slap drive swing dump goalie ea ea2 follow press".split()[st["phase"]]) if carrier == getattr(twin, "me", -2) \
+            kind = ("puck: " + "free carry pass shot wrist slap drive swing dump goalie ea ea2 follow press cut".split()[st["phase"]]) if carrier == getattr(twin, "me", -2) \
                 else "a mate has it" if own else "loose" if carrier < 0 else "theirs"
             lines.setdefault(kind, []).append((S.line(e.w(hv1)) - S.line(e.w(hv0))) % 262)
             if (got != pad or diff) and len(wrong) < 6:
@@ -657,15 +657,14 @@ def made_up(rom, seed, n=20000):
             v, (x, size) = st[name], AT[k]
             if k in ("Mate", "Passer"):
                 v = at + 12 * v
-                if st["phase"] >= 12:                # a followed goal's
+                if st["phase"] in (12, 13):          # a followed goal's
                     v = genesis_rows()[1][st["nn_at"]] if k == "Mate" else st["nn_seq"] | (st["nn_hand"] < 0) << 15
             if size == 2:
                 e.setw(x, v & 0xFFFF)
             else:
                 byte[x] = v & 0xFF
-        for x in sorted(byte):
-            if not x & 1:
-                e.setw(x, byte[x] << 8 | byte.get(x + 1, 0))
+        for x in sorted({q & ~1 for q in byte}):
+            e.setw(x, byte.get(x, 0) << 8 | byte.get(x + 1, 0))
         e.setw(RB + 8, carrier & 0xFFFF)
         e.setw(RB + 14, team << 8 | {0: 0, 1: 1, -1: 2, 3: 3}[st["brk"]] | st["deked"] << 2 | st["stops"] << 3)
         e.setw(AT["Level"][0], st["level"])

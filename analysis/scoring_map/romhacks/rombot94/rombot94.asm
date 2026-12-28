@@ -30,7 +30,7 @@ rbPasser	equ	rb+24					;w the next of its presses (bit 15: he shoots right)
 rbLastX		equ	rb+26					;w where he was 30 frames before
 rbLastY		equ	rb+28					;w
 rbHold		equ	rb+30					;w he decides again at this rbT
-rbPlanF		equ	rb+32					;w rbFrame when: the visit to the zone began
+rbCutF		equ	rb+32					;w rbFrame when: the cross-crease cut began
 rbGkOn		equ	rb+34					;w the goalie was his
 rbGkTake	equ	rb+36					;w B to take the goalie
 rbPokeSeen	equ	rb+38					;w a poke was near
@@ -47,11 +47,9 @@ rbRelief	equ	rb+56					;b 1 the pass is no one-timer
 rbStuck		equ	rb+57					;b
 rbDraws		equ	rb+58					;b
 rbShootOK	equ	rb+59					;b he may shoot
-rbDrawn		equ	rb+60					;b the visit's plan is drawn
-rbPlan		equ	rb+61					;b 1 across the slot
-rbCrossSlap	equ	rb+62					;b
-rbCrossSide	equ	rb+63					;b
-rbCrossAim	equ	rb+64					;b -1 none
+rbCutSeen	equ	rb+60					;b the cut is drawn, once a visit to the zone
+rbCutC		equ	rb+61					;b frames of its C so far
+rbCutSide	equ	rb+62					;b the side he came from: 1 right, -1 left, as seen
 rbOpenShot	equ	rb+65					;b
 rbSlapAim	equ	rb+66					;b
 rbSlap75	equ	rb+67					;b -1 not drawn
@@ -120,7 +118,6 @@ RomBotJoin								;the end of FigureJoy: movem / rts after this
 	clr.w	(rbEaF).w
 	clr.l	(rbLate).w
 	clr.l	(rbLate+4).w
-	move.b	#-1,(rbCrossAim).w
 	move.b	#-1,(rbSlap75).w
 .x	bsr.w	RomBotHuman
 	movem.l	(sp)+,d0-d3/a0-a1

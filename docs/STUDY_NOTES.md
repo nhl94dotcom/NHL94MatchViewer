@@ -15705,3 +15705,17 @@ A top player's remark on ROM Bot 4: its goalie slides past his post and skates i
   a fight) to 270.
 - **A corner that did not come up by itself:** the countdown set by hand to run out while both face-off menus are open. On, the top team's menu closes at once, it keeps its line without a choice, and the face-off's own timer
   (UpdateFaceoffLineChangeTimer, SetLCmode2) redraws the menu area over the box: seen for 1 frame. Off, the box stays until a line is picked.
+
+## The cross-crease goal in the ROM bots, rebuilt (2026-12-28; Genesis in the source for the next version, SNES dropped for now)
+
+The user: both bots should threaten it. Both had a cut across the slot that almost never came off: 18 games each, Genesis 485 visits to the zone, 53 cuts begun, 11 shots, 1 goal; SNES 402, 32, 3, 0. People: Genesis 0.87 tries a game,
+22 of 66 in; SNES 1.12, 32 of 126. Two faults: at the bottom net the old aim pointed back against his motion, and followed goals, passes and breakaways took over in mid-cut.
+
+- **The new cut** (`rom_bot_brain.py` cut_play, `brain94.asm` BrCut, a phase of its own): begun 95-175 out and 35-125 wide, coming in, nobody of theirs within 30; across at 1.5 units a frame, the speed in set so that he meets the middle
+  50 out; there C for 8 frames with the d-pad level, the way he moves. Drawn once a visit, 96 of 256. Where he crosses matters most: 74 out scored on 5% of the shots, 50 out on about 33%. Shooting back against the motion looked best in
+  one sweep and fell back in the next.
+- **Whole games** (24 a kind of opponent, paired; used on half the visits that suit it): the computer +0.42 +- 0.80 goals a game, 36 of 169 cuts in; the bot with a late goalie +0.29 +- 1.11, 47 of 135. On most of them (230 of 256):
+  -0.21 +- 0.81 and +0.58 +- 1.06. No gain shown, no harm shown: it is there for the threat. 96 of 256 itself has not been played in whole games.
+- **In the ROM:** 101,029 decisions in three games and 40,000 made-up ones (some 1,500 in the cut), all the twin's.
+- **SNES:** the same play, crossing 60 out (`brain.py` unchanged; the trial is not in the repo). Play-outs about level (+2.0 +- 5.9 in 100 against the computer, 0.0 +- 9.5 a late goalie), whole games worse if anything (12 each: -0.92 +- 0.86, 1 of 56 cuts
+  in; -0.92 +- 1.22, 7 of 42). Not put in.

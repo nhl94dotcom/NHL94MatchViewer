@@ -17,6 +17,7 @@ phEa		equ	10					;an EA Special's first shot, its follow-up
 phEa2		equ	11
 phFollow	equ	12					;a person's goal followed, its presses from the shot on
 phPress		equ	13
+phCut		equ	14					;the cross-crease cut
 btB		equ	16
 btC		equ	32
 
@@ -846,6 +847,9 @@ BrOffence
 	bsr.w	BrFree
 .115	btst	#0,(rbShot1).w
 	bne.s	.116
+	bsr.w	BrCut
+	tst.w	d0
+	bpl.w	.x
 	bsr.w	BrFollow
 	tst.w	d0
 	bpl.w	.x
@@ -1402,12 +1406,7 @@ BrWrist
 	bpl.s	.1
 	eor.w	#4,d4
 .1	moveq	#4,d5						;frames of C
-	move.b	(rbCrossAim).w,d0
-	bmi.s	.2
-	moveq	#0,d4
-	move.b	d0,d4
-	moveq	#12,d5
-.2	bsr.w	BrOffLine					;he is off the line: the side of it he isn't on
+	bsr.w	BrOffLine					;he is off the line: the side of it he isn't on
 	move.l	d0,d3
 	bpl.s	.3
 	neg.l	d0
@@ -1433,7 +1432,6 @@ BrWrist
 	rts
 .7	move.b	#phShot,(rbPhase).w
 	clr.w	(rbT).w
-	move.b	#-1,(rbCrossAim).w
 	rts
 
 ;	carrying it: d0 = -1 when what he is at has changed
@@ -1505,10 +1503,7 @@ BrCarry
 	beq.s	.4
 	moveq	#0,d0
 	bra.w	BrPassTo
-.4	bsr.w	BrCross
-	tst.w	d0
-	bpl.w	.x
-	bsr.w	BrAbsAX
+.4	bsr.w	BrAbsAX
 	cmp.w	#140,d0
 	blt.s	.6
 	move.w	rfAY(a6),d1
@@ -1899,120 +1894,121 @@ BrHabits							;people's carrying; -1 = he carries on
 .on	moveq	#-1,d0
 	rts
 
-BrCross								;the cut across the slot from the wing; -1 = not now
+BrCut								;the cross-crease cut: in from the wing, across the slot to meet the middle 50 out,
+	cmp.b	#phCut,(rbPhase).w				;the wrist shot from there on, level, the way he moves; -1 = not now
+	beq.w	.at
 	cmp.w	#89,rfAY(a6)
 	bge.s	.0
-	clr.b	(rbPlan).w
-	clr.b	(rbDrawn).w
+	clr.b	(rbCutSeen).w
 .no	moveq	#-1,d0
 	rts
-.0	tst.b	(rbDrawn).w
-	bne.s	.3
-	move.b	#1,(rbDrawn).w					;drawn once a visit to the zone
-	move.w	(rbFrame).w,(rbPlanF).w
-	clr.b	(rbCrossSide).w
-	clr.b	(rbPlan).w
-	clr.b	(rbCrossSlap).w
-	moveq	#31,d1
-	cmp.b	#18,rkShot(a4)
-	bcs.s	.1
-	moveq	#38,d1
-.1	bsr.w	BrRnd
-	cmp.w	d1,d0
-	bcc.s	.3
-	move.b	#1,(rbPlan).w
-	cmp.b	#18,rkShot(a4)
-	bcs.s	.3
-	bsr.w	BrRnd
-	cmp.w	#154,d0
-	bcc.s	.3
-	move.b	#1,(rbCrossSlap).w
-.3	tst.b	(rbPlan).w
-	beq.s	.no
-	move.w	(rbFrame).w,d0
-	sub.w	(rbPlanF).w,d0
-	cmp.w	#180,d0
-	bhi.s	.end
+.0	tst.b	(rbCutSeen).w
+	bne.s	.no
+	move.b	(rbPhase).w,d0
+	cmp.b	#phCarry,d0
+	beq.s	.1
+	cmp.b	#phFollow,d0
+	bne.s	.no
+.1	move.b	(rbBreak).w,d0					;its own deke and EA Special on a free run
+	and.b	#3,d0
+	subq.b	#1,d0
+	cmp.b	#2,d0
+	bcs.s	.no
 	move.w	rfOut(a6),d4
-	tst.b	(rbCrossSide).w
-	bne.s	.7
-	moveq	#1,d5
-	tst.w	rfAX(a6)
-	bpl.s	.4
-	moveq	#-1,d5
-.4	bsr.w	BrAbsAX
-	cmp.w	#35,d0
-	blt.s	.5
 	cmp.w	#95,d4
-	blt.s	.end
+	blt.s	.no
 	cmp.w	#175,d4
-	bgt.s	.end
-	move.b	d5,(rbCrossSide).w
-	bra.s	.7
-.5	cmp.w	#95,d4
-	blt.s	.end
-	muls	#60,d5						;to the wing first
-	sub.w	rfAX(a6),d5
-	move.w	d5,d0
-	moveq	#30,d1
-	bra.w	BrGoSeen
-.end	clr.b	(rbPlan).w
+	bgt.s	.no
+	bsr.w	BrAbsAX
+	cmp.w	#35,d0
+	blt.s	.no
+	cmp.w	#125,d0
+	bgt.s	.no
+	cmp.w	#30,rfNear(a6)
+	blt.s	.no
+	cmp.w	#77,rfVYA(a6)
+	blt.s	.no
+	tst.b	rkPos(a5)
+	bne.s	.no
+	move.b	#1,(rbCutSeen).w				;drawn once a visit to the zone
+	bsr.w	BrRnd
+	cmp.w	#96,d0
+	bcc.s	.no
+	clr.b	(rbCutC).w
+	moveq	#1,d0
+	tst.w	rfAX(a6)
+	bpl.s	.2
+	moveq	#-1,d0
+.2	move.b	d0,(rbCutSide).w
+	move.w	(rbFrame).w,(rbCutF).w
+	moveq	#phCut,d0
+	bsr.w	BrSet
+.at	tst.b	(rbCutC).w
+	beq.s	.4
+	addq.b	#1,(rbCutC).w
+	cmp.b	#8,(rbCutC).w
+	bls.s	.c
+	moveq	#phShot,d0
+	bsr.w	BrSet
+.aim	moveq	#2,d0						;the way he moves, on the screen
+	move.b	(rbCutSide).w,d1
+	tst.w	rfS(a6)
+	bpl.s	.3
+	neg.b	d1
+.3	tst.b	d1
+	bmi.w	BrPad
+	moveq	#6,d0
+	bra.w	BrPad
+.c	bsr.s	.aim
+	or.b	#btC,d0
+	rts
+.4	move.w	rfOut(a6),d0
+	cmp.w	#28,d0
+	blt.s	.drop
+	move.w	(rbFrame).w,d1
+	sub.w	(rbCutF).w,d1
+	cmp.w	#120,d1
+	bls.s	.5
+.drop	moveq	#phCarry,d0
+	bsr.w	BrSet
 	bra.w	.no
-.7	cmp.w	#30,d4
-	blt.s	.end
-	move.w	rfAX(a6),d5					;how far still on the side he came from
-	move.w	#384,d6
-	tst.b	(rbCrossSide).w
-	bmi.s	.8
-	neg.w	d6
-	bra.s	.9
-.8	neg.w	d5
-.9	tst.b	(rbCrossSlap).w
-	beq.s	.12
-	cmp.w	#30,d5
-	bge.s	.12
-	cmp.w	#120,d4
-	bge.s	.12
-	bsr.w	BrForehand
-	beq.s	.12
-	bsr.w	BrSlot
-	beq.s	.12
-	clr.b	(rbPlan).w
-	clr.b	(rbCrossSlap).w
-	bra.w	BrSlap
-.12	sub.w	rfVXA(a6),d6
-	move.w	#346,d7
-	sub.w	rfVYA(a6),d7
+.5	move.w	rfAX(a6),d1					;how far still to the middle
+	move.w	#-384,d2
+	tst.b	(rbCutSide).w
+	bpl.s	.6
+	neg.w	d1
+	neg.w	d2
+.6	tst.w	d1
+	bgt.s	.7
+	move.b	#1,(rbCutC).w
+	bra.s	.c
+.7	cmp.w	#8,d1
+	bge.s	.8
+	moveq	#8,d1
+.8	sub.w	#50,d0						;the speed in that meets it 50 out
+	muls	#384,d0
+	divs	d1,d0
+	cmp.w	#560,d0
+	ble.s	.9
+	move.w	#560,d0
+.9	cmp.w	#128,d0
+	bge.s	.10
+	move.w	#128,d0
+.10	sub.w	rfVYA(a6),d0
+	sub.w	rfVXA(a6),d2
+	move.w	d2,d6
+	move.w	d0,d7
 	move.w	d6,d0
 	move.w	d7,d1
 	bsr.w	BrHyp
 	move.w	d0,d1
 	moveq	#0,d0
 	cmp.w	#31,d1
-	bcs.s	.13
+	bcs.s	.x
 	move.w	d6,d0
 	move.w	d7,d1
-	bsr.w	BrGoSeen
-.13	move.w	d0,rfA(a6)
-	tst.w	d5
-	bpl.s	.16
-	cmp.w	#95,d4
-	bge.s	.16
-	cmp.w	#-8,d5
-	blt.s	.14
-	moveq	#5,d0
-	bsr.w	BrOpen
-	beq.s	.16
-.14	moveq	#phWrist,d0
-	bsr.w	BrSet
-	moveq	#7,d0
-	tst.w	rfVXA(a6)
-	ble.s	.15
-	moveq	#1,d0
-.15	move.b	d0,(rbCrossAim).w
-	clr.b	(rbPlan).w
-.16	move.w	rfA(a6),d0
-	rts
+	bra.w	BrGoSeen
+.x	rts
 
 BrSlap								;a slapshot at the far side
 	bsr.w	BrFarSide
