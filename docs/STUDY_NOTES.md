@@ -15631,4 +15631,6 @@ Against it (6 games each, pad 6 frames late), a game:
 
 - The step aside does nothing at any of the three timings; the pass does. Goals: no difference beyond the error in games this few, nor against the computer (4.5-0.5, 3.3 5.0-1.0; 4 games each).
 - **The checker is no stand-in for the user:** 3.3 beats it by 5 goals a game, and the user keeps it off their net without trouble. Only people's games can settle this.
-- `brain.py` (pressed, WIDE) is a trial, version byte 4: 34,884 decisions in the ROM, none wrong. Not released.
+- `brain.py` (pressed, WIDE) is version byte 4. **SNES ROM Bot 4** (2026-12-27): the user played it that night and likes it better than 3.3; released in its place, the same bytes as the trial.
+  The ROM AAACB4EF; `main` 17,527 bytes, C9D12D9B, 288 addresses; the goals' pieces and the hooks as 3.3's. 125,146 decisions in 16 games (every level, ties into shootouts, the patch in the original SA-1, World Cup, 2026-12 and NOSE4Web's own base), none wrong, never more than a frame late; every way in as 3.3; penalty shots 17 of 18 scored, 0 of 18 let in.
+  `main` is 744 bytes longer, so it no longer fits at $A5BCE9, its place in NOSE4Web's trials: room at $A68010.
