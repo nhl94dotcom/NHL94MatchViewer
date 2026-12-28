@@ -15594,3 +15594,18 @@ SNES ROM Bot 3.2 in its release ROM, 75 whole games recorded and converted as pe
 - **What it could be worth:** little against the computer: 0.85 goals against per 15 minutes in all, 0.37 of them after a puck lost there, 5 goals in 38 games after the goalie's bad passes. A person may make more of them: not known.
 - **Next, if wanted:** the goalie's pass played out from the same moments: waited with, to another teammate, or as it is.
 - **A trap:** a slice of a ctypes array is a list: copying the memory that way took 5.5 ms a frame, `ctypes.string_at` 0.09.
+
+### The goalie's pass played out (2026-12-27): a clearer lane loses fewer pucks
+
+`snes_goalie_pass.py run|report`: 413 moments the SNES ROM bot's goalie got the puck, 36 games (24 against the computer, 12 against a bot with a late goalie), each played out 450 frames (18.75 game seconds) under 2 seeds by six versions of the pass. The Python twin on the SA-1 build, not the ROM's own code. Per 100 moments, change from now, standard errors by game:
+
+| | Now | Held 20 frames at least | Lane 34 clear (now 22) | To the most room | Straightest for the d-pad | Held, lane 34 and straightest |
+|---|---|---|---|---|---|---|
+| The other side has the puck next | 22.4 | -4.5 +- 1.5 | -6.3 +- 1.2 | +0.7 +- 0.9 | -1.2 +- 1.1 | -6.8 +- 1.9 |
+| Shots against | 21.7 | -1.8 +- 2.0 | -5.2 +- 1.9 | -1.2 +- 1.3 | -2.1 +- 1.4 | -7.0 +- 2.4 |
+| Shots for | 29.1 | -1.6 +- 1.7 | -0.6 +- 1.3 | -2.8 +- 1.1 | -1.2 +- 1.5 | -2.9 +- 2.2 |
+| Net goals | 6.5 | -0.7 +- 1.1 | +1.1 +- 1.0 | +0.4 +- 1.0 | -1.0 +- 1.0 | +1.5 +- 1.6 |
+
+- **Lane 34** (no opponent within 34 of the pass's path or of the receiver) is the one to take: over a quarter fewer pucks lost, no shots given up for it, one number changed. All three together does no better beyond the error and may cost shots.
+- The fewer shots against are 2.7 standard errors, the best of several versions: likely, not certain. No change in goals is shown for any version.
+- Who gets the pass matters little, as in the rollouts of 2026-12-11. Not in the ROM yet.
