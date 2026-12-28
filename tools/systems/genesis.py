@@ -307,6 +307,10 @@ def find_rom(capture):
     # The helper copies the ROM out of the emulator into roms/ (named by its fingerprint); then RetroArch's ROM folder.
     candidates = sorted((ROOT / "roms").glob("*.bin")) + (sorted(DEFAULT_ROM.parent.glob(ROM_GLOB)) if DEFAULT_ROM.parent.exists() else [])
     for path in candidates:
+        # The helper's own copy goes by its name: a ROM of 1.5 MB (ROM Bot 4) ends inside the second megabyte, and
+        # what the emulator has after its end counts in the fingerprint but isn't in the file.
+        if path.stem.lower() == "_".join(stored).lower():
+            return path, "matched to the recording"
         data = path.read_bytes()
         # The recorder fingerprints the first megabyte and the second; a one-megabyte ROM has no second.
         if zlib.crc32(data[:0x100000]) == first and (len(data) <= 0x100000 or zlib.crc32(data[0x100000:0x200000]) == second):
