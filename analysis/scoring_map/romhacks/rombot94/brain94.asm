@@ -586,9 +586,31 @@ BrNetFront							;between the puck and the net's middle, 14 out
 	ble.s	.3
 	moveq	#11,d4
 .3	cmp.w	#-11,d4
-	bge.s	.4
+	bge.s	.5
 	moveq	#-11,d4
-.4	sub.w	rkX(a4),d4
+.5	move.w	rkVX(a4),d0						;by where he will be 8 frames on, or he slides past it
+	asr.w	#5,d0
+	sub.w	d0,d4
+	move.w	rkVY(a4),d0
+	asr.w	#5,d0
+	sub.w	d0,d5
+.4	move.w	rkX(a4),d0						;beside the net: out round the post, not into its side
+	bpl.s	.6
+	neg.w	d0
+.6	cmp.w	#18,d0
+	ble.s	.8
+	move.w	d6,d0
+	sub.w	rkY(a4),d0
+	moveq	#-1,d1
+	tst.w	d6
+	bpl.s	.7
+	neg.w	d0
+	moveq	#1,d1
+.7	cmp.w	#6,d0
+	bge.s	.8
+	moveq	#0,d0
+	bra.w	BrGo
+.8	sub.w	rkX(a4),d4
 	sub.w	rkY(a4),d5
 	move.w	d4,d0
 	move.w	d5,d1

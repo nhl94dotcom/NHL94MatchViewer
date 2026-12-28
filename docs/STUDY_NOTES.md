@@ -15681,3 +15681,13 @@ A player found that the second page of Player Stats isn't kept in the playoffs. 
 - Playoff Stats: every column, before a game and by itself after Exit Game (the end-of-game menu has no such item, in the original either), shows the saved numbers in order, times over 300:00 too; 6 or 7 frames a column, 53 for the first. Player Stats is the same picture for picture on both ROMs of a pair.
 - The rest of the save (records, saved lines, the playoff) the same byte for byte as without the option after the same games; only the other series' random results fell differently in some. Forced goals the same on both; none of the four has the automatic goal replay.
 - One corner no real game reaches: a game that adds nothing to the game's own totals (no shot, goal, penalty or check) keeps the same tag, so a reset before the save would count it twice.
+
+## The Genesis ROM bot's goalie against attacks from behind the net (2026-12-28; for the next version, not in 4.1)
+
+A top player's remark on ROM Bot 4: its goalie slides past his post and skates into the side of the net. So he did: he aimed at the post with no regard to his own speed, and once past it pushed straight at the net. `analysis/scoring_map/gen_behind_net.py`: the bot against an attacker who goes behind the net and comes out at a post or passes in front; each moment played out 300 frames by every version of the goalie on the same three dice, and the same on ordinary rushes.
+
+- **The rule now** (rom_bot_brain.py `net_front`, brain94.asm `BrNetFront`): beside the net (over 18 from the middle, less than 6 in front of its line) he first skates out in front of the line; with the puck at or behind the line he steers by where he will be 8 frames on.
+- 189 attacks from behind the net: goals 13.1 -> 3.2 in 100 (-9.9 +- 1.9); time behind the line 26.2% -> 1.5%, outside his post 38.4% -> 6.9%; attacks with 15 or more frames spent pushing at the net 9.9% -> none. 242 rushes: 18.5 -> 17.6 (-0.8 +- 0.5): no worse.
+- The way round alone: -4.2 +- 1.3 (261 attacks) and -6.9 +- 2.0. Steering by his speed on rushes too costs 5.9 to 6.9 +- 1.7 goals in 100: he is late to the carrier. Standing 8 instead of 11 from the middle at the post: no gain.
+- The attacker is scripted, so the size of the gain against people isn't known.
+- In the ROM: 94,424 decisions in three whole games and 40,000 made-up situations, all as the twin's (with either half of the rule switched off in the twin they part, so the new code is reached); a decision's cost as before. The twin is now ahead of 4.1: check 4.1 with the twin of commit 85fdbea or earlier.

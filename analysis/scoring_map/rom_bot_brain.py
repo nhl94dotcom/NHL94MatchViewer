@@ -57,6 +57,7 @@ class Sk:
     __slots__ = ("x", "y", "vx", "vy", "anim", "pos", "flags", "face", "left", "shp", "wt", "k")
 
 PR_P, PR_LO, PR_HI, PR_FAR, PR_OUT, EV_P, PR_ZONE, WIDE, PR_LANE = 0, 4, 16, 70, 60, 0, 999, 999, 0      # trial: of 256, the puck to a free mate (or a step aside) when a checker is this many frames away
+GK_ROUND, GK_LPOST = 6, 8          # his goalie: beside the net, first out in front of its line by this much; at the post, steered by where he will be this many frames on
 
 
 class Brain:
@@ -235,10 +236,13 @@ class Brain:
         L = hyp(dx, dy) or 1
         d = min(depth, L >> 1)
         tx, ty = div(d * dx, L), ny + div(d * dy, L)
-        sn = 1 if ny > 0 else -1
+        sn, lead = 1 if ny > 0 else -1, 0
         if post and sn * (ny - pk.y) < 8:            # at or behind the goal line: the post
             tx, ty = max(-11, min(11, pk.x)), ny - sn * 4
-        tx, ty = tx - m.x, ty - m.y
+            lead = GK_LPOST
+        if GK_ROUND and abs(m.x) > 18 and sn * (ny - m.y) < GK_ROUND:       # beside the net: round the post, not into its side
+            return self.go(0, -sn)
+        tx, ty = tx - m.x - (lead * m.vx >> 8), ty - m.y - (lead * m.vy >> 8)
         return 0 if hyp(tx, ty) <= 2 else self.go(tx, ty)
 
     def goalie_pass(self):
