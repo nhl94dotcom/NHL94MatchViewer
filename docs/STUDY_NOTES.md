@@ -15613,3 +15613,22 @@ SNES ROM Bot 3.2 in its release ROM, 75 whole games recorded and converted as pe
   Every way in, each Difficulty, overtime, the shootout and the end screens as 3.2; penalty shots as 3.2 (11 of 12 scored, 0 of 18 let in). Only two of the six games had goalie passes (681 decisions). The gain itself is measured in the trial above, not again in the ROM.
 - **The release and the patch for NOSE4Web:** the ROM AE6B307F; `main` 16,783 bytes, D3277817, version byte 3; the goals' pieces, the hooks and the address lists as 3.2's. The patch played in the original SA-1 (Expert, Easy, Medium, Hard), World Cup and 2026-12: 41,858 decisions, 1,109 of them the goalie's passes, none wrong.
 - **NOSE4Web's trial ROM with 3.3 passes** (original SA-1 build, its fixes without hot / cold's; 2B4C2B8C): our tool's output byte for byte, five bytes from the 3.2 trial (our three and the checksum's low bytes); 71,217 decisions in six games, two of them ties, none wrong, 1,312 the goalie's passes; exhibition, two people (the bot stays out), playoffs, Shootout mode, the demo and leaving a game right; penalty shots 12 of 12 scored, 0 of 6 let in. Without the bot it is the 3.2 trial's ROM, so hot / cold is the original's as checked then.
+
+## The user's first games against the SNES ROM bot, 3.3 (2026-12-27): soft shots from the side, few one-timers, easy to check
+
+The user had not played 3 to 3.2. What they saw, looked for in games of the Python twin (`snes_attack_ledger.py play`, opponents the computer, the bot with a late goalie, the bot 0.2 s (real) late):
+- **Soft shots from the side:** its own deke shot from 45 or more off the middle went in on 0 of 16 tries (6 games each of three opponents). Shots begun out there: 1.3 to 3.2 a game.
+- **One-timers:** 1.7 to 3.5 attempts a game not from a carried puck (tips and rebounds among them); people in recorded games 4.4 one-timers a side per 15:00, 32% of their shots. The followed goals (13.5 to 13.7 tries a game) came before the look for a pass.
+- **Checks:** neither ROM bot avoids them. The user: "I just slam a C check into the guy who's skating in a straight line. Works most of the time." `snes_hard_checker.py` (huntN) plays that way.
+
+Against it (6 games each, pad 6 frames late), a game:
+
+| | 3.3 | A step square to his line (4-8, 4-16, 4-26 frames before) | The puck to a free mate, 4-16 frames before | That, and no shots from 45 or more off the middle |
+|---|---|---|---|---|
+| Knocked or taken off the puck | 19.2 | 18.5, 20.3, 24.5 | 14.0 | 14.2 |
+| One-timers, tips, rebounds | 2.2 | 1.7, 3.0, 2.7 | 6.2 | 7.5 |
+| Goals for and against | 6.0-0.8 | 5.8-1.0, 4.0-0.5, 5.8-0.3 | 6.7-0.8 | 7.5-0.3 |
+
+- The step aside does nothing at any of the three timings; the pass does. Goals: no difference beyond the error in games this few, nor against the computer (4.5-0.5, 3.3 5.0-1.0; 4 games each).
+- **The checker is no stand-in for the user:** 3.3 beats it by 5 goals a game, and the user keeps it off their net without trouble. Only people's games can settle this.
+- `brain.py` (pressed, WIDE) is a trial, version byte 4: 34,884 decisions in the ROM, none wrong. Not released.

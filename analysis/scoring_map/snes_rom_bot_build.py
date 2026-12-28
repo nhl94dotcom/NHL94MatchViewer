@@ -14,7 +14,7 @@ import py65816
 import snes_rom_bot_plays
 
 HERE = Path(__file__).resolve().parent / "romhacks" / "rombot94s"
-VERSION, RAM, RAMEND, TRACE, BANK = 3, 0xC000, 0xC1D0, 0xC200, 0xB98000
+VERSION, RAM, RAMEND, TRACE, BANK = 4, 0xC000, 0xC1D0, 0xC200, 0xB98000
 PIECES = 0xBA8000, 0xBB8000, 0xBC8000               # the goals followed, find.asm
 OWN = dict(rbOn=0xC1D0, rbTeam=0xC1D2, rbLast=0xC1D4, rbOut=0xC1D6, rbCount=0xC1D8, rbPad=0xC1DA, rbAt=0xC1DC, rbLate=0xC1E0, rbMenu=0xC1F0)       # to $C1F1
 

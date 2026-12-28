@@ -498,6 +498,38 @@ def pass_to(k, rel):
     return B | go(X[k] - mx, Y[k] - my)
 
 
+# 2026-12-27, the user: easy to check, soft shots from the side, few one-timers
+WIDE, PRESSURE = 45, 180
+
+
+def pressed():
+    """A checker is 4 to 16 frames away: the puck to a mate who is free, most times."""
+    best = 0
+    for o in range(th0, th0 + 6):
+        if o == gi or POS[o] <= 0:
+            continue
+        rx = X[o] - mx
+        ry = Y[o] - my
+        d = hyp(rx, ry)
+        if d >= 70 or d == 0:
+            continue
+        c: "long" = rx * (mvx - VX[o]) + ry * (mvy - VY[o])
+        if c <= 307 * d:                                    # closing at 1.2 a frame or more
+            continue
+        w = div(c, d)
+        d = max(0, d - 18) << 8
+        if d >= 4 * w and d < 17 * w:
+            best = 1
+    if not best or rnd() >= PRESSURE:
+        return -1
+    k = open_mate() if ay > 89 else -1
+    if k < 0:
+        k = relief_mate()
+    if k < 0:
+        return -1
+    return pass_to(k, 0 if ay > 89 else 1)
+
+
 def offence():
     global ax, ay, vxa, vya, out, open_shot, slap75, lastx, lasty, stuck, brk, near, ahead, t, phase, deked, played
     if s > 0:
@@ -522,6 +554,10 @@ def offence():
     ahead = s * (Y[nk] - my) > -5
     if FLAGS[gi] & 8 and not ps:
         played = 1
+    if not ps and out > 60 and (phase == CARRY or phase == FREE or phase == FOLLOW or phase == DRIVE):
+        a = pressed()
+        if a >= 0:
+            return a
     if NN and not ps:
         a = follow()
         if a >= 0:
@@ -566,6 +602,10 @@ def offence():
     if phase == SWING:
         if t < DEKE_A:
             return side(7)
+        if t == DEKE_A and abs(ax) >= WIDE and not ps:      # too far to the side for it
+            start(CARRY)
+            brk = 3
+            return view(2 if ax < 0 else 6)
         if t < DEKE_A + DEKE_LEN:
             return C | side(7)
         deked = 1
@@ -863,6 +903,10 @@ def follow():
     nn_q4 = byte(turn(s * X[gi]) << 1)
     nn_q5 = byte(turn(s * (px - mx)))
     if not nn_find(on, umod(frame & 32767, LISTS)):
+        if on:
+            start(CARRY)
+        return -1
+    if nn_pad & 128 and abs(ax) >= WIDE:
         if on:
             start(CARRY)
         return -1

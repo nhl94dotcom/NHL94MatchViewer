@@ -3,7 +3,7 @@ came of it, every attempt at the net with where it left from, how it was set up,
 
 python snes_attack_ledger.py play ROM OUT.jsonl GAME ATTACKER OPPONENT
   ATTACKER: a brain.py file, - (the repository's) or site (the website's SNES Bot 9), on pad 2 (home in odd games)
-  OPPONENT on pad 1: cpu (the computer), bot (the repository's ROM bot), gkN (its goalie's moves N frames late) or lagN (the same bot, its pad N frames late: 12 = 0.2 s real, a person's reaction)
+  OPPONENT on pad 1: huntN (a hard checker, snes_hard_checker.py, its pad N frames late), cpu (the computer), bot (the repository's ROM bot), gkN (its goalie's moves N frames late) or lagN (the same bot, its pad N frames late: 12 = 0.2 s real, a person's reaction)
 python snes_attack_ledger.py report OUT.jsonl ...
 python snes_attack_ledger.py chances ROM OUT.jsonl GAME MINUTES cpu|bot|gkN NAME=BRAIN[,CONSTANT=VALUE...] ...     at each chance in a game (the first brain's
   carrier 55 to 150 out, coming in, nobody within 15) the same moment is played out 200 frames by every version, three dice each; states in memory only.
@@ -43,13 +43,20 @@ def play(rom, out, n, one, two):
     a = R.SnesBot(t, R.VERSION) if site else brain(t, n, one)       # BRAIN,NAME=VALUE...: its constants changed
     ev = []
     if not site:
-        a.event = ev.append
+        acts = []                                        # every shot begun and every pass, on goal or not: (frame, what, out, x)
+        a.event = lambda k: (ev.append(k), acts.append((a.frame, min(4, k), a.out, a.ax)))
+        was_pass = a.pass_to
+        a.pass_to = lambda k, rel: (acts.append((a.frame, "relief pass" if rel else "one-timer pass", a.out, a.ax)), was_pass(k, rel))[1]
     b = None if two == "cpu" else T.new(1 - t, n * 91 + 7)
-    late = deque([[]] * (int(two[3:]) if two.startswith("lag") else int(two[2:]) if two.startswith("gk") else 0))      # lagN: the whole pad late; gkN: the goalie's moves
+    if two.startswith("hunt"):
+        import snes_hard_checker
+        snes_hard_checker.make(b)
+    late = deque([[]] * (int(two[3:]) if two.startswith("lag") else int(two[4:]) if two.startswith("hunt") else int(two[2:]) if two.startswith("gk") else 0))      # lagN: the whole pad late; gkN: the goalie's moves
     per = lambda q, base=R.GOALS_P: sum(m.w(base + 4 * p + 2 * q) for p in range(3))
     mine, theirs = range(6 * t, 6 * t + 6), range(6 - 6 * t, 12 - 6 * t)
     goals, shots, tries, ents = [0, 0], 0, [], []
     was, got, now, still, last, frames = 24, 0, None, 0, None, 0
+    lost, carried, downs, down = Counter(), 0, 0, [0] * 12
     for f in range(150000):
         h1, h2 = [], []
         if b is None:
@@ -76,6 +83,14 @@ def play(rom, out, n, one, two):
                 h1 = was_h if mind else h1
         e.run(1, hold=h1, hold2=h2)
         c = m.w(V.PUCKC)
+        if live:
+            if was < 24 and was // 2 in mine and m.w(V.POSITION + was):
+                carried += 1
+                if c != was and a.phase != getattr(a, "PASS", 2) and a.phase not in (a.SHOT, a.WRIST, a.SLAP, a.DUMP, a.PRESS):       # gone, and no pass or shot of his
+                    px, py = V.sw(m, V.XPOS + was), V.sw(m, V.YPOS + was)
+                    if any(abs(V.sw(m, V.XPOS + 2 * k) - px) + abs(V.sw(m, V.YPOS + 2 * k) - py) < 40 for k in theirs):
+                        y = (1 if V.sw(m, V.YPOS + 2 * next(k for k in theirs if m.w(V.POSITION + 2 * k) == 0)) > 0 else -1) * py if any(m.w(V.POSITION + 2 * k) == 0 for k in theirs) else 0
+                        lost["def" if y < -89 else "neu" if y <= 89 else "att"] += 1
         gk = next((k for k in theirs if m.w(V.POSITION + 2 * k) == 0), None)
         if gk is not None and live:
             s = 1 if V.sw(m, V.YPOS + 2 * gk) > 0 else -1
@@ -142,7 +157,7 @@ def play(rom, out, n, one, two):
             lowload.breathe()
     with open(out, "a") as h:
         h.write(json.dumps(dict(game=n, one=one.replace("\\", "/").split("/")[-1], two=two, goals=[goals[t], goals[1 - t]], shots=[per(t, R.SHOTS_P), per(1 - t, R.SHOTS_P)],
-                                tries=tries, entries=ents, frames=frames, done=m.w(R.GSP) >= 3)) + "\n")
+                                acts=[] if site else acts, off=dict(lost), carried=carried, tries=tries, entries=ents, frames=frames, done=m.w(R.GSP) >= 3)) + "\n")
 
 
 play.v = None
