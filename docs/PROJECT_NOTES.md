@@ -72,6 +72,9 @@ By hand:
    colours, the centre-ice logo and the player sprites all come from the ROM that was played. The recorder stores
    a fingerprint of that ROM in `capture.json` (CRC-32 of its first and second megabytes) and the converter looks
    for the matching `.bin` beside the default ROM; captures without a fingerprint are assumed to be `nhl94.bin`.
+   The helper's own copy in `roms/` goes by its name (2026-12-28): a 1.5 MB ROM (ROM Bot 3 and later) ends inside the
+   second megabyte, so its file never gave the recorded fingerprint and 0.1.1 didn't find it. Tested with the packaged
+   helper on a whole live game of ROM Bot 4.1.
    `--rom` overrides; `--home` / `--away` override the team names. Confirmed working on `capture5_league30`.
 3. Watch: open `viewer.html` and choose or drop the match file, or open `viewer.html?match=<folder>` directly
    (`&t=<seconds>` starts at that point). Space plays/pauses; arrow keys step 1 s (5 s with Shift).
