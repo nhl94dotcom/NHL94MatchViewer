@@ -469,7 +469,7 @@ def goalie_pass():
                 continue
             r = dist(o, X[k], Y[k])
             room = min(room, r)
-            if r < 22 or dist(o, mx, my) < 22 or on_path(o, dx, dy, L, 22):
+            if r < 34 or dist(o, mx, my) < 22 or on_path(o, dx, dy, L, 34):
                 clear = 0
         u = Y[k] if my < 0 else -Y[k]
         if clear and u > far:
