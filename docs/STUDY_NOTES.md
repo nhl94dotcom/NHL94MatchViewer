@@ -15691,3 +15691,17 @@ A top player's remark on ROM Bot 4: its goalie slides past his post and skates i
 - The way round alone: -4.2 +- 1.3 (261 attacks) and -6.9 +- 2.0. Steering by his speed on rushes too costs 5.9 to 6.9 +- 1.7 goals in 100: he is late to the carrier. Standing 8 instead of 11 from the middle at the post: no gain.
 - The attacker is scripted, so the size of the gain against people isn't known.
 - In the ROM: 94,424 decisions in three whole games and 40,000 made-up situations, all as the twin's (with either half of the rule switched off in the twin they part, so the new code is reached); a decision's cost as before. The twin is now ahead of 4.1: check 4.1 with the twin of commit 85fdbea or earlier.
+
+## Two Genesis fixes from NOSE4Web: Record Holders without save memory, the injury box over a line change menu (2026-12-28)
+
+`gen_injury_menu_check.py`; four builds (the original and a 3 MB fighting build, both fixes on and off). Both fixes work.
+
+- **Record Holders without save memory** (scratch copies with the save memory put out of the game's reach; ValidSRAM $D458 = $FFxx): off, "ILLEGAL INSTRUCTION" on both builds as the screen opens; on, the menu stays,
+  its cursor moves and the game goes on. With save memory, empty or with seven made-up records: all pages the same picture on and off. On ROMs over 2 MB the core gives save memory whatever address the header says: the
+  header's RA itself has to go.
+- **The injury box** (countdown $C3EC, the fix at CheckInjury's jump): it closes the menu of the team at the top as the box is drawn. The carrier opens the menu with A, is hurt, the box comes, a line is picked: on, whole
+  37 of 37; off, 28 cells of its right end gone 32 of 32. Either team at the top, periods 1 and 2; the bottom team's menu stays open; the pads move their skaters; both menus open and close at the next face-off.
+- **An injury always stops play** (penalties on or off), and the box comes before the face-off menus: 345 body-check injuries and 17 from fights, no menu of a face-off open in any. The box then stays about 150 frames (after
+  a fight) to 270.
+- **A corner that did not come up by itself:** the countdown set by hand to run out while both face-off menus are open. On, the top team's menu closes at once, it keeps its line without a choice, and the face-off's own timer
+  (UpdateFaceoffLineChangeTimer, SetLCmode2) redraws the menu area over the box: seen for 1 frame. Off, the box stays until a line is picked.
