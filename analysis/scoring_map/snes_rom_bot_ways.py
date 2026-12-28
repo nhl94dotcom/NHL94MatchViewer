@@ -129,6 +129,9 @@ def shots(rom, out, n, case, variant="bot", *_):
         who = lambda q: next((k for k in q if m.w(P.PLAYERPAD + 2 * k) < 0x8000 and m.w(P.POSITION + 2 * k)), None) \
             or next(k for k in q if m.w(P.POSITION + 2 * k) == 4 or m.w(P.POSITION + 2 * k))
         shooter, fouler = who(ks), who(ds)
+        if case == "shoot" and m.w(P.PLAYERPAD + 2 * shooter) >= 0x8000:
+            print("the bot's pad has no skater here: the computer would take the shot")
+            return
         if variant == "cpu":
             computer_only(m)
         pp = m.w(P.PLAYERPAD + 2 * shooter)
