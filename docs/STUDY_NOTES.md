@@ -15569,7 +15569,7 @@ The trial above as it is (`rom_bot_brain.py` `follow()`, `NHL94_ROMBOT=3` for th
 | Easy | 33 | 2.27 | 1.55 | +0.73 +- 0.35 | 20 / 9 / 4 | 10.0 to 13.0 |
 
   2,843,043 decisions at the three easier levels, none wrong. Each level is over a goal a game from the next (Expert in those 33: +5.00).
-- **The release, ROM Bot 4 with fixes (E63E60D5)**, a patch for the original ROM: 3.3's release with the smaller block in, nothing else changed. NOSE4Web's site has the bot live since 2026-12-27, with the user's OK. 103,226 decisions in play and shootouts at four levels and 12,000 made up, none wrong;
+- **The release, ROM Bot 4 with fixes (D518BD15; first made as E63E60D5, whose startup credit still said "ROM Bot 3 by": that digit and the header's checksum are all that differ)**, a patch for the original ROM: 3.3's release with the smaller block in, nothing else changed. NOSE4Web's site has the bot live since 2026-12-27, with the user's OK. 103,226 decisions in play and shootouts at four levels and 12,000 made up, none wrong;
   every way in, Original, penalty shots both ways, the pages after a game. **A false alarm in the check:** at the easier levels some 70 buttons in a shootout seemed not to be the ones of 8, 4 or 2 decisions before (3.3 the same): the bot's count begins again at a shootout, and the check still held the old decisions under those numbers. It forgets them now: none.
 
 ## The SNES ROM bot's rushes against people's (2026-12-27): they don't break down; its own end does
