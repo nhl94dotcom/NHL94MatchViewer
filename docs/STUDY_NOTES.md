@@ -15659,3 +15659,13 @@ What helped SNES ROM Bot 4, tried on ROM Bot 4 (Genesis) by its Python twin: `ge
 - The user hadn't asked for the weight bug / C-then-B fix (it came with NOSE4Web's recommended set) and wants checking as in the original; NOSE4Web no longer recommends it, it stays an option. The hot / cold fix stays in on the Genesis. On the SNES it changes far more, so it stays out of the SNES bot ROMs by default.
 - **4.1 (EB1C2D94) against 4 (D518BD15):** $13D70 `asl.w #1,d0` again (4E71 -> E340), the credit "ROM Bot 4.1", the header's checksum; nothing else. The credit lost its "by": the longer number had to fit the same place.
 - Four whole games (the person's team left to the computer): the bot 5-2, 8-1, 5-2 and 2-2, with more checks than the other side in each. 122,008 decisions and 8,900 in a shootout, all as the twin's. The bot chooses C or CB by the weights, a rule made for the original's checking.
+- **By level without the weight bug fix** (33 games a level against the computer, the same matchups as the published ones, which had it):
+
+| Level | With the fix | Without | Change |
+|---|---|---|---|
+| Expert | +5.00 +- 0.47 | +4.91 +- 0.49 | -0.09 +- 0.67 |
+| Hard | +3.45 +- 0.35 | +3.52 +- 0.40 | +0.06 +- 0.49 |
+| Medium | +2.24 +- 0.40 | +3.06 +- 0.53 | +0.82 +- 0.55 |
+| Easy | +0.73 +- 0.35 | +0.67 +- 0.42 | -0.06 +- 0.49 |
+
+  Goals for and against without it: 6.15-1.24, 4.85-1.33, 4.79-1.73, 2.70-2.03. No difference beyond chance. Four games played first had looked like a loss of 3.75 a game: chance.
