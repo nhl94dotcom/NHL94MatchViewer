@@ -15637,3 +15637,19 @@ Against it (6 games each, pad 6 frames late), a game:
   **Penalty shots, corrected:** 17 of 18 came from three starting points of six tries each, nearly the same try six times. From 10 and 11 starting points, two tries each: version 4 12 of 20, 3.3 14 of 22 (NOSE4Web's trials). The two versions' rules there are the same (90,000 made-up decisions).
   `snes_rom_bot_ways.py shots` also counted shots the computer took, when the bot's pad had no skater at the start; it leaves those out now.
   NOSE4Web's trial (0F9999C4; main $A3BB89, goals3 $A5BA39) passed: byte for byte our patch, 52,209 decisions in a logging copy (main elsewhere), none wrong; main moved, 18,000 frames on the same presses play the same; every way in right.
+
+## The Genesis ROM bot against a hard checker: passing before the check doesn't pay (2026-12-28)
+
+What helped SNES ROM Bot 4, tried on ROM Bot 4 (Genesis) by its Python twin: `gen_check_games.py`, whole games against a pad that skates to where the carrier will be and presses C (huntN, here 6 frames late). As it is, ROM Bot 4 wins 7.4-1.5 and is taken off the puck 23 times a game, half of them in the attacking zone (16 games). Changes on the same games (rom_bot_brain.py's PR_ constants, off by default, not in the ROM):
+
+| | Games | Taken off the puck | Goals for | Goals against |
+|---|---|---|---|---|
+| Passes 2-9 frames before the check | 16 | -5.8 +- 1.3 | -0.9 +- 0.8 | +0.9 +- 0.4 |
+| The same, in the attacking zone only one-timer passes | 16 | -5.1 +- 1.1 | -1.4 +- 0.8 | +1.2 +- 0.4 |
+| That, and no dekes or copied goals finished 45 or more off the middle | 16 | -4.4 +- 1.4 | -0.9 +- 0.8 | +1.1 +- 0.4 |
+| Passes 8-26 frames before | 12 | -3.1 +- 1.5 | 0.0 +- 1.2 | +0.4 +- 0.6 |
+| 8-26 frames, only through lanes still open as the puck goes by | 12 | -5.1 +- 1.2 | -0.3 +- 0.8 | +1.0 +- 0.5 |
+
+- **Why:** the other side gets 33% of the passes made 2-9 frames before the check, about 7 a game, against some 6 hits avoided; 26% of those made 8-26 before, 20% through the open lanes. The bot's own unhurried passes: 19%.
+- A step square to the checker's line: 13.9 times off the puck a minute carried against 14.3, 5.8-2.5 against 9.0-0.8 in goals (4 games): no use here either.
+- Nothing changed in the ROM. The checker is no person: 6 goals a game worse than the bot. The user hasn't said the Genesis bot is as easy to check as the SNES one; recorded games would show it.

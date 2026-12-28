@@ -56,6 +56,8 @@ def div(a, b):
 class Sk:
     __slots__ = ("x", "y", "vx", "vy", "anim", "pos", "flags", "face", "left", "shp", "wt", "k")
 
+PR_P, PR_LO, PR_HI, PR_FAR, PR_OUT, EV_P, PR_ZONE, WIDE, PR_LANE = 0, 4, 16, 70, 60, 0, 999, 999, 0      # trial: of 256, the puck to a free mate (or a step aside) when a checker is this many frames away
+
 
 class Brain:
     def __init__(self, team, seed=1):
@@ -78,6 +80,8 @@ class Brain:
         self.gk_n = self.gk_wait = self.gk_b = self.b_down = self.poke_pick = self.cb_at = self.cb = self.waited = 0
         self.nn_at = self.nn_seq = 0                 # the recorded frame followed; the next of its goal's presses
         self.nn_hand = 1                             # 1 he shoots left, as every recorded shooter is turned to
+        self.ev_f, self.ev_d = 0, 0
+        self.why = 0
         self.events = None                           # the harness's only: shots by kind
 
     # ---- small things
@@ -312,6 +316,10 @@ class Brain:
                 if d < self.near:
                     self.near, nk = d, o
         self.ahead = s * (sk[nk].y - m.y) > -5
+        if (PR_P or EV_P) and not self.ps and out > PR_OUT and self.phase in (CARRY, FOLLOW, DRIVE):
+            a = self.pressed()
+            if a >= 0:
+                return a
         if self.phase == CARRY and VERSION > 1:
             if not self.alone():
                 self.brk = 0
@@ -345,6 +353,10 @@ class Brain:
             self.set(SWING)
         if self.phase == SWING:                      # the deke: across, then the shot back
             lag = self.cut()[1]
+            if self.t == lag and abs(ax) >= WIDE and not self.ps:
+                self.set(CARRY)
+                self.brk = 3
+                return self.view(2 if ax < 0 else 6)
             if self.t < lag:
                 return self.side(7)
             if self.t < lag + 4:
@@ -384,6 +396,49 @@ class Brain:
             self.shot("slap")
             return PADS[self.slap_aim]
         return 0
+
+    def pressed(self):
+        """A checker about to arrive: the puck to a mate who is free."""
+        m = self.m
+        if EV_P and self.since(self.ev_f) < 10:
+            return PADS[self.ev_d]
+        hit = None
+        for o in self.theirs:
+            q = self.sk[o]
+            if o == self.gi or self.off(q):
+                continue
+            rx, ry = q.x - m.x, q.y - m.y
+            d = hyp(rx, ry)
+            if d >= PR_FAR or d == 0:
+                continue
+            c = rx * (m.vx - q.vx) + ry * (m.vy - q.vy)
+            if c <= 307 * d:                         # closing at 1.2 a frame or more
+                continue
+            w = div(c, d)
+            e = max(0, d - 18) << 8
+            if PR_LO * w <= e < (PR_HI + 1) * w:
+                hit = rx, ry
+        if hit is None:
+            return -1
+        if self.rnd() < PR_P:
+            k = self.open_mate() if self.ay > 89 else -1
+            if k >= 0:
+                return self.pass_to(k)
+            k = self.relief_mate() if self.ay <= PR_ZONE else -1
+            if k >= 0 and (not PR_LANE or self.lane(self.sk[k])):
+                self.why = 1
+                return self.pass_to(k, 1)
+        if not EV_P:
+            return -1
+        x, y = -hit[1], hit[0]                       # square to his line
+        if self.s * y < 0 or y == 0 and x * m.x > 0:
+            x, y = -x, -y
+        if abs(m.x) > 95 and x * m.x > 0:
+            x, y = -x, -y
+        if self.phase != CARRY:
+            self.set(CARRY)
+        self.ev_f, self.ev_d = self.frame, dir8(x, y)
+        return PADS[self.ev_d]
 
     def cut(self):
         """The deke's numbers. The dice's last throw settles which: none is thrown during one."""
@@ -488,6 +543,10 @@ class Brain:
                 self.set(CARRY)
             return -1
         self.nn_at = at
+        if L.pad[at] & 128 and abs(self.ax) >= WIDE:
+            if on:
+                self.set(CARRY)
+            return -1
         if L.pad[at] & 128:
             if self.events is not None:
                 self.events.append("nn")
