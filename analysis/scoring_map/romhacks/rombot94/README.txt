@@ -1,5 +1,5 @@
-ROM BOT 4 WITH FIXES for NHL '94 (Sega Genesis)
-===============================================
+ROM BOT 4.1 WITH FIXES for NHL '94 (Sega Genesis)
+=================================================
 by NHL94 Match Viewer: https://github.com/nhl94dotcom/NHL94MatchViewer
 
 A stronger opponent for one-player games, inside the game itself. When you
@@ -8,6 +8,14 @@ players do, by pressing the second controller's buttons. It has the same
 players, ratings and rules as you. It dekes, looks for one-timers, tries
 EA Specials, takes slapshots from the slot with its big shooters, and takes
 over its own goalie.
+
+
+NEW IN 4.1
+----------
+Checking works as in the original game again. The fix for the weight bug and
+C then B is no longer in: light players can flatten heavy ones, C then B
+works, and a plain C check succeeds less often than it did in 4. That goes
+for you and for the bot. Nothing else changed.
 
 
 NEW IN 4
@@ -83,7 +91,7 @@ Bug fixes:
   back; stick deflections count as shots
 - Shooting: one-timers at an open net, the aim at the bottom net
 - Passing: the rocket pass
-- Checking: the weight bug and C then B, repeated checks
+- Checking: repeated checks
 - Skating: runaway speed, computer centres' defence, computer forwards'
   awareness
 - Goalies: turning, the bottom goalie's stick

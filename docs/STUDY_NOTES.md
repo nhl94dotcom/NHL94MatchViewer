@@ -15653,3 +15653,9 @@ What helped SNES ROM Bot 4, tried on ROM Bot 4 (Genesis) by its Python twin: `ge
 - **Why:** the other side gets 33% of the passes made 2-9 frames before the check, about 7 a game, against some 6 hits avoided; 26% of those made 8-26 before, 20% through the open lanes. The bot's own unhurried passes: 19%.
 - A step square to the checker's line: 13.9 times off the puck a minute carried against 14.3, 5.8-2.5 against 9.0-0.8 in goals (4 games): no use here either.
 - Nothing changed in the ROM. The checker is no person: 6 goals a game worse than the bot. The user hasn't said the Genesis bot is as easy to check as the SNES one; recorded games would show it.
+
+## ROM Bot 4.1 with fixes (Genesis, 2026-12-28): the weight bug back in
+
+- The user hadn't asked for the weight bug / C-then-B fix (it came with NOSE4Web's recommended set) and wants checking as in the original; NOSE4Web no longer recommends it, it stays an option. The hot / cold fix stays in on the Genesis. On the SNES it changes far more, so it stays out of the SNES bot ROMs by default.
+- **4.1 (EB1C2D94) against 4 (D518BD15):** $13D70 `asl.w #1,d0` again (4E71 -> E340), the credit "ROM Bot 4.1", the header's checksum; nothing else. The credit lost its "by": the longer number had to fit the same place.
+- Four whole games (the person's team left to the computer): the bot 5-2, 8-1, 5-2 and 2-2, with more checks than the other side in each. 122,008 decisions and 8,900 in a shootout, all as the twin's. The bot chooses C or CB by the weights, a rule made for the original's checking.
