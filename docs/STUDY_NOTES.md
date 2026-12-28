@@ -15669,3 +15669,15 @@ What helped SNES ROM Bot 4, tried on ROM Bot 4 (Genesis) by its Python twin: `ge
 | Easy | +0.73 +- 0.35 | +0.67 +- 0.42 | -0.06 +- 0.49 |
 
   Goals for and against without it: 6.15-1.24, 4.85-1.33, 4.79-1.73, 2.70-2.03. No difference beyond chance. Four games played first had looked like a loss of 3.75 a game: chance.
+
+## NOSE4Web's playoff totals of the extra player stats (Genesis, 2026-12-28)
+
+A player found that the second page of Player Stats isn't kept in the playoffs. NOSE4Web's builds (155276A2 and C886F0CB with it, 3316BE21 and DA869192 without; the second pair 3 MB, with fights) keep each player's giveaways, takeaways, blocked shots, fights and time on ice in two slots of save memory ($1C00, $1D40, $140 bytes each), tagged with a hash of the game's own packed playoff totals. Checked by `analysis/scoring_map/gen_playoff_totals_check.py`; games cut short, random counts put in for both teams. No fault found:
+
+- Four best-of-seven playoffs of 22 games, two on each build (one with fights), and a single-game one of 4 on each: at home and away, won and lost, one game in three through overtime. After every game, in the end-of-game menu, after the save, and after a reset and Continue Playoffs, all 26 players' totals were the sum of the games. Two whole uncut games on each build too.
+- Resets during a game, in the end-of-game menu and between games, on both: nothing lost or counted twice. A new playoff over an unfinished one, single games and best of seven: starts from nothing, and the old one still has its totals if the new one is left during its first game.
+- Power cut after each of the 380 bytes a game's end writes: about 30 moments with the checksum wrong, about 3 raster lines (0.2 ms real) each, at most 9 (0.6 ms), 5.6 ms in all. The game's own save after Exit Game has it wrong for about 60 ms in one piece (256 bytes, then all 8 KB read twice), on the original too. A cut at any other moment leaves the old playoff's totals whole.
+- A playoff carried from the ROM with the totals to the one without and back: the playoff goes on, the extra totals start again from nothing; never another playoff's.
+- Playoff Stats: every column, before a game and by itself after Exit Game (the end-of-game menu has no such item, in the original either), shows the saved numbers in order, times over 300:00 too; 6 or 7 frames a column, 53 for the first. Player Stats is the same picture for picture on both ROMs of a pair.
+- The rest of the save (records, saved lines, the playoff) the same byte for byte as without the option after the same games; only the other series' random results fell differently in some. Forced goals the same on both; none of the four has the automatic goal replay.
+- One corner no real game reaches: a game that adds nothing to the game's own totals (no shot, goal, penalty or check) keeps the same tag, so a reset before the save would count it twice.
