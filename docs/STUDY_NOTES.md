@@ -15827,3 +15827,18 @@ Three ROMs on Expert with the speed-up: retail with fixes 8D58B755, a 2 MB leagu
   Easy +0.8 +- 0.6.
 - A slip in `gen_late_penalty_check.py`, fixed: its `inplay` setting had the name of a table in gen_late_fight_check.Run, so once that table
   had an entry pad 1 was taken off its team. The in-play test it was written for, run again, says the same: no instigator in play.
+
+## NOSE4Web's NLC page before Power Play 1 in Team Roster (Genesis, 2026-12-29): right
+
+`gen_nlc_screens_check.py order` and `opens`, on 557074D3, 656EBD4E, C08F426E (no NLC in Edit Lines) and 6ABC8571 (3 MB). The names are
+read from video memory and compared with the ROM's roster (the small letters have one shape for O and 0).
+
+- Pages: Goalies, Sc1, Sc2, Chk, NLC, PP1, PP2, PK1, PK2 down and up, both teams, stopping at each end; five rows on NLC and the power
+  plays, four on the penalty kills; A keeps the page. 446 rows read a ROM, all right; also with line changes Off (1) and Auto (6ABC8571).
+- Opens on: every current line 0-6 set by hand gives its own page, NLC when line 0 has team flag 5. In 10 computer games with both
+  pads idle the same: NLC on the ice after a run-out always opened NLC. The page is the line chosen (tmline), so for some seconds
+  after a line is chosen the old one is still on the ice; the game's own way.
+- C08F426E never sets the flag: a run-out there plays Sc1 and the page opens on Scoring 1.
+- NLC edited by the pad for both teams shows on its page, the other seven lines unchanged. Titles fit, 14 characters too.
+- Nothing else changed: 20,000 frames of a computer game the same as on 399230D7 and as on 58DEFE44; the edited lines kept through both
+  intermissions' highlights.

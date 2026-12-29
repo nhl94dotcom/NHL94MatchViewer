@@ -14,6 +14,9 @@ at even strength), shown left of PP1 / PP2, kept in RAM at $FFF840 (home) / $FFF
                                 START or C (pressed in each highlight); the eight lines before and after, and who plays when NLC is on
   pictures ROM OUT STATE        every frame of the first intermission, hashed, from one saved moment (as same): to compare with a build known to be right
   same ROM OUT STATE OPTLINE    a computer game played on from one saved moment (STATE: made by the first ROM), a hash a frame in OUT/hash.txt
+  order ROM OUT OPTLINE [edit]  Team Roster with NLC as page 4, before PP1: every page both ways, both teams, the names read from the screen's cells
+                                against the ROM's roster, the page it opens on for each line; edit: NLC of both teams edited in Edit Lines first
+  opens ROM OUT SEED [FRAMES]   play goes on, pads idle; Team Roster opened each time a team is on another line: its page against who is on the ice
 python gen_nlc_screens_check.py MODE ..."""
 import hashlib
 import json
@@ -25,6 +28,7 @@ import gen_any_position_check as A
 import gen_ot_check as G
 import lowload
 from emu import Emu
+from gen_score_logo_check import VRAM_AT
 
 NLC, SPOT, OPTLINE, OPTPEN, PERLEN, CONT1, CONT2, TEAM = (0xF840, 0xF848), 0xD5B8, 0xD058, 0xD056, 0xD050, 0xC328, 0xC32A, (0xC6CE, 0xCA32)
 SATT, ROWS, ROW, ITEM, PDST = 0xC018, 0xD5B6, 0xD5AE, 0xCF20, 0x66
@@ -520,6 +524,200 @@ def same(rom, out, state, optline, frames=20000):
         rows.append(hashlib.md5(bytes(e.b(a) for a in range(0xB04A, 0xB74A, 3)) + bytes(e.b(a) for a in range(0xC466, 0xCDA2, 5))).hexdigest()[:10])
     (out / "hash.txt").write_text("\n".join(rows))
     print("written", len(rows), "period", e.w(G.GSP) + 1, "clock", e.w(G.CLOCK))
+
+
+PAGE, TMLINE, FLAGS = 0xD5B2, 0x16, 0x30
+PAGES = ("Goalies", "Sc1", "Sc2", "Chk", "NLC", "PP1", "PP2", "PK1", "PK2")
+LINE_OF = {1: 0, 2: 1, 3: 2, 4: 7, 5: 3, 6: 4, 7: 5, 8: 6}      # page: its line in lines()
+
+
+def cells(e, page):
+    """The page's rows as they stand in video memory (the plane at $C000, 64 cells a row): the position's cells, the player's."""
+    s = e.serialize()
+    v = s[VRAM_AT:VRAM_AT + 0x10000]
+    at = lambda x, y: (v[0xC000 + 2 * (64 * y + x)] | v[0xC000 + 2 * (64 * y + x) + 1] << 8) & 0x7FF
+    y = 16 * (page % 2)
+    return [([at(x, y + r) for x in range(2, 5)], [at(x, y + r) for x in range(7, 30)]) for r in range(0, 16, 2)]
+
+
+def roster_names(e, t):
+    r, p = e._rom, e.l(TEAM[t] + 0x1E)
+    a, out = p + int.from_bytes(r[p:p + 2], "big"), []
+    while (n := int.from_bytes(r[a:a + 2], "big")) and 2 < n < 40 and len(out) < 32:
+        out.append(f"{r[a + n] >> 4 or ' '}{r[a + n] & 15} " + r[a + 2:a + n].decode("latin1").rstrip("\0 "))
+        a += n + 8
+    return out
+
+
+def shown(e, t, page):
+    """The five a page should show; NLC is the ROM's own where nothing was copied (no NLC in Edit Lines)."""
+    q = lines(e, t)[LINE_OF[page]]
+    return original(e, t)[0] if page == 4 and 0 in q else q
+
+
+class Read:
+    """Cells against the text they should hold: one tile a letter, on every page. The first use of a letter sets its tile."""
+    def __init__(self):
+        self.to, self.back, self.bad, self.rows = {}, {}, [], 0
+
+    def check(self, tag, got, text):
+        text = text[:len(got)].replace("O", "0")            # one shape in the small letters
+        if any(g != 0x7FF for g in got[len(text):]):
+            self.bad.append((tag, text, "more after it"))
+            return
+        self.rows += 1
+        for g, c in zip(got, text):
+            if self.to.setdefault(c, g) != g or self.back.setdefault(g, c) != c:
+                self.bad.append((tag, text.strip(), "".join(self.back.get(x, "?") for x in got)))
+                return
+
+    def page(self, e, t, page, tag=""):
+        names, got = roster_names(e, t), cells(e, page)
+        blank = lambda row: len(set(row[1])) == 1
+        if page == 0:
+            k = next((i for i, q in enumerate(got) if blank(q)), 8)
+            want = [("G", names[i]) for i in range(k)]
+        else:
+            want = [(q, names[i - 1]) for q, i in zip(PLACE[1:], shown(e, t, page))]
+            if page > 6:
+                want = [(None, w[1]) for w in want[:4]]
+        for i, (q, w) in enumerate(want):
+            self.check((tag, t, PAGES[page], i), got[i][1], w)
+        if any(not blank(q) for q in got[len(want):]):
+            self.bad.append((tag, t, PAGES[page], "more rows than", len(want)))
+        return len(want)
+
+
+def open_roster(e):
+    press(e, "START", 100)
+    for _ in range(30):
+        if e.w(ITEM) == 8:
+            break
+        press(e, "DOWN", 20)
+    press(e, "C", 240)
+    return e.w(ROW) // 0x80
+
+
+def order(rom, out, optline, how=""):
+    e = boot(rom, out, int(optline))
+    if how:
+        for t in (0, 1):
+            e.setw(CONT1, 1 + t)
+            pause(e, 3)
+            was = lines(e, t)
+            fill(e, t, range(1, 6), random.Random(5 + t))
+            now = lines(e, t)
+            print("NLC of team", t, was[7], "->", now[7], "the other seven the same", was[:7] == now[:7])
+            leave(e)
+            assert resume(e)
+        e.setw(CONT1, 1)
+    play, r, res = e.serialize(), Read(), []
+    first = open_roster(e)
+    assert e.w(ROW) == first * 0x80 and e.w(PAGE) == first
+    for t in (0, 1):
+        for _ in range(10):
+            press(e, "UP", 90)
+        for way in ("DOWN", "UP"):
+            seq = []
+            for k in range(11):                             # two presses more than there are pages
+                seq.append(e.w(ROW) / 0x80)
+                r.page(e, t, e.w(ROW) // 0x80, way)
+                if way == "DOWN" and k < 9:
+                    e.screenshot(out / f"{how}{optline}_{t}_{k}.png")
+                press(e, way, 90)
+            res.append([int(q) if q == int(q) else q for q in seq])
+        press(e, "A", 200)
+    print("pages down, up (home, visitors):", res)
+    good = [0, 1, 2, 3, 4, 5, 6, 7, 8, 8, 8]
+    print("   as asked, stops at each end:", res == [good, good[::-1][2:] + [0, 0]] * 2)
+    keep = []
+    for pg in range(9):                                     # A on every page: the other team's same page
+        while e.w(ROW) // 0x80 < pg:
+            press(e, "DOWN", 90)
+        for t in (1, 0):
+            press(e, "A", 200)
+            keep.append(e.w(ROW) // 0x80 == pg)
+            r.page(e, t, pg, "A")
+        assert pg == e.w(ROW) // 0x80
+    print("A keeps the page:", all(keep))
+    for k in range(9):                                      # the rating columns on the NLC page
+        while e.w(ROW) // 0x80 > 4:
+            press(e, "UP", 90)
+        press(e, "RIGHT", 40)
+        r.page(e, 0, 4, "column")
+    press(e, "START", 200)
+    print("back in play:", resume(e))
+    op = {}
+    for t in (0, 1):
+        for line in range(7):
+            for flag in (0, 1):
+                e.unserialize(play)
+                e.setw(CONT1, 1 + t)
+                e.setw(TEAM[t] + TMLINE, line)
+                e.setb(TEAM[t] + FLAGS, e.b(TEAM[t] + FLAGS) & ~32 | 32 * flag)
+                pg = open_roster(e)
+                r.page(e, t, pg, "opened")
+                op.setdefault((line, flag), []).append(PAGES[pg])
+    print("opens on, by tmline, flag 5 (home, visitors):", op)
+    print("rows read", r.rows, "letters", len(r.to), "wrong", len(r.bad), r.bad[:6])
+
+
+def opens(rom, out, seed, frames=60000):
+    e = boot(rom, out, 0, (1, 2))
+    e.setl(0xD066, (0x2545F491 * (int(seed) + 1)) & 0xFFFFFFFF or 1)
+    r, seen, when, rows, still, last, live = Read(), {}, {}, [], 0, None, 0
+    base = 0xB04A
+    for f in range(int(frames)):
+        if f % 10 == 0:
+            e.setw(CONT1, 1)
+            e.setw(CONT2, 2)
+            for k in range(12):
+                e.setb(base + 128 * k + 0x62, e.b(base + 128 * k + 0x62) & ~8)
+        if f % 1800 == 0:
+            lowload.breathe()
+        e.run(1)
+        c, ids = e.w(G.CLOCK), G.ours(e)
+        still = 0 if c != last else still + 1
+        last = c
+        if e.w(G.GSP) > 3:
+            break
+        if still and still % 1500 == 0:
+            press(e, "START")
+        if not ids or e.b(0xFFF7) or still > 40:
+            live = 0
+            continue
+        live += still == 0
+        if live < 20 or c < 20 or still:
+            continue
+        for t in (0, 1):
+            a = TEAM[t]
+            who = {e.b(base + 128 * k + 0x35): e.b(base + 128 * k + 0x66) + 1 for k in range(6 * t, 6 * t + 6)}
+            on = tuple(who.get(p) for p in range(1, 6))
+            key = (t, e.w(a + TMLINE), e.b(a + FLAGS) >> 5 & 1, "settled" if e.w(a + 0x24) == 6 and e.sw(a + 0x26) >= 0 else "changing")
+            if seen.get(key, 0) >= 6 or f - when.get(key, -999) < 200:
+                continue
+            when[key] = f
+            seen[key] = seen.get(key, 0) + 1
+            st = e.serialize()
+            e.setw(CONT1, 1 + t)
+            pg = open_roster(e)
+            bad = len(r.bad)
+            r.page(e, t, pg, "opened")
+            if len(r.bad) > bad:
+                e.screenshot(out / f"wrong_{seed}_{t}_{f}.png")
+            if seen[key] == 1:
+                e.screenshot(out / f"open_{seed}_{t}_{key[1]}{key[2]}{key[3]}.png")
+            want = shown(e, t, pg)
+            best = max(LINE_OF, key=lambda q: (sum(p in shown(e, t, q) for p in on if p), q == pg))
+            rows.append((key[1:], PAGES[pg], sum(p in want for p in on if p), f"{sum(p is not None for p in on)}" + (f" (most of {PAGES[best]})" if best != pg else "")))
+            e.unserialize(st)
+    tot = {}
+    for k, pg, n, m in rows:
+        tot.setdefault((k, pg), []).append(f"{n}/{m}")
+    print(Path(rom).name, "seed", seed, "period", e.w(G.GSP) + 1, "| (tmline, flag 5), page: how many of those on the ice are on the page")
+    for k in sorted(tot):
+        print("  ", k, tot[k])
+    print("   rows read", r.rows, "wrong", len(r.bad), r.bad[:4])
 
 
 if __name__ == "__main__":
