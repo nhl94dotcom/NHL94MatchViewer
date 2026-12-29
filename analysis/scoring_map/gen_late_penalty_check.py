@@ -30,7 +30,7 @@ def penbuf():
 
 class Run(L.Run):
     def __init__(self, rom, seed, goal, both, secs, shots, out, inplay=False):
-        self.inplay = inplay
+        self.force_play = inplay
         super().__init__(rom, seed, "idle" if inplay else "pair", False, False, False, perlen=2, goal_every=secs or 10 ** 6)
         self.goal, self.both, self.shots, self.out = goal, both, shots, out
         self.buf, self.minor = penbuf()
@@ -72,7 +72,7 @@ class Run(L.Run):
     def after(self):
         e = self.e
         self.t += 1
-        if self.inplay:                         # the fight rating: high in play, none at a stoppage
+        if self.force_play:                         # the fight rating: high in play, none at a stoppage
             for k in range(12):
                 e.setb(self.rec(k) + 0x74, 0 if e.b(L.GMODE) & 1 else 14)
                 e.setb(self.rec(k) + 0x62, e.b(self.rec(k) + 0x62) & ~8)

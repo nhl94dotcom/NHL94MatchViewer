@@ -15809,3 +15809,21 @@ The user's two remarks on the 4.2 trial: the goalie catches on his own net as th
 - **The release (EBC97D84)** is the second trial, byte for byte, passed by the user; a patch for the original ROM, angryjay93 credited in the README and the title credits. Two more long games: 59,965 decisions, all as the twin's; late loops 6.8 and 7.5%.
 - **The patch, version byte $86:** the trial's block but for that byte, 38,156 bytes (code 9,926, goals 28,230). In retail, in retail with the goals apart (Medium) and in one of NOSE4Web's fighting builds: 104,731 decisions in six games and 24,000 made up, all as the twin's; the bot in with one person, out with two. Late loops on retail without the speed-up 14 to 20%, as with the patch before.
 - **By level** against the computer (the twin, 16 games each): Expert +5.2 +- 0.7, Hard +3.3 +- 0.6, Medium +3.2 +- 0.5, Easy +0.8 +- 0.6.
+
+## NOSE4Web's builds with ROM Bot 4.2 (Genesis, 2026-12-29)
+
+Three ROMs on Expert with the speed-up: retail with fixes 8D58B755, a 2 MB league ROM 5359B9C5, retail with fighting and late checks
+0CE615BB. The bot's code and goals are the patch's byte for byte (version $86), all seven hooks in place.
+
+- Decisions: 260,141 in games and shootouts and 24,000 in made-up situations, all as the Python twin's. Whole games (5-minute periods, the
+  bot at home and away), penalty shots both ways, two shootouts in a row twice on each ROM and eight ways into a game: no freeze.
+- Fights on 0CE615BB: 48 forced fights, play went on after each. Late checks (`gen_late_penalty_check.py play`, six games a ROM, 26,000
+  frames each): where pad 1 landed two or more after the whistle a fight followed at 43 of 47 stoppages with the bot, 17 of 27 with it
+  switched off, 16 of 23 on the ROM without it (B569208C). No player stuck, never a wrong number of skaters, one skate to the box each; one
+  fight was still going when its run ended.
+- Late game loops: 7.3% of 53,034 with the bot playing, 2.9% of 22,472 with the bot in the ROM and nobody on a pad, 2.3% of 21,503 on
+  B569208C (nobody on a pad, no speed-up).
+- 4.2 against the game's computer (the twin, 16 games a level, goals a game): Expert +5.2 +- 0.7, Hard +3.3 +- 0.6, Medium +3.2 +- 0.5,
+  Easy +0.8 +- 0.6.
+- A slip in `gen_late_penalty_check.py`, fixed: its `inplay` setting had the name of a table in gen_late_fight_check.Run, so once that table
+  had an entry pad 1 was taken off its team. The in-play test it was written for, run again, says the same: no instigator in play.
