@@ -66,6 +66,8 @@ GK_ROUND, GK_LPOST = 6, 8          # his goalie: beside the net, first out in fr
 
 GK_OUT = int(os.environ.get("NHL94_GK_OUT", 150))      # he goes for his goalie with a carrier coming in this far out (it takes 17 frames of B)
 GK_X = 1                           # a loose puck on its way in: he goes to where it will pass him
+GK_PDEEP = 10                      # at the post: this far out in front of the line (4 rubbed on the net as he went across)
+CHASE, CH_FAR, CH_EVERY = 1, 35, 30                    # a loose puck farther off than this: C for the burst, so often
 
 
 class Brain:
@@ -253,7 +255,7 @@ class Brain:
                 if abs(x) < 34:                      # at the net or just wide of it
                     return 0 if abs(x - m.x) <= 2 else PADS[2 if x > m.x else 6]
         if post and sn * (ny - pk.y) < 8:            # at or behind the goal line: the post
-            tx, ty = max(-11, min(11, pk.x)), ny - sn * 4
+            tx, ty = max(-11, min(11, pk.x)), ny - sn * GK_PDEEP
             lead = GK_LPOST
         if GK_ROUND and abs(m.x) > 18 and sn * (ny - m.y) < GK_ROUND:       # beside the net: round the post, not into its side
             return self.go(0, -sn)
@@ -1024,7 +1026,13 @@ class Brain:
             d = d or 1
             tx, ty = div(tx << 5, d), ny + div(ty - ny << 5, d)
         out = B if near + 50 < mine and self.frame % 20 == 0 else 0
-        return out | self.go(tx - m.x, ty - m.y)
+        tx, ty = tx - m.x, ty - m.y
+        if CHASE and not out and m.pos:                                      # a burst, when he is on his way there already
+            gd, sp = hyp(tx, ty), hyp(m.vx, m.vy)
+            if gd > CH_FAR and sp > 128 and self.since(self.back_c) >= CH_EVERY and m.vx * tx + m.vy * ty > 181 * (sp * gd >> 8):
+                self.back_c = self.frame
+                out = C
+        return out | self.go(tx, ty)
 
 
 class RomBot:

@@ -15773,3 +15773,33 @@ the line over; the fighting patch lets Up from Penalties reach it.
 - **The rest of the menu:** 881 presses through every line in every play mode, Shootout and Demo and back: options and pictures the same after each as on the build before it, but for User Records, with and without save memory.
 - **With save memory:** a name entered and a game finished leave the same save memory, byte for byte, as without the fix, and it survives a reset. Playoffs without save memory: as before.
 - A trap for such tests: Players on Demo puts User Records Off by itself on any ROM, so a script that brushes that line sees a pass that means nothing.
+
+## NOSE4Web's NLC line in Edit Lines and Team Roster (Genesis, 2026-12-29): works after one fix
+
+`gen_nlc_screens_check.py`. "No Line Changes", the line played when the line change box runs out, gets a column in Edit Lines and a page in Team Roster; the edited copy is at $FFF840 (home) / $FFF848 (visitors).
+
+- **The fault in the first builds (45BBAAC6, F8C74306):** the highlights of other games between periods load other teams, and the game puts back its own seven lines but not NLC. Fixed in 399230D7 and 58DEFE44 ($135D2 through a routine that keeps the 16 bytes on the stack): both lines right in the 2nd and 3rd periods, edited or not, highlights watched or ended with START or C, up to three in an intermission. The intermission's 9,000 frames are the same picture for picture as in the build without the fix.
+- **Edit Lines and the roster page:** all 38 places reached both ways, both teams; Set Original restores all eight; Save / Load keep the seven, NLC isn't saved; a new game has the ROM's.
+- **On the ice** (first builds): an edited NLC plays as edited, a hurt centre is replaced and the rest stay. NLC isn't played while a team is short, so a penalized player never comes into it.
+- **Auto isn't a setting of its own in play:** the game's start turns it into On with sflags7 bit 4, its first line is the real Sc1, and NLC is never played on it.
+- **The memory** is touched by nothing else in play to period 3, a shootout or the pause menu; with On, Off and Auto 20,000 frames are the same as in the build without it.
+
+## NOSE4Web's fight with a player whose penalty is waiting, latePenalty (Genesis, 2026-12-29): no fault found
+
+`gen_late_penalty_check.py`, five 3 MB builds (B569208C, 01F4FAE3 without it, A3957894, E9E2FE9A, EDC393A2). A minor is put on a visitor every 20-25 game seconds of play and pad 1 checks him after the whistle.
+
+- **98 fights after a whistle on the four builds with it,** 17 with a player whose penalty was waiting: each fighter went to the box once, then the instigator and the first penalty were called by name with nobody skating. Each call was up at least 99 frames (1.7 s real), usually 113 or more; the instigator and his misconduct are one call. PIM in the summary and in the player's own count the same for every player.
+- **The teammate from the bench** sits with 2:00, the team is short, and he comes out on time or at a goal; the skaters were right at every restart and in every game second of play. On the build without it a teammate skated to the box for each instigator (8 of 8), with it never.
+- **More than two penalties on a side:** the third waits its turn, as in the original.
+- **Fights in play never call an instigator on these builds:** the code at the roll ($2004DA) calls one only with the clock stopped. In scratch copies that always call it (`always`), 15 such fights went the same way.
+- **Injured players:** 15 late checks at stoppages with one lying hurt, no fight.
+- A trap: the roll reads the HV counter, not the random seed, so playing a moment again with another seed never changes it.
+
+## The Genesis ROM bot: behind the net and loose pucks (2026-12-29, the second 4.2 trial)
+
+The user's two remarks on the 4.2 trial: the goalie catches on his own net as the puck goes from side to side behind it, and the bot doesn't press C for loose pucks.
+
+- **The net:** to a skater it is an oval 32 wide each side and 11 deep, and the post's spot, 4 out from the line, lay almost on it. Now 10 out (`GK_PDEEP`). On 140 real attacks from behind the net, three dice each, he was against the net 52% of the time at the top and 27% at the bottom, now 1.5% and 0.3%; post to post 37 and 43 frames, now 28 and 28; goals against 1.9 and 2.1 in 100 (+0.2 +- 0.9). 7 and 16 out let in more.
+- **C for a loose puck** over 35 away when already on his way to it, every 30 frames at most (`CHASE`; `gen_loose_race.py`): against itself +3.3 +- 2.0 in 100 more won, against the computer -2.1 +- 2.1: about even, in at the user's wish.
+- **Whole games with both:** +0.1 +- 0.5 goals a game (36 pairs).
+- **In the ROM:** 68,154 decisions in games all as the twin's; in three games the burst came 96 times, the post's spot 992. The ways into a game and the screens run. For the user to try, not released.

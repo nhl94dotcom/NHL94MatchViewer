@@ -603,12 +603,12 @@ BrNetFront							;between the puck and the net's middle, 14 out
 	rts
 .12	move.w	d6,d0
 	sub.w	(rbPuck+2).w,d0
-	move.w	d6,d1
-	subq.w	#4,d1
+	move.w	d6,d1							;10 out: nearer the net he rubs on it going across
+	sub.w	#10,d1
 	tst.w	d6
 	bpl.s	.2
 	neg.w	d0
-	addq.w	#8,d1
+	add.w	#20,d1
 .2	cmp.w	#8,d0
 	bge.s	.4
 	move.w	d1,d5						;at or behind the goal line: the post
@@ -3117,6 +3117,39 @@ BrLoose
 	bsr.w	BrGo
 	or.b	#btB,d0
 	rts
-.6	move.w	d4,d0
+.6	tst.b	rkPos(a4)						;a burst with C when he is on his way there already
+	beq.s	.7
+	move.w	d4,d0
+	move.w	d5,d1
+	bsr.w	BrHyp
+	cmp.w	#35,d0
+	ble.s	.7
+	move.w	d0,d7
+	move.w	rkVX(a4),d0
+	move.w	rkVY(a4),d1
+	bsr.w	BrHyp
+	cmp.w	#128,d0
+	ble.s	.7
+	move.w	(rbFrame).w,d1
+	sub.w	(rbBackC).w,d1
+	cmp.w	#30,d1
+	bcs.s	.7
+	mulu	d7,d0
+	lsr.l	#8,d0
+	mulu	#181,d0
+	move.w	rkVX(a4),d1
+	muls	d4,d1
+	move.w	rkVY(a4),d2
+	muls	d5,d2
+	add.l	d2,d1
+	cmp.l	d0,d1
+	ble.s	.7
+	move.w	(rbFrame).w,(rbBackC).w
+	move.w	d4,d0
+	move.w	d5,d1
+	bsr.w	BrGo
+	or.b	#btC,d0
+	rts
+.7	move.w	d4,d0
 	move.w	d5,d1
 	bra.w	BrGo

@@ -5,7 +5,9 @@ same moment is played out by every version of the goalie, on the same dice; stat
 
 python gen_behind_net.py play OUT.jsonl GAME MINUTES NAME=CONSTANT=VALUE,... ...     (rom_bot_brain.py's constants; NAME= alone: as it is)
 python gen_behind_net.py report OUT.jsonl ...
-NHL94_RUSHES=1: ordinary rushes instead, so that the goalie is no worse there; NHL94_RUSHES=150,230: from this far out."""
+NHL94_RUSHES=1: ordinary rushes instead, so that the goalie is no worse there; NHL94_RUSHES=150,230: from this far out.
+NHL94_WEAVE=1: he stays behind the net, side to side; `nets` instead of `report`: each net on its own, with the puck behind the line: how far the goalie
+is from where the puck's side has him, how much of the time he is up against the net, and how long he takes from post to post."""
 import copy
 import json
 import os
@@ -23,6 +25,7 @@ from paths import WORK
 GOALS, SEEDS, LENGTH, NET = (0xC6DA, 0xCA3E), (1, 2, 3), 300, 264
 BEHIND = not os.environ.get("NHL94_RUSHES")            # NHL94_RUSHES=1: the bot's own attack, from its rushes 60 to 120 out
 FROM = tuple(map(int, os.environ.get("NHL94_RUSHES", "").split(","))) if "," in os.environ.get("NHL94_RUSHES", "") else (60, 120)
+WEAVE = bool(os.environ.get("NHL94_WEAVE"))
 BRAIN = Path(__file__).with_name("rom_bot_brain.py")
 
 
@@ -37,7 +40,7 @@ def attacker(W):
                 self.wrap = None
                 return super().carry()
             if self.wrap is None:                    # the side he goes in by, turns behind the net, what he does then
-                self.wrap = [1 if ax > 0 else -1, self.rnd() % 4, self.rnd() < 128]
+                self.wrap = [1 if ax > 0 else -1, 99 if WEAVE else self.rnd() % 4, self.rnd() < 128]
             side, turns, passes = self.wrap
             if ay < 270 and turns >= 0 and not self.t_behind(ay):
                 x, y = side * 62, 284                # to the corner of the net, wide of it
@@ -134,14 +137,30 @@ def play(path, game, minutes, *versions):
                     e.setl(0xD066, random.Random(f"{game}/{f}/{s}").getrandbits(32) | 1)
                     o, u = copy.deepcopy(foe), copy.deepcopy(ours)
                     o.brain.seed = random.Random(f"{game}/{f}/{s}/a").getrandbits(16)
+                    net, lag, seen, touch, cross, side, since = 0, 0, 0, 0, [], 0, 0
                     g, n, out_, stuck, past, held = [e.w(a) for a in GOALS], 0, 0, 0, 0, 0
                     for i in range(LENGTH):
                         h = frame(u, o)
                         d = u.brain
-                        if d.me >= 0 and d.m.pos == 0 and d.owner != d.me:
+                        if getattr(d, "me", -1) >= 0 and hasattr(d, "m") and d.m.pos == 0 and d.owner != d.me:
                             sn, m = 1 if d.m.y > 0 else -1, d.m
                             depth = NET - sn * m.y
                             n += 1
+                            if sn * d.pk.y > 262 and i >= 20:          # the puck behind the line: his place by its side
+                                net, seen = sn, seen + 1
+                                miss = abs(max(-11, min(11, d.pk.x)) - m.x)
+                                lag += miss
+                                at = 0xB04A + 128 * (12 if (e.sw(0xB04A + 128 * 12 + 20) > 0) == (sn > 0) else 13)     # the net: an oval to a player, 32 by 11
+                                dx, dy = m.x - e.sw(at), m.y - e.sw(at + 20)
+                                touch += dx * dx / 1024 + dy * dy / 121 <= 1.15
+                                if abs(d.pk.x) > 8:                    # the puck gone over to the other side: how long till he is there
+                                    q = 1 if d.pk.x > 0 else -1
+                                    if side and q != side:
+                                        since = i
+                                    side = q
+                                    if since and miss <= 4:
+                                        cross.append(i - since)
+                                        since = 0
                             past += depth < 0        # behind the goal line
                             beside = abs(m.x) > 18 and depth < 6
                             out_ += beside           # outside his post, at the line or behind it
@@ -150,7 +169,7 @@ def play(path, game, minutes, *versions):
                         held = held + 1 if lost else 0
                         if [e.w(a) for a in GOALS] != g or e.b(0xFFF7) or held > 30:
                             break
-                    res.setdefault(name, []).append((e.w(GOALS[1 - t]) - g[1 - t], n, past, out_, stuck, i))
+                    res.setdefault(name, []).append((e.w(GOALS[1 - t]) - g[1 - t], n, past, out_, stuck, i, net, lag, seen, touch, cross))
                     lowload.breathe()
             for k, v in base.items():
                 setattr(W, k, v)
@@ -173,8 +192,19 @@ def report(files):
               f" outside his post {100 * sum(x[3] for x in q) / n:.1f}%, pushing at the net {100 * sum(x[4] for x in q) / n:.1f}% | attacks with 15+ frames of that {100 * sum(x[4] >= 15 for x in q) / len(q):.1f}%")
 
 
+def nets(files):
+    v = [json.loads(x) for p in files for x in open(p)]
+    for net, what in ((1, "top net"), (-1, "bottom net")):
+        for name in v[0]["res"]:
+            q = [x for r in v for x in r["res"][name] if x[6] == net]
+            n = sum(x[8] for x in q) or 1
+            c = sorted(z for x in q for z in x[10]) or [0]
+            print(f"{what:11s}{name:9s} {len(q):4d} stretches, {n} frames with the puck behind the line: {sum(x[7] for x in q) / n:4.1f} from his place, at the net itself {100 * sum(x[9] for x in q) / n:4.1f}% of them,"
+                  f" outside his post {100 * sum(x[3] for x in q) / max(1, sum(x[1] for x in q)):.1f}%, goals {100 * sum(x[0] for x in q) / max(1, len(q)):.1f} in 100 | over to the other post {len(c)} times, in {sum(c) / len(c):.1f} frames, half within {c[len(c) // 2]}, one in ten over {c[len(c) * 9 // 10]}")
+
+
 if __name__ == "__main__":
     if sys.argv[1] == "play":
         play(sys.argv[2], int(sys.argv[3]), float(sys.argv[4]), *sys.argv[5:])
     else:
-        report(sys.argv[2:])
+        dict(report=report, nets=nets)[sys.argv[1]](sys.argv[2:])
