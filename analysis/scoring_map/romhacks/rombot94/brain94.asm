@@ -18,6 +18,7 @@ phEa2		equ	11
 phFollow	equ	12					;a person's goal followed, its presses from the shot on
 phPress		equ	13
 phCut		equ	14					;the cross-crease cut
+phPshot		equ	15					;the pass shot
 btB		equ	16
 btC		equ	32
 
@@ -814,6 +815,7 @@ BrOffence
 	moveq	#phEa2,d0
 	bsr.w	BrSet
 .65	clr.b	(rbEa).w
+	clr.b	(rbEax).w
 .7	addq.w	#1,(rbT).w
 	move.w	#9999,d4					;the nearest of theirs
 	movea.l	a5,a2
@@ -844,9 +846,13 @@ BrOffence
 
 	cmp.b	#phCarry,(rbPhase).w
 	bne.s	.115
+	bsr.w	BrEaWing
 	bsr.w	BrFree
 .115	btst	#0,(rbShot1).w
 	bne.s	.116
+	bsr.w	BrPassShot
+	tst.w	d0
+	bpl.w	.x
 	bsr.w	BrCut
 	tst.w	d0
 	bpl.w	.x
@@ -1303,7 +1309,53 @@ BrDekeOver							;a deke stopped: up to 3 counted
 	addq.b	#8,(rbBreak).w
 .x	rts
 
-BrFree								;a free run? rbBreak set
+BrEaWing							;the EA Special up his own wing with defenders about, drawn once a carry
+	tst.b	(rbEax).w
+	bne.w	.x
+	btst	#0,(rbShot1).w
+	bne.w	.x
+	move.b	(rbBreak).w,d0
+	and.b	#3,d0
+	subq.b	#1,d0
+	cmp.b	#2,d0
+	bcs.s	.x						;on a free run's deke or EA Special
+	move.w	rfAY(a6),d1
+	cmp.w	#30,d1
+	ble.s	.x
+	cmp.w	#150,rfVYA(a6)
+	ble.s	.x
+	cmp.w	#20,rfNear(a6)
+	blt.s	.x
+	move.w	#184-80+20,d2
+	move.w	rfAX(a6),d0
+	btst	#7,rkWeight(a4)
+	beq.s	.0
+	neg.w	d0
+	bra.s	.1
+.0	sub.w	#105-80,d2
+.1	cmp.w	d2,d1
+	bge.s	.x
+	cmp.w	#-120,d0
+	ble.s	.x
+	cmp.w	#-45,d0
+	bge.s	.x
+	bsr.w	BrAlone
+	bne.s	.x
+	move.b	#2,(rbEax).w
+	bsr.w	BrRnd
+	cmp.w	#128,d0
+	bcc.s	.x
+	move.b	#1,(rbEax).w
+	move.b	#1,(rbEa).w
+	and.b	#$FC,(rbBreak).w
+	moveq	#1,d1
+	btst	#7,rkWeight(a4)
+	beq.s	.2
+	moveq	#2,d1
+.2	or.b	d1,(rbBreak).w
+.x	rts
+
+BrAlone								;in on goal, none of them near or in the way but the goalie? ne = yes
 	move.w	rfOut(a6),d0
 	moveq	#60,d1
 	cmp.b	#1,(rbEa).w					;an EA Special goes in further
@@ -1316,8 +1368,14 @@ BrFree								;a free run? rbBreak set
 	bsr.w	BrAbsAX
 	cmp.w	#125,d0
 	bge.w	.no
-	cmp.w	#102,rfVYA(a6)
-	ble.w	.no
+	moveq	#102,d1
+	cmp.b	#1,(rbEa).w
+	bne.s	.02
+	cmp.b	#1,(rbEax).w
+	bne.s	.02
+	moveq	#0,d1						;begun with defenders about: kept up at any speed in
+.02	cmp.w	rfVYA(a6),d1
+	bge.w	.no
 	movea.l	rfTheirs(a6),a1
 	moveq	#5,d5
 .0	BroffW	a1,.1
@@ -1328,6 +1386,10 @@ BrFree								;a free run? rbBreak set
 	bne.s	.01
 	moveq	#32,d1
 	moveq	#60,d2
+	cmp.b	#1,(rbEax).w
+	bne.s	.01
+	moveq	#18,d1
+	moveq	#24,d2
 .01	cmp.w	d1,d0
 	blt.w	.no
 	cmp.w	d2,d0
@@ -1338,6 +1400,14 @@ BrFree								;a free run? rbBreak set
 	bgt.w	.no
 .1	lea	rkSize(a1),a1
 	dbf	d5,.0
+	moveq	#1,d0
+	rts
+.no	moveq	#0,d0
+	rts
+
+BrFree								;a free run? rbBreak set
+	bsr.w	BrAlone
+	beq.w	.no
 	move.b	(rbBreak).w,d0
 	and.b	#3,d0
 	bne.w	.x
@@ -1788,7 +1858,10 @@ BrHabits							;people's carrying; -1 = he carries on
 	cmp.w	#40,d0
 	bge.s	.2
 	move.b	#1,(rbShootOK).w
-.2	move.w	(rbT).w,d0
+.2	cmp.w	#70,rfNear(a6)					;one of theirs near: his patience runs out twice as fast
+	bge.s	.25
+	subq.w	#1,(rbHold).w
+.25	move.w	(rbT).w,d0
 	cmp.w	(rbHold).w,d0
 	blt.w	.on
 	bsr.w	BrHoldLen
@@ -1892,6 +1965,106 @@ BrHabits							;people's carrying; -1 = he carries on
 	bcs.s	.on
 .ok	move.b	#1,(rbShootOK).w
 .on	moveq	#-1,d0
+	rts
+
+BrPassShot							;the pass shot: facing the net, no mate ahead and the way clear, B straight at it, when the puck,
+	cmp.b	#phPshot,(rbPhase).w				;with his drift, would cross just inside a post; -1 = not now
+	bne.s	.0
+	cmp.w	#14,(rbT).w
+	bgt.s	.never
+.b	moveq	#0,d0
+	bsr.w	BrView
+	cmp.w	#3,(rbT).w
+	bge.s	.x
+	or.b	#btB,d0
+.x	rts
+.never	moveq	#phCarry,d0					;it never left him
+	bsr.w	BrSet
+.no	moveq	#-1,d0
+	rts
+.0	cmp.w	#89,rfAY(a6)
+	bge.s	.1
+	clr.b	(rbPsSeen).w
+	bra.s	.no
+.1	tst.b	(rbPsSeen).w
+	bne.s	.no
+	move.b	(rbPhase).w,d0
+	cmp.b	#phCarry,d0
+	beq.s	.2
+	cmp.b	#phFollow,d0
+	bne.s	.no
+.2	move.w	rfOut(a6),d7
+	cmp.w	#45,d7
+	blt.s	.no
+	cmp.w	#100,d7
+	bgt.s	.no
+	moveq	#7,d0
+	and.b	rkBits(a4),d0
+	tst.w	rfS(a6)
+	bpl.s	.3
+	eor.b	#4,d0
+.3	tst.b	d0
+	bne.s	.no
+	move.w	d7,d0						;where it would cross
+	sub.w	#10,d0
+	muls	rfVXA(a6),d0
+	divs	#1200,d0
+	add.w	rfAX(a6),d0
+	bpl.s	.4
+	neg.w	d0
+.4	cmp.w	#11,d0
+	blt.s	.no
+	cmp.w	#19,d0
+	bgt.s	.no
+	movea.l	rfMine(a6),a1
+	moveq	#5,d6
+.5	cmpa.l	a4,a1
+	beq.s	.7
+	BroffW	a1,.7
+	bsr.w	.way
+	ble.s	.7
+	add.w	#10,d1
+	tst.w	d0
+	bpl.s	.6
+	neg.w	d0
+.6	cmp.w	d1,d0
+	blt.w	.no
+.7	lea	rkSize(a1),a1
+	dbf	d6,.5
+	movea.l	rfTheirs(a6),a1
+	moveq	#5,d6
+.8	cmpa.l	a5,a1
+	beq.s	.10
+	BroffW	a1,.10
+	bsr.w	.way
+	ble.s	.10
+	cmp.w	d7,d1
+	bge.s	.10
+	muls	rfVXA(a6),d1
+	divs	#1200,d1
+	sub.w	d1,d0
+	bpl.s	.9
+	neg.w	d0
+.9	cmp.w	#14,d0
+	blt.w	.no
+.10	lea	rkSize(a1),a1
+	dbf	d6,.8
+	move.b	#1,(rbPsSeen).w					;drawn once a visit to the zone
+	bsr.w	BrRnd
+	cmp.w	#128,d0
+	bcc.w	.no
+	moveq	#phPshot,d0
+	bsr.w	BrSet
+	bra.w	.b
+.way	move.w	rkX(a1),d0					;d0, d1 = the way to a1, seen; the flags d1's
+	sub.w	rkX(a4),d0
+	move.w	rkY(a1),d1
+	sub.w	rkY(a4),d1
+	tst.w	rfS(a6)
+	bpl.s	.wy
+	neg.w	d0
+	neg.w	d1
+.wy	tst.w	d1
 	rts
 
 BrCut								;the cross-crease cut: in from the wing, across the slot to meet the middle 50 out,

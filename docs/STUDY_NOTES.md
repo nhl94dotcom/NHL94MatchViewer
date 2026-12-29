@@ -15719,3 +15719,30 @@ The user: both bots should threaten it. Both had a cut across the slot that almo
 - **In the ROM:** 101,029 decisions in three games and 40,000 made-up ones (some 1,500 in the cut), all the twin's.
 - **SNES:** the same play, crossing 60 out (`brain.py` unchanged; the trial is not in the repo). Play-outs about level (+2.0 +- 5.9 in 100 against the computer, 0.0 +- 9.5 a late goalie), whole games worse if anything (12 each: -0.92 +- 0.86, 1 of 56 cuts
   in; -0.92 +- 1.22, 7 of 42). Not put in.
+
+## NOSE4Web's fix for playoffs without save memory (Genesis, 2026-12-28): works, with one gap
+
+`gen_nosave_check.py`, `gen_injury_menu_check.py`; four builds (the original and a 3 MB fighting build, the no-save-memory and injury box fixes on and off), games cut short. Without save memory the game's own
+buffer ($D076, $100 bytes; the playoff's bits at $D088, 10 bytes) keeps the playoff.
+
+- **On:** a best-of-seven playoff of 17 games and a single-game one on each build, a series lost in the first round and later, the end and a new playoff after it: bracket, round and series right after every
+  game. Power off or reset: no old playoff offered. Off: gone or garbled after one game.
+- **The gap:** a regular season game (or a computer-only one) between two playoff games garbled the playoff on both builds, every time tried. The game's sound driver does it: stopping a song it silences the song's channels with
+  `move.b #$7F,0(a1,d0.w)` at $1A354 (table $D187), d0 set only in its low byte. With $FF in the high byte the write lands $100 lower, at $D087-$D08C, in the playoff's bits. After a playoff game they are written again;
+  after any other they are not. With save memory it does no harm there: the buffer is read back. Clearing the high byte first (a scratch copy) cured it on both builds.
+- Game Setup left alone for 390 s (real) starts a computer-only game that is the playoff's next one; it can only be played out or reset.
+- **With save memory:** single-game playoffs with the power off between games right on all four; saved lines the same save memory byte for byte on and off; Player Cards, Record Holders and every pause page the same in 79,840 frames.
+- **The injury box:** right in periods 1 and 2 for either team at the top, and at face-offs. In 120,000 frames with fights nobody was hurt with a menu open.
+
+## ROM Bot 4.2, trial (Genesis, 2026-12-28): the expert's moves, more passing
+
+A top player's 13 games against ROM Bot 4.1 (angryjay93, who lets us use his moves). In the source and in a trial ROM for the user; not released.
+
+- **Pass shot** (a pass aimed at the net, 45-100 out, from 11-19 off the middle, nobody in the way): 9.3 goals in 100 against 22.4 for what the bot does otherwise (361 moments, -13.1 +- 2.2). In at the user's wish as an
+  occasional move, about one a game; whole games no worse (+0.54 +- 0.42 goals, 24 pairs).
+- **EA Special in traffic** (27 of the expert's 29 by a right-handed shooter from the left, 18 with a defender goal-side): as good as the alternative (12.3 and 12.3 in 100 against the computer; 32.2 and 28.7, +- 7.3, against the bot's
+  goalie late), half the time.
+- **Passing:** the wait for a pass runs down twice as fast with an opponent within 70: about 34 passes a game against 19, +0.33 +- 0.91 goals. Shorter waits everywhere: no gain that held.
+- **His goals followed frame by frame** (20 of 86 usable): no gain, left out.
+- **All together,** with the rebuilt cross-crease goal and the goalie's way round his net: +0.31 +- 0.59 goals a game (48 pairs), 2.0 +- 1.0 fewer pucks lost.
+- **In the ROM:** 62,000 made-up decisions and nearly 200,000 in whole games, at every level and in shootouts, all as the twin's; late loops 3.4 to 6.6%. Ways into a game, the bot's penalty shots, tie, end and pause screens right (a person's penalty shot in play never came up in the check, as with 4 and 4.1; Shootout mode did).

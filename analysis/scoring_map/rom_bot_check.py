@@ -227,7 +227,7 @@ AT = layout()
 STATE = dict(Seed="seed", Frame="frame", T="t", Mate="mate", Passer="passer", LastX="lastx", LastY="lasty", Hold="hold", CutF="cut_f",
              GkOn="gk_on", GkTake="gk_take", PokeSeen="poke_seen", Poked="poked", BackC="back_c", SwitchB="switch_b",
              Faceoff="faceoff_f", GkWait="gk_wait", CbAt="cb_at", Waited="waited", Phase="phase", CLeft="c_left", Relief="relief",
-             Stuck="stuck", Draws="draws", ShootOK="shoot_ok", CutSeen="cut_seen", CutC="cut_c", CutSide="cut_side",
+             Stuck="stuck", Draws="draws", ShootOK="shoot_ok", CutSeen="cut_seen", CutC="cut_c", CutSide="cut_side", PsSeen="ps_seen", Eax="eax",
              OpenShot="open_shot", SlapAim="slap_aim", Slap75="slap75", Cycle="cycle",
              GkN="gk_n", GkB="gk_b", BDown="b_down", PokePick="poke_pick", Cb="cb", EaF="ea_f", Ea="ea")
 BREAK = AT["Break"][0]                               # three of the twin's in one byte: brk, deked, stops
@@ -548,8 +548,8 @@ def situation(r):
     st = dict(seed=r.randint(0, 65535), frame=frame, t=r.choice((r.randint(0, 50), r.randint(0, 130), 29, 28, 59)), mate=base + r.randint(0, 5),
               passer=me if b(.8) else base + r.randint(0, 5), lastx=sk[me][0] + r.randint(-9, 9), lasty=sk[me][1] + r.randint(-9, 9),
               hold=r.randint(0, 120), waited=r.randint(0, 46), gk_wait=r.choice((0, 0, 0, 1, 900)), cb_at=(frame + r.choice((1, 1, 2, 4))) & 0xFFFF,
-              phase=r.choice((0, 1, 1, 1, 1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 14, 14)), c_left=r.choice((0, 0, 1, 3)), relief=b(), stuck=r.choice((0, 0, 1, 2)),
-              draws=r.randint(0, 2), shoot_ok=b(.7), cut_seen=b(.4), cut_c=r.choice((0, 0, 0, 1, 4, 7, 8)), cut_side=r.choice((-1, 1)),
+              phase=r.choice((0, 1, 1, 1, 1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 14, 14, 15)), c_left=r.choice((0, 0, 1, 3)), relief=b(), stuck=r.choice((0, 0, 1, 2)),
+              draws=r.randint(0, 2), shoot_ok=b(.7), cut_seen=b(.4), ps_seen=b(.3), eax=r.choice((0, 0, 1, 2)), cut_c=r.choice((0, 0, 0, 1, 4, 7, 8)), cut_side=r.choice((-1, 1)),
               open_shot=b(.2), slap_aim=r.choice((2, 6)), slap75=r.choice((-1, 0, 1)),
               cycle=r.choice((-1, 0, 1)), gk_n=r.choice((1, 39, 40)), gk_b=b(), b_down=b(), poke_pick=b(), cb=b(.3),
               brk=r.choice((0, 0, 1, 1, -1, -1, 3)), deked=b(.3), stops=r.randint(0, 3), level=r.choice((0, 0, 2, 3, 4)), ea=r.choice((0, 0, 1, 1, 2)))
@@ -573,6 +573,26 @@ def situation(r):
             sk[k][:2] = [max(-130, min(130, sk[me][0] + round(d * math.sin(w)))), max(-295, min(295, sk[me][1] + s * round(d * math.cos(w))))]
         carrier, puck[:3] = me, [sk[me][0], sk[me][1], 0]
         st["phase"] = r.choice((0, 1, 1, 1, 1, 1, 1, 3, 6, 7, 10))
+    if r.random() < .12 and sk[me][4]:               # facing the net about where a pass shot is taken, or up his own wing with defenders about
+        their, h = sk[6 - base], 1 if sk[me][7] & 0x80 else -1
+        s = 1 if their[1] > 0 else -1
+        if b():
+            out, vx = r.randint(43, 102), r.randint(-400, 400)
+            sk[me][:4] = [max(-60, min(60, r.choice((-1, 1)) * r.randint(9, 21) - vx * (out - 10) // 1200)), s * (264 - out), vx, s * r.randint(0, 500)]
+            sk[me][5] = sk[me][5] & 8 | (0 if s > 0 else 4)
+            for k in range(12):
+                if k % 6 and k != me and r.random() < .85:
+                    sk[k][:2] = [r.randint(-128, 128), sk[me][1] + s * r.randint(-120, 4 if r.random() < .7 else 90)]
+            st["phase"], st["ps_seen"] = r.choice((1, 1, 1, 12, 15)), b(.1)
+        else:
+            sk[me][:4] = [s * h * r.randint(42, 123), s * r.randint(25, 128), r.randint(-200, 200), s * r.randint(120, 500)]
+            for k in range(6 - base + 1, 12 - base):
+                d, w = r.randint(12, 110), r.uniform(-3.1, 3.1)
+                sk[k][:2] = [max(-130, min(130, sk[me][0] + round(d * math.sin(w)))), sk[me][1] + s * round(d * math.cos(w))]
+            st["phase"], st["eax"], st["brk"], st["ea"] = 1, r.choice((0, 0, 0, 1, 2)), r.choice((0, 0, 3)), 0
+            if st["eax"] == 1:
+                st["brk"], st["ea"] = -h, 1
+        carrier, puck[:3] = me, [sk[me][0], sk[me][1], 0]
     ps = int(r.random() < .06)
     st["nn_at"] = st["nn_seq"] = 0
     if r.random() < .35 and sk[me][4]:               # near a moment of a person's goal, or on one
@@ -628,7 +648,7 @@ def made_up(rom, seed, n=20000):
             tot["decisions checked"] += 1
             tot["as Python's"] += got == pad and not diff
             own = carrier in twin.mine
-            kind = ("puck: " + "free carry pass shot wrist slap drive swing dump goalie ea ea2 follow press cut".split()[st["phase"]]) if carrier == getattr(twin, "me", -2) \
+            kind = ("puck: " + "free carry pass shot wrist slap drive swing dump goalie ea ea2 follow press cut passshot".split()[st["phase"]]) if carrier == getattr(twin, "me", -2) \
                 else "a mate has it" if own else "loose" if carrier < 0 else "theirs"
             lines.setdefault(kind, []).append((S.line(e.w(hv1)) - S.line(e.w(hv0))) % 262)
             if (got != pad or diff) and len(wrong) < 6:

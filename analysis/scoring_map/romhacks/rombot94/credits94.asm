@@ -20,7 +20,7 @@ RomBotCredits
 	jmp	(RomBotTitleLoop).l
 
 RomBotPages
-	String	'ROM Bot 4.1 '
+	String	'ROM Bot 4.2'
 	String	'NHL94 Match Viewer'
 	String	CC_PageEnd
 
@@ -32,6 +32,10 @@ RomBotPages
 	String	'Disassembly support'
 	String	'chaos   StaticEck'
 	String	'McMarkis   Drezz'
+	String	CC_PageEnd
+
+	String	'Expert moves by'
+	String	'angryjay93'
 	String	CC_PageEnd
 
 	String	'Special Thanks to'

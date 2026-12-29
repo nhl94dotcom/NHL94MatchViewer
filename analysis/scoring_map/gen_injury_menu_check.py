@@ -77,7 +77,7 @@ class Game(Watch):
         c = e.w(CLOCK), e.w(GSP)
         self.still = self.still + 1 if c == getattr(self, "clock", None) else 0
         self.clock = c
-        if hold is None and not self.idle and self.still >= 150 and self.still % 60 == 0 and e.b(SCREEN) not in (0, 0x80) and not self.menu(0) and not self.menu(1) and not self.fighting():
+        if hold is None and not self.idle and self.still >= 150 and self.still % 240 == 0 and (e.b(SCREEN) not in (0, 0x80) or self.still >= 900 and not self.live()) and not self.menu(0) and not self.menu(1) and not self.fighting():
             e.run(4, hold=["START"])
         if self.frame % 8 == 0:
             lowload.breathe()
@@ -130,7 +130,7 @@ def controls(g, t):
     return x
 
 
-def next_faceoff(g, limit=60 * 60 * 3):
+def next_faceoff(g, limit=60 * 60 * 6):
     """Played on to the next stoppage with menus: did they open, and close when a line was picked; does play go on."""
     opened, picked = set(), {}
     for f in range(limit):
@@ -315,7 +315,7 @@ def faceoff(rom, out):
         print(f"face-off {n}, period {e.w(GSP) + 1}, {'home' if top == 0 else 'visitors'} at the top: {r}")
         if fixed:
             say(not r["now"][top] and r["now"][1 - top], "the top menu closed, the bottom one stayed")
-        for _ in range(1500):
+        for _ in range(4000):
             g.tick()
             if g.live():
                 break

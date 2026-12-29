@@ -19,6 +19,10 @@ PS_DEKES = ((48, 4), (62, 10))                         # the same on a penalty s
 PRESS = tuple(map(int, os.environ.get("NHL94_PRESS", "0,0,0,0,0").split(",")))     # one of theirs this near, from .. to out, this wide: he passes or shoots
 CUT_P = int(os.environ.get("NHL94_CUT_P", 96))          # of 256, a visit: the cross-crease cut, when he comes in on a wing with room
 CUT_OUT, CUT_WIDE, CUT_ROOM, CUT_V, CUT_MID, CUT_HOLD, CUT_VIN = (95, 175), (35, 125), 30, 384, 50, 8, (128, 560)     # begun from .. to out, how wide, nobody this near; speed across; where he meets the middle; frames of C; speed in
+PS_P = int(os.environ.get("NHL94_PS_P", 128))          # of 256, a visit: the pass shot (angryjay93's), B straight at the net, when it would go in just inside a post
+PS_OUT, PS_AT, PS_LANE = (45, 100), (11, 19), 14     # from .. to out, how far off the middle it would cross, none of theirs this near its way
+EAX_P, EAX_STAY = int(os.environ.get("NHL94_EAX_P", 128)), (18, 24)     # of 256, a carry: the EA Special up his wing with defenders about (angryjay93's too); dropped with one this near, or this near ahead
+FAST = int(os.environ.get("NHL94_FAST", 70))           # one of theirs this near: he decides what to do next twice as soon
 OPEN = (1, 15, 26, 30)                               # trial: goalie on his side needed, room, the draw, how far across
 SLAP_P = int(os.environ.get("NHL94_SLAP_P", 115))      # of 256: a slot slapshot drawn (3: before the passes)
 LEVEL = int(os.environ.get("NHL94_ROMBOT_LEVEL", 0))    # the ROM's word: 0 Expert, 1 Original (the game's own computer), 2 Easy, 3 Medium, 4 Hard
@@ -28,7 +32,7 @@ UP, DOWN, LEFT, RIGHT, B, C, A = 1, 2, 4, 8, 16, 32, 64
 PADS = (UP, UP | RIGHT, RIGHT, DOWN | RIGHT, DOWN, DOWN | LEFT, LEFT, UP | LEFT)       # directions 0-7, 0 up, clockwise
 NET = 264
 NN_OUT, NN_ROOM, NN_KEEP = (40, 155), 15, 11            # people's goals followed: begun from .. to out, one of theirs no nearer; dropped with one this near
-FREE, CARRY, PASS, SHOT, WRIST, SLAP, DRIVE, SWING, DUMP, GOALIE, EA, EA2, FOLLOW, PRESS_ON, CUT = range(15)          # what the carrier is at
+FREE, CARRY, PASS, SHOT, WRIST, SLAP, DRIVE, SWING, DUMP, GOALIE, EA, EA2, FOLLOW, PRESS_ON, CUT, PSHOT = range(16)          # what the carrier is at
 G, OFF = 0, 255                                                                       # positions: goalie, off the ice
 # a hold's length by a random 0-31: 16 x its half-life count, -log2(1 - (i + .5) / 32)
 HOLD = (0, 1, 2, 3, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 17, 18, 20, 22, 24, 26, 28, 31, 33, 37, 41, 45, 51, 59, 71, 96)
@@ -69,12 +73,14 @@ class Brain:
         self.c_left = self.mate = self.passer = self.relief = 0
         self.lastx = self.lasty = self.stuck = 0
         self.hold = self.draws = self.shoot_ok = 0
+        self.ps_seen = 0                             # the pass shot drawn, once a visit to the zone
         self.cut_seen = self.cut_side = self.cut_c = self.cut_f = 0
         self.open_shot = self.slap_aim = 0
         self.slap75 = -1                             # not drawn on this visit to the zone
         self.cycle = 0
         self.brk = 0                                 # a free run: 1 the deke up the left, -1 up the right, 3 the usual play
         self.level = LEVEL
+        self.eax = 0                                 # 1 this EA Special was begun with defenders about, 2 drawn this carry, but no
         self.ea = self.ea_f = 0                      # 1 this free run is an EA Special, 2 its first shot has left (at ea_f)
         self.deked = self.stops = 0                  # a deke whose end isn't known yet; dekes stopped since the last goal by one (0-3)
         self.gk_on = self.gk_take = self.poke_seen = self.poked = self.back_c = self.switch_b = self.faceoff_f = 0
@@ -311,7 +317,7 @@ class Brain:
             self.brk = 0
             if self.ea == 2 and self.since(self.ea_f) < 75 and out < 90 and ay < NET:
                 self.set(EA2)                        # the follow-up, at once
-            self.ea = 0
+            self.ea = self.eax = 0
         self.t += 1
         self.near, nk = 9999, self.gi
         for o in self.theirs:
@@ -324,6 +330,10 @@ class Brain:
             a = self.pressed()
             if a >= 0:
                 return a
+        if EAX_P and self.phase == CARRY and not self.eax and not self.ps and self.brk not in (1, -1) and self.ea_wing() and not self.alone():
+            self.eax = 2
+            if self.rnd() < EAX_P:
+                self.ea, self.brk, self.eax = 1, -1 if m.left else 1, 1
         if self.phase == CARRY and VERSION > 1:
             if not self.alone():
                 self.brk = 0
@@ -343,6 +353,10 @@ class Brain:
                 return self.pass_to(k)
             if PRESS[4] < 3 or PRESS[4] == 4 and self.shoot_ok:
                 self.set(WRIST)                      # before the puck is taken off him
+        if PS_P and not self.ps:
+            a = self.pass_shot()
+            if a >= 0:
+                return a
         if CUT_P and not self.ps:
             a = self.cut_play()
             if a >= 0:
@@ -465,9 +479,9 @@ class Brain:
     def alone(self):
         """In on goal, none of them near or in the way but the goalie (92's ALONE92)."""
         m = self.m
-        if not ((40 if self.ea == 1 else 60) <= self.out <= NET and abs(self.ax) < (125 if VERSION > 2 else 80) and self.vya > 102):
+        if not ((40 if self.ea == 1 else 60) <= self.out <= NET and abs(self.ax) < (125 if VERSION > 2 else 80) and self.vya > (0 if self.ea == 1 and self.eax == 1 else 102)):
             return False
-        near, ahead = EA_STAY if self.ea == 1 else (45, 90)
+        near, ahead = (EAX_STAY if self.eax == 1 else EA_STAY) if self.ea == 1 else (45, 90)
         for o in self.theirs:
             q = self.sk[o]
             if not self.off(q):
@@ -475,6 +489,10 @@ class Brain:
                 if d < near or d < ahead and self.s * (q.y - m.y) > 0:
                     return False
         return True
+
+    def ea_wing(self):
+        """Coming in up his own wing, far enough out for the EA Special."""
+        return self.ay > 30 and self.vya > 150 and self.near >= 20 and -120 < (-self.ax if self.m.left else self.ax) < -45 and self.ea_room()
 
     def ea_room(self):
         """Far enough out, on his own wing's side, to get onto the EA Special's line."""
@@ -649,6 +667,8 @@ class Brain:
             self.hold, self.shoot_ok, self.draws = self.hold_len(), 0, 0
         if ay > 200 and abs(ax) < 40:
             self.shoot_ok = 1
+        if self.near < FAST:                         # one of theirs near: his patience runs out twice as fast
+            self.hold -= 1
         if self.t < self.hold:
             return -1
         self.hold = self.t + self.hold_len()
@@ -677,6 +697,35 @@ class Brain:
             self.draws += 1
             self.shoot_ok = int(self.rnd() < 102 or self.draws >= 2)
         return -1
+
+    def pass_shot(self):
+        """Facing the net, no mate ahead to pass to and the way clear: B straight at it, when the puck, with his drift, would cross just inside a post."""
+        if self.phase == PSHOT:
+            if self.t > 14:                          # it never left him
+                self.set(CARRY)
+                return -1
+            return self.view(0) | (B if self.t < 3 else 0)
+        if self.ay < 89:
+            self.ps_seen = 0
+            return -1
+        m, s, out = self.m, self.s, self.out
+        if self.ps_seen or self.phase not in (CARRY, FOLLOW) or not PS_OUT[0] <= out <= PS_OUT[1] or (m.face if s > 0 else m.face ^ 4) \
+                or not PS_AT[0] <= abs(self.ax + div(self.vxa * (out - 10), 1200)) <= PS_AT[1]:
+            return -1
+        for k in list(self.mine) + list(self.theirs):
+            q = self.sk[k]
+            if k in (self.me, self.gi) or self.off(q):
+                continue
+            x, y = s * (q.x - m.x), s * (q.y - m.y)
+            if y > 0 and (abs(x) < y + 10 if k in self.mine else y < out and abs(x - div(self.vxa * y, 1200)) < PS_LANE):
+                return -1
+        self.ps_seen = 1
+        if self.rnd() >= PS_P:
+            return -1
+        self.set(PSHOT)
+        if self.events is not None:
+            self.events.append("passshot")
+        return self.view(0) | B
 
     def cut_play(self):
         """The cross-crease cut: in from the wing, across the slot so that he meets the middle CUT_MID out, the wrist shot from there on, aimed level the way he moves."""

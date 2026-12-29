@@ -50,6 +50,8 @@ rbShootOK	equ	rb+59					;b he may shoot
 rbCutSeen	equ	rb+60					;b the cut is drawn, once a visit to the zone
 rbCutC		equ	rb+61					;b frames of its C so far
 rbCutSide	equ	rb+62					;b the side he came from: 1 right, -1 left, as seen
+rbPsSeen	equ	rb+63					;b the pass shot is drawn, once a visit to the zone
+rbEax		equ	rb+64					;b 1 the EA Special was begun with defenders about, 2 drawn this carry, but no
 rbOpenShot	equ	rb+65					;b
 rbSlapAim	equ	rb+66					;b
 rbSlap75	equ	rb+67					;b -1 not drawn
