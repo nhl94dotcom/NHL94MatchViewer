@@ -21,7 +21,7 @@ from rom_bot_check import symbols
 from snes_rom_bot_plays import genesis_asm
 
 HERE = Path(__file__).parent / "romhacks" / "rombot94"
-VERSION = 0x85                                       # the top bit: the patch, not one of our own ROMs
+VERSION = 0x86                                       # the top bit: the patch, not one of our own ROMs
 LEVELS = {"Expert": 0, "Easy": 2, "Medium": 3, "Hard": 4}
 AT_VERSION, AT_SWITCH, AT_LEVEL = 8, 9, 10           # from the marker
 CONT2 = "c32a"
@@ -209,7 +209,7 @@ def pack(folder, retail, out):
     import zipfile
     info, base = json.load(open(folder / "rombot.json")), 0x100000
     b, cut = (folder / "rombot.bin").read_bytes(), info["goals"]
-    lines = [f"ROM Bot 4 as a patch for NHL '94 Genesis ROMs (NHL94 Match Viewer project). Version byte ${VERSION:X}.", "",
+    lines = [f"ROM Bot 4.2 as a patch for NHL '94 Genesis ROMs (NHL94 Match Viewer project). Version byte ${VERSION:X}.", "",
              f"Two pieces, each at any even address, together or apart, in any order:",
              f"  rombot.bin  the code, {cut} bytes",
              f"  goals.bin   the recorded goals it follows, {len(b) - cut} bytes (read only while the bot has the puck)",
@@ -232,7 +232,8 @@ def pack(folder, retail, out):
         lines.append(f"  {name:7s} {zlib.crc32(put(folder, retail, base, str(v), 0x200000)[0]):08X}")
     lines.append(f"The same at Expert with goals.bin at $180000 instead: {zlib.crc32(put(folder, retail, base, '0', 0x200000, 0x180000)[0]):08X}")
     lines += ["", "Credits: built over abdulahmad's (Abdul Ahmad's) disassembly, https://github.com/abdulahmad/NHL94Genesis, with permission. That project",
-              "credits chaos, StaticEck, McMarkis (Mhopkinsinc) and Drezz, with special thanks to smozoma and kingraph.", ""]
+              "credits chaos, StaticEck, McMarkis (Mhopkinsinc) and Drezz, with special thanks to smozoma and kingraph.",
+              "Expert moves by angryjay93, used with permission.", ""]
     text = "\r\n".join(lines)
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("README.txt", text)

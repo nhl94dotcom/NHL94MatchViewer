@@ -15803,3 +15803,9 @@ The user's two remarks on the 4.2 trial: the goalie catches on his own net as th
 - **C for a loose puck** over 35 away when already on his way to it, every 30 frames at most (`CHASE`; `gen_loose_race.py`): against itself +3.3 +- 2.0 in 100 more won, against the computer -2.1 +- 2.1: about even, in at the user's wish.
 - **Whole games with both:** +0.1 +- 0.5 goals a game (36 pairs).
 - **In the ROM:** 68,154 decisions in games all as the twin's; in three games the burst came 96 times, the post's spot 992. The ways into a game and the screens run. For the user to try, not released.
+
+## ROM Bot 4.2 with fixes (Genesis, 2026-12-29): the release and NOSE4Web's patch
+
+- **The release (EBC97D84)** is the second trial, byte for byte, passed by the user; a patch for the original ROM, angryjay93 credited in the README and the title credits. Two more long games: 59,965 decisions, all as the twin's; late loops 6.8 and 7.5%.
+- **The patch, version byte $86:** the trial's block but for that byte, 38,156 bytes (code 9,926, goals 28,230). In retail, in retail with the goals apart (Medium) and in one of NOSE4Web's fighting builds: 104,731 decisions in six games and 24,000 made up, all as the twin's; the bot in with one person, out with two. Late loops on retail without the speed-up 14 to 20%, as with the patch before.
+- **By level** against the computer (the twin, 16 games each): Expert +5.2 +- 0.7, Hard +3.3 +- 0.6, Medium +3.2 +- 0.5, Easy +0.8 +- 0.6.

@@ -1,4 +1,4 @@
-ROM BOT 4.1 WITH FIXES for NHL '94 (Sega Genesis)
+ROM BOT 4.2 WITH FIXES for NHL '94 (Sega Genesis)
 =================================================
 by NHL94 Match Viewer: https://github.com/nhl94dotcom/NHL94MatchViewer
 
@@ -8,6 +8,23 @@ players do, by pressing the second controller's buttons. It has the same
 players, ratings and rules as you. It dekes, looks for one-timers, tries
 EA Specials, takes slapshots from the slot with its big shooters, and takes
 over its own goalie.
+
+
+NEW IN 4.2
+----------
+Lessons from angryjay93, a top player who played 13 games against 4.1 and
+let us use his moves:
+- The bot now takes pass shots now and then, and EA Specials with a defender
+  close by too.
+- It passes a lot more, above all when a checker is near.
+- It goes for cross-crease goals more often.
+- Its goalie is harder to beat inside the near post.
+And from other games against it:
+- Its goalie no longer gets caught on his own net when you carry the puck
+  behind it, and comes back round it properly.
+- It presses C to get to loose pucks faster.
+In our tests it scores about as much as 4.1. It plays with more variety, and
+its goalie has fewer holes.
 
 
 NEW IN 4.1
@@ -78,8 +95,8 @@ The last line in Game Setup is Difficulty:
 
 The easier levels are the same bot with slower reactions, and it takes its
 own goalie less often. Against the game's own computer team the bot won by
-about 5 goals a game on Expert, 3.5 on Hard, 2 on Medium and just under 1 on
-Easy.
+about 5 goals a game on Expert, a little over 3 on Hard, about 3 on Medium
+and just under 1 on Easy.
 
 
 WHAT ELSE IS IN IT
@@ -117,6 +134,8 @@ CREDITS
 Built on the NHL '94 disassembly by Abdul Ahmad (abdulahmad):
      https://github.com/abdulahmad/NHL94Genesis
 The speed-up and the Game Setup lines it is built on are also his work.
+
+Expert moves by angryjay93, used with permission.
 
 Bug fixes from NOSE4Web (https://github.com/nhl94dotcom/NOSE4Web), based on
 NOSE by wboy. They include work by smozoma (Michael Capewell) and McMarkis
