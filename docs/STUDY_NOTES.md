@@ -15730,6 +15730,11 @@ buffer ($D076, $100 bytes; the playoff's bits at $D088, 10 bytes) keeps the play
 - **The gap:** a regular season game (or a computer-only one) between two playoff games garbled the playoff on both builds, every time tried. The game's sound driver does it: stopping a song it silences the song's channels with
   `move.b #$7F,0(a1,d0.w)` at $1A354 (table $D187), d0 set only in its low byte. With $FF in the high byte the write lands $100 lower, at $D087-$D08C, in the playoff's bits. After a playoff game they are written again;
   after any other they are not. With save memory it does no harm there: the buffer is read back. Clearing the high byte first (a scratch copy) cured it on both builds.
+- **The gap closed (second build, the same day):** NOSE4Web clears d0 in place (14 bytes at $1A34C, nothing else changed). On both builds, two starts each: a computer-only game and a season game after two playoff
+  games leave the copy as it was, the same playoff comes back, its third game counts; also with other teams picked by the pad. With save memory and the power off between games: right.
+- **Its sound** (`gen_song_stop_check.py`: on against off from the same moments; period ends, goals, face-offs, power plays, pauses, songs cut off by goals, 12,000 frames of the computer's play): the only change is that a stopped
+  song's channels are always silenced, where the original at times left the old volume and let the last note die away. Never on a sounding channel, but for the last frames before the play parts; about 50 song ends a build, no channel left on. The play parts
+  after a while, by the stop's length alone: a second cure doing the same, slightly slower, parts too.
 - Game Setup left alone for 390 s (real) starts a computer-only game that is the playoff's next one; it can only be played out or reset.
 - **With save memory:** single-game playoffs with the power off between games right on all four; saved lines the same save memory byte for byte on and off; Player Cards, Record Holders and every pause page the same in 79,840 frames.
 - **The injury box:** right in periods 1 and 2 for either team at the top, and at face-offs. In 120,000 frames with fights nobody was hurt with a menu open.
