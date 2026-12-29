@@ -64,6 +64,9 @@ class Sk:
 PR_P, PR_LO, PR_HI, PR_FAR, PR_OUT, EV_P, PR_ZONE, WIDE, PR_LANE = 0, 4, 16, 70, 60, 0, 999, 999, 0      # trial: of 256, the puck to a free mate (or a step aside) when a checker is this many frames away
 GK_ROUND, GK_LPOST = 6, 8          # his goalie: beside the net, first out in front of its line by this much; at the post, steered by where he will be this many frames on
 
+GK_OUT = int(os.environ.get("NHL94_GK_OUT", 150))      # he goes for his goalie with a carrier coming in this far out (it takes 17 frames of B)
+GK_X = 1                           # a loose puck on its way in: he goes to where it will pass him
+
 
 class Brain:
     def __init__(self, team, seed=1):
@@ -209,8 +212,8 @@ class Brain:
         if owner in self.theirs:
             c = sk[owner]
             out, wide = abs(ny - c.y), abs(c.x)
-            threat = out <= 120 and wide <= 70 and sn * c.vy > 51 or out <= 80 and wide <= 100 \
-                or me == gk and self.since(self.gk_on) == 1 and out <= 140
+            threat = out <= GK_OUT and wide <= 70 and sn * c.vy > 51 or out <= 80 and wide <= 100 \
+                or me == gk and self.since(self.gk_on) == 1 and out <= GK_OUT + 20
         elif owner < 0 and me == gk:
             threat = hyp(pk.x, pk.y - ny) < 160
         if me == gk:
@@ -243,6 +246,12 @@ class Brain:
         d = min(depth, L >> 1)
         tx, ty = div(d * dx, L), ny + div(d * dy, L)
         sn, lead = 1 if ny > 0 else -1, 0
+        if post and GK_X and self.owner < 0:
+            v, far = sn * pk.vy, sn * (m.y - pk.y)       # the puck's speed in, how far to his depth
+            if v > 512 and far > 0:
+                x = pk.x + div(pk.vx * far, v)
+                if abs(x) < 34:                      # at the net or just wide of it
+                    return 0 if abs(x - m.x) <= 2 else PADS[2 if x > m.x else 6]
         if post and sn * (ny - pk.y) < 8:            # at or behind the goal line: the post
             tx, ty = max(-11, min(11, pk.x)), ny - sn * 4
             lead = GK_LPOST

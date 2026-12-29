@@ -5,7 +5,7 @@ same moment is played out by every version of the goalie, on the same dice; stat
 
 python gen_behind_net.py play OUT.jsonl GAME MINUTES NAME=CONSTANT=VALUE,... ...     (rom_bot_brain.py's constants; NAME= alone: as it is)
 python gen_behind_net.py report OUT.jsonl ...
-NHL94_RUSHES=1: ordinary rushes instead, so that the goalie is no worse there."""
+NHL94_RUSHES=1: ordinary rushes instead, so that the goalie is no worse there; NHL94_RUSHES=150,230: from this far out."""
 import copy
 import json
 import os
@@ -22,6 +22,7 @@ from paths import WORK
 
 GOALS, SEEDS, LENGTH, NET = (0xC6DA, 0xCA3E), (1, 2, 3), 300, 264
 BEHIND = not os.environ.get("NHL94_RUSHES")            # NHL94_RUSHES=1: the bot's own attack, from its rushes 60 to 120 out
+FROM = tuple(map(int, os.environ.get("NHL94_RUSHES", "").split(","))) if "," in os.environ.get("NHL94_RUSHES", "") else (60, 120)
 BRAIN = Path(__file__).with_name("rom_bot_brain.py")
 
 
@@ -122,7 +123,7 @@ def play(path, game, minutes, *versions):
             b = foe.brain
             if not hasattr(b, "me") or not hasattr(b, "s"):
                 continue
-            if e.b(0xFFF7) or e.w(0xC2EA) & 0x0D0D or f - last < 200 or b.owner != b.me or b.me < 0 or b.ps or b.sk[b.me].pos == 0 or not (b.s * b.m.y >= 258 if BEHIND else 60 <= NET - b.s * b.m.y <= 120 and b.s * b.m.vy > 51):
+            if e.b(0xFFF7) or e.w(0xC2EA) & 0x0D0D or f - last < 200 or b.owner != b.me or b.me < 0 or b.ps or b.sk[b.me].pos == 0 or not (b.s * b.m.y >= 258 if BEHIND else FROM[0] <= NET - b.s * b.m.y <= FROM[1] and b.s * b.m.vy > 51):
                 continue
             last, st, res = f, e.serialize(), {}
             for name, z in sets.items():

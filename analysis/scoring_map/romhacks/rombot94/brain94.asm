@@ -473,7 +473,7 @@ BrGoalie
 	tst.w	d6
 	bpl.s	.5
 	neg.w	d4
-.5	cmp.w	#120,d2
+.5	cmp.w	#150,d2						;(it takes 17 frames of B)
 	bgt.s	.6
 	cmp.w	#70,d3
 	bgt.s	.6
@@ -485,7 +485,7 @@ BrGoalie
 	ble.s	.yes
 .7	cmpa.l	a2,a4						;held a little longer once he has him
 	bne.s	.n
-	cmp.w	#140,d2
+	cmp.w	#170,d2
 	bgt.s	.n
 	move.w	(rbFrame).w,d0
 	sub.w	(rbGkOn).w,d0
@@ -571,8 +571,37 @@ BrNetFront							;between the puck and the net's middle, 14 out
 	divs	d0,d5
 	add.w	d6,d5
 	tst.w	d7
-	beq.s	.4
-	move.w	d6,d0
+	beq.w	.4
+	tst.w	rfSide(a6)					;a loose puck coming in: to where it will pass him
+	bne.s	.12
+	move.w	(rbPuck+8).w,d0				;its speed in
+	move.w	rkY(a4),d1						;how far to his depth
+	sub.w	(rbPuck+2).w,d1
+	tst.w	d6
+	bpl.s	.9
+	neg.w	d0
+	neg.w	d1
+.9	cmp.w	#512,d0
+	ble.s	.12
+	tst.w	d1
+	ble.s	.12
+	muls	(rbPuck+6).w,d1
+	divs	d0,d1
+	add.w	(rbPuck).w,d1
+	cmp.w	#34,d1							;at the net or just wide of it
+	bge.s	.12
+	cmp.w	#-34,d1
+	ble.s	.12
+	sub.w	rkX(a4),d1
+	moveq	#2,d0
+	cmp.w	#2,d1
+	bgt.w	BrPad
+	moveq	#6,d0
+	cmp.w	#-2,d1
+	blt.w	BrPad
+	moveq	#0,d0
+	rts
+.12	move.w	d6,d0
 	sub.w	(rbPuck+2).w,d0
 	move.w	d6,d1
 	subq.w	#4,d1

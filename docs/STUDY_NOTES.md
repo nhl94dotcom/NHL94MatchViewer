@@ -15751,3 +15751,25 @@ A top player's 13 games against ROM Bot 4.1 (angryjay93, who lets us use his mov
 - **His goals followed frame by frame** (20 of 86 usable): no gain, left out.
 - **All together,** with the rebuilt cross-crease goal and the goalie's way round his net: +0.31 +- 0.59 goals a game (48 pairs), 2.0 +- 1.0 fewer pucks lost.
 - **In the ROM:** 62,000 made-up decisions and nearly 200,000 in whole games, at every level and in shootouts, all as the twin's; late loops 3.4 to 6.6%. Ways into a game, the bot's penalty shots, tie, end and pause screens right (a person's penalty shot in play never came up in the check, as with 4 and 4.1; Shootout mode did).
+
+## The Genesis ROM bot's near post (2026-12-29, for version 4.2)
+
+The same top player scored often on ROM Bot 4.1 with pass shots straight in inside the near post: 11 goals on 41 in his 13 games. `gen_near_post.py`, `gen_behind_net.py`, `gen_check_games.py`.
+
+- **Why they went in:** the bot takes its goalie too late. It started with the carrier 120 out, but taking him needs 17 frames of B, so he was his with the puck 75-90 out; 8 of the 11 goals came within 8 frames of that. About 15 more
+  goals, with the goalie 30-40 off the middle, came from behind the net: the fault already mended for 4.2.
+- **Two changes:** he is taken from 150 out (held to 170), and with a loose puck on its way in he goes across to where it will pass him instead of standing between puck and net.
+- **27 recorded pass shots from 50 out or more, let go at him again:** 15.7 goals in 100 before, 5.6 with both changes (-10.2 +- 4.7); 11.1 with the earlier start alone, 13.9 with the second alone.
+- **539 rushes from 150-230 out:** 10.7 goals in 100 before, 9.6 after (-1.1 +- 0.7). Standing deeper (26 out) cost 6.3 +- 1.6 goals in 100 on wrist shots: left out.
+- **Whole games:** level (+0.08 +- 0.63 goals, 36 pairs); against itself 0.42 +- 0.42 fewer goals let in (24 pairs).
+- **In the ROM:** 24,000 made-up decisions and 136,000 in games (every level, shootouts too) as the twin's; the two new rules came up 258 and 109 times in the runs that counted them. The usual ways into a game and screens right. In a new 4.2 trial for the user, not released.
+
+## NOSE4Web's User Records fix without save memory (Genesis, 2026-12-29): works
+
+`gen_user_records_check.py`; the original and a 3 MB fighting build, the fix on and off, by the pad from power-on. Without save memory User Records can't be used (names are read from where the save memory would be), and the original menu passes
+the line over; the fighting patch lets Up from Penalties reach it.
+
+- **The fault:** on the 3 MB build without the fix the option goes On, and the name entry screen is garbage from edge to edge (START still leads on to the game). With the fix it stays Off, also with START pressed 1 to 8 frames behind the change, and the game starts without a name screen. On the original's menu the line can't be reached either way.
+- **The rest of the menu:** 881 presses through every line in every play mode, Shootout and Demo and back: options and pictures the same after each as on the build before it, but for User Records, with and without save memory.
+- **With save memory:** a name entered and a game finished leave the same save memory, byte for byte, as without the fix, and it survives a reset. Playoffs without save memory: as before.
+- A trap for such tests: Players on Demo puts User Records Off by itself on any ROM, so a script that brushes that line sees a pass that means nothing.
