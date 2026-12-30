@@ -15934,3 +15934,28 @@ found.** Goals are forced from saved moments and played on from the same moment 
 - **Line changes on:** the same line comes out with and without the replay from one moment (ROMs 1 and 2); ROMs 3-5 as their originals.
 - Test traps: runs of two ROMs from power-on drift apart before the goal, so compare from one state; a penalty shot is $163A, not $1E9B, at the
   goal; the SNES's power-on memory is $55 for the first frames.
+
+## NOSE4Web's Replay after a goal on NHL '95 (2026-12-30)
+
+Five builds (NHL '95, W18, W18p, a W18 league set, NHL '95 with many options), `gen95_goal_replay_check.py`, against controls: the same build with
+its two hooks undone, so a saved moment plays on both. Two hooks: Goal ($8C382) marks the goal ($FFF820 = $4752, +2 the score to come) and stops
+recording 10 loops later; InProgress's exit ($894E0) plays the last 220 records, then RestoreGameScreen.
+
+- **Goals (75, 15 kinds a ROM):** one replay each, the goal always in it, starting about 380 frames after the goal (up to 460 with a penalty) and
+  lasting 280-340 (shorter when little is recorded: 70 after a goal straight from the drop). It ends about 0.2 s (real) after the goal. The next
+  drop has the control's players, places, score, penalty box and colours, delayed penalties, power plays and 4-on-4 included. Periods and games end
+  as usual. One difference: after an overtime winner's replay the GOAL box with the scorer doesn't come back; Game Over and the Stars do.
+- **Skips:** A, B, C, START on pads 1-4 with the 4-Way Play (3 and 4 do nothing with the option off); not the d-pad, a held button or a press in
+  the fade before the picture. START held 10-180 frames never opens the pause menu (the SNES's does).
+- **Pause menu:** pausing in the celebration, Instant Replay before and after the automatic one: all work.
+- **None** after penalty shots, in Shootout mode, in a season shootout or in Practice. NHL '95 has no highlights: nothing sets gmhl.
+- **The mark outlives a quit game.** Left in the celebration, it is still set in the next game; the first whistle at 0-0 clears it with no replay.
+  But a game quit at one goal in all, then Practice: Practice's first goal is replayed (ROMs 1 and 5, end to end). Shootout mode did it too with the
+  mark put in and the first attempt scored. The exit hook tests neither mode.
+- **Fights:** late-check fights after 10 goals (ROM 5): one replay after the fight, the goal still shown (recording has stopped, unlike the
+  SNES). ROM 4 had none in 12 goals. 3-on-3 overtime winners on ROMs 4 and 5 normal.
+- **Sound:** the song plays on through the replay. On ROM 5 a pause after it brings the organ back; ROM 1 has no organ resume, silent as the original.
+- **Whole computer games (11):** a replay for each of the 21 goals in play, none for a shootout's (ROM 5); players' goals and shots add up to the teams' in the eight checked for it.
+- **Memory:** $A5 in the words was never overwritten in whole games of the four originals and ROM 5's control; in a replay the stack writes
+  nothing from $F824 to $FBFF (ROMs 1, 4, 5).
+- Test traps: no penalty shot is given with a player in the box ($C014); $D282 (play mode) is a byte, the next one is the home team.
