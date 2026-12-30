@@ -15900,3 +15900,8 @@ $1090-$10EF (crowd records); nothing else moves. The game's UpdateRecords was wo
   B035C36B from the earlier BFD7C508 at $F758-$F760 (the goalie pull back to v1.1's) and $130F8 (the QR code after the stars no longer called). All intended (NOSE4Web): applying a hack
   updates older hack code in the ROM (assist fix, plus-minus, Three Stars weight), and those two options were left out. The option is live.
 - Test traps: goals given to roster places with no player crash the end of a game; a blank save memory must be cleared by the game before names are put in.
+- **The card bytes added to the option** (70A07E67, 7FE05883, 2B6D65A7; `gen_team_records_check.py cards`): right. All 34 teams on each ROM, a save of
+  made-up records with a quarter of the places empty: all 12 Game Setup cards of each pair and every Player Card read from video memory (record,
+  holder, opponent user and team; nothing where there is no record), 24 pairs a ROM, no difference; on 7FE05883 PIM and Checks under them. The same
+  with User Records off (4 pairs each). Without save memory the setup cards show names only and the Player Cards line does nothing, as in the
+  original's code; play goes on. Bytes: 70A07E67 and 2B6D65A7 differ from the builds before only in the seven places, "CARD" and the checksum.

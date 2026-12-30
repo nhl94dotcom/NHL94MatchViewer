@@ -11,6 +11,9 @@ bytes after the name log (player records $E20-$108F, crowd records $1090-$10EF),
   same ROM OUT H:V [SAVE]   one long run (name entry, a whole game by the computer, cards, crowd page, a reset): sums of work RAM by page, the save
                        and the picture every 5 frames
                        (NHL94_OLD_NAME=1: a name from the log; replacing one takes longer with more teams, and the frames then differ)
+  cards ROM OUT SEED [off] [nosave] H:V ...   a save full of made-up records (some places empty): all twelve Game Setup cards of each pair and
+                       every Player Card, read from video memory against the save, PIM and Checks too where the ROM has them; off: User Records off;
+                       nosave: a copy whose header asks for no save memory (names only on the setup cards; the pause line is tried)
   samecmp OUT_A OUT_B  two of them compared
 python gen_team_records_check.py ..."""
 import ctypes as C
@@ -210,7 +213,7 @@ def check_crowd(g, tag, page, save, lay, home, top):
     return a, l
 
 
-def cards(e, out, g, save, lay, teams, tag, pictures):
+def cards(e, out, g, save, lay, teams, tag, pictures, counts=None):
     """Every card of both teams against the save: a player's three record lines (rows 14-16), the team card's goals, saves and crowd (from
     rows 14, 18 and 22). NHL94_CARD_TEAM=8: the cards of slapshot67's ROMs, which look up that team's records whoever is on the card."""
     shown, other = 0, os.environ.get("NHL94_CARD_TEAM")
@@ -236,6 +239,11 @@ def cards(e, out, g, save, lay, teams, tag, pictures):
                 todo = [(14, save[at + 4 * i:at + 4 * i + 4], "Save" if i < lay.goalies(t) else "Goal")] if at is not None else []
             else:
                 todo = [(14, save[ct:ct + 4], "Goal"), (18, save[ct + 4:ct + 8], "Save"), (22, save[ct + 8:ct + 12], "dB Crowd Level")]
+            if counts and c:
+                skater = i >= lay.goalies(t)
+                pim, chk = counts[teams.index(t)][i]
+                g.check((tag, "team", t, "card", c, "PIM"), cells(e, 22, 21, 39), f"{'PIM':<9}{pim}" if skater else "")
+                g.check((tag, "team", t, "card", c, "Checks"), cells(e, 23, 21, 39), f"{'Checks':<9}{chk}" if skater else "")
             for y, r, unit in todo:
                 for j, text in enumerate(lines(r, unit)):
                     g.check((tag, "team", t, "card", c, "player", i if c else "-", "line", j), cells(e, y + j, 21, 39), text)
@@ -539,6 +547,92 @@ def samecmp(a, b):
           "| last save", "the same" if (Path(a) / "last.sav").read_bytes() == (Path(b) / "last.sav").read_bytes() else "DIFFERENT")
 
 
+def setup_cards(e, g, save, lay, teams, tag):
+    """The featured players' cards at Game Setup until all of both teams were up: the name, then record, holder and opponent. SAVE None: names only."""
+    done, last, still, full, first = set(), None, 0, 0, (e.w(0xD446), e.w(0xD434), e.w(0xD442))
+    for f in range(6000):
+        e.run(1)
+        k = (e.w(0xD446), e.w(0xD434), e.w(0xD442))
+        still, last = still + 1 if k == last else 0, k
+        first = None if k != first else first                    # the card from before the teams were picked is left out
+        if still != 150 or first:
+            continue
+        t, i, x = k
+        if k in done:
+            break
+        done.add(k)
+        p = lay.teams[t]["players"][i]
+        want = [f"{p['num']:>2} {p['name']}", "", "", "", ""]
+        at = lay.player(t) + 4 * i
+        r = save[at:at + 4] if save else b"\0"
+        if r[0]:
+            who, vs = user_name(save, r[1]), user_name(save, r[3])
+            unit = ("save" if i < lay.goalies(t) else "goal") + "s" * (r[0] != 1)
+            want[2:] = [f"Record {r[0]} {unit}"] + ([f"by {who}"] if who else []) + [f"vs. {vs} {lay.teams[r[2]]['abbr']}"] + ([] if who else [""])
+            full += 1
+        for j, text in enumerate(want):
+            g.check((tag, "setup card, team", t, "player", i, "line", j), cells(e, 6 + j, x, x + 23, 0xE000), text)
+    return len(done), full
+
+
+def cards_mode(rom, out, seed, how, pairs):
+    lay, g, gs, rng = Layout(rom, "new"), Glyphs(), Glyphs(), random.Random(seed)
+    e = Emu(rom)
+    e.run(60)
+    for n, (h, v) in enumerate(pairs):
+        s = None
+        if "nosave" not in how:
+            b = bytearray(made_up(rng, lay.n))
+            for t in range(34):
+                for i in range(26):
+                    if rng.random() < .25:
+                        b[lay.player(t) + 4 * i:lay.player(t) + 4 * i + 4] = bytes(4)
+            for i in range(0x10F0, 0x1BFF):
+                b[i] = 0
+            checksum(b)
+            s = bytes(b)
+            P.load(e, s)
+        e.lib.retro_reset()
+        setup(e, out, h, v, int("off" in how or "nosave" in how))
+        count, full = setup_cards(e, gs, s, lay, (h, v), f"pair{n}")
+        e.screenshot(out / f"setup_{n}.png")
+        if count < 12:
+            bad(f"pair {n}: only {count} setup cards seen")
+        if not G.into_play(e) or [e.w(R.HOMETEAM), e.w(R.VISTEAM)] != [h, v]:
+            raise SystemExit("not in play with these teams")
+        counts = [[(rng.randrange(100), rng.randrange(100)) for _ in range(26)] for _ in (0, 1)]
+        for q in (0, 1):
+            for i, (a, b) in enumerate(counts[q]):
+                e.setb(SIDE[q] + 0x102 + i, a), e.setb(SIDE[q] + 0x11C + i, b)
+        T.paused(e)
+        if s is None:
+            valid, clock = e.sw(0xD458), e.w(G.CLOCK)
+            T.to_item(e, 12)
+            press(e, "C", 260)
+            e.screenshot(out / f"nosave_{n}.png")
+            press(e, "RIGHT", 74)
+            for _ in range(12):
+                if e.b(G.SCREEN) == 0 and e.w(G.CLOCK) < clock:
+                    break
+                press(e, "START", 100)
+            print(f"{Path(rom).name} {h}:{v}: save memory {'none' if valid < 0 else 'FOUND'}, {count} setup cards, back in play {e.w(G.CLOCK) < clock}", flush=True)
+            if valid >= 0 or e.w(G.CLOCK) >= clock:
+                bad("no save memory: not as it should be")
+            continue
+        shown = cards(e, out, g, s, lay, (h, v), f"pair{n}", True, counts if os.environ.get("NHL94_PIM") else None)
+        differ(s, P.save(e), f"pair {n}: after the cards")
+        clock = e.w(G.CLOCK)
+        for _ in range(12):
+            if e.b(G.SCREEN) == 0 and e.w(G.CLOCK) < clock:
+                break
+            press(e, "START", 100)
+        if e.w(G.CLOCK) >= clock:
+            bad(f"pair {n}: play did not go on")
+        print(f"{Path(rom).name} {how} {h}:{v}: {count} setup cards ({full} with a record), {shown} records on Player Cards", flush=True)
+        lowload.breathe()
+    print(f"{Path(rom).name} {how}: {len(pairs)} pairs, {g.n + gs.n} lines read, {len(problems)} problems")
+
+
 def main():
     mode, a = sys.argv[1], [x for x in sys.argv[2:] if not x.startswith("--from=")]
     if mode == "samecmp":
@@ -550,6 +644,9 @@ def main():
     if mode == "games":
         src = next((Path(x[7:]).read_bytes() for x in sys.argv if x.startswith("--from=")), None)
         return games(rom, out, a[2], int(a[3]), [pair(x) for x in a[4:]], src)
+    if mode == "cards":
+        how = [x for x in a[3:] if x in ("off", "nosave")]
+        return cards_mode(rom, out, int(a[2]), how, [pair(x) for x in a[3:] if x not in how])
     if mode == "names":
         return names(rom, out, a[2], int(a[3]))
     if mode == "crowd":
