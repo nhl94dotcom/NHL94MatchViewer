@@ -15973,5 +15973,11 @@ the pause menu; NHL '94's in play has no such item, so by the console's reset, o
   after penalty shots; A / B / C / START on pads 1-4 (ROMs 1 and 3). Late-check fights on ROM 3: the logs of two seeds are the same as
   the first trial's, every goal replayed.
 - **SNES, live version (retail and SA-1 2026-12):** a normal game is safe, but a Shootout whose first attempt scores replays it: the score test passes at
-  one goal. A missed first attempt drops the mark (seen on the SA-1 ROM). Not fixed yet.
+  one goal. A missed first attempt drops the mark (seen on the SA-1 ROM). Fixed in trial 2, next.
 - Test trap: right after a quit, memory still says shootout / in play for a while; wait before looking for an attempt.
+- **SNES, trial 2 (five ROMs, the shootoutmode test at the whistle's end):** only the replay code, its three calls and the header checksum differ from
+  trial 1. The quit, then a Shootout with four goals in a row: none replayed, the attempts go on (trial 1: the first one replayed on all
+  five). A new game: none at the first whistle, one each for its first and second goals. Overtime winners and a goal at each net: one replay.
+- **Season shootouts after a tie (SNES World Cup and ROM bot builds; `snes_goal_replay_check.py season`):** the last-second tying goal is replayed
+  once, then overtime, then the shootout: 3 and 33 goals, no mark and no replay, the winner 3-2 and the game over as usual.
+- Test trap: the ROM bot build's pause list ends with Shot Map, one below Exit Game (`--up=1`).

@@ -19,6 +19,7 @@ late ROM OUT SEED [STOPS]      (2 MB builds, Fighting: After Whistle) late_fight
 lines ROM OUT | highlights ROM OUT | shootout ROM OUT GMGM...      line changes on; other games' highlights in a playoff game; Shootout mode
 from ROM STATE                 a stuck moment `fight` kept, played on (the original ROM too)
 bot ROM OUT SEED GOALS         the ROM bot on pad 2, pad 1 idle: does it ever cut a replay short
+season ROM OUT                 (season shootout builds) a game tied by a last-second goal, overtime, its shootout with goals: replays in and outside it, the end
 games ROM OUT SEED             a whole computer game: every goal and replay, the option's words every frame, the game's stats against its goal list
 watch ROM OUT SEED             the same on the ORIGINAL ROM with $A5 in the option's words: does the game ever write there
 
@@ -698,6 +699,84 @@ def shootout(rom, out, results, poke=False):
     print(Path(rom).name, "shootout mode:", dict(n))
 
 
+def season(rom, out):
+    """(season shootout builds) A regular season game, pad 1 at home: a goal ties it 2-2 in period 3's last seconds, overtime runs out, then its shootout with both first
+    attempts and the home team's later ones put in: replays outside and in the shootout, how it ends."""
+    out.mkdir(parents=True, exist_ok=True)
+    g = Game(rom, 1, False, True)
+    e, m = g.e, g.m
+    for _ in range(600):
+        e.run(1)
+    F.wait(g, lambda: g.run_() and not g.penbuf(), 4000)
+    m.setw(0x34BC, 0)
+    for a in (0x178E, 0x1790) + tuple(0x177E + 2 * i for i in range(8)):
+        m.setw(a, 0)
+    for a, v in ((0x178E, 1), (0x1790, 2), (0x177E, 1), (0x1780, 2), (0x1630, 2), (0x1632, 6)):
+        m.setw(a, v)
+    print("tying goal", shoot(g, 1), g.score(), "mark", [hex(v) for v in g.marks()], flush=True)
+    log, so, on, ot, at, done, over, f, menu, still, last = [], False, False, False, None, None, None, 0, False, 0, None
+    count, tries, prev = Counter(), 0, g.score()
+    while f < 60000:
+        hold, s = [], bool(m.w(0x1D81) & 0xFF)
+        if s != so:
+            log.append((f, "shootout" if s else "shootout over", g.score(), [hex(v) for v in g.marks()], "gsp", g.gsp()))
+            so = s
+        r = g.replaying()
+        if r and not on:
+            count["in the shootout" if s else "outside"] += 1
+            log.append((f, "REPLAY", g.score(), "in the shootout" if s else ""))
+        on = r
+        if s:
+            count["marked frames in the shootout"] += g.marks()[0] != 0
+            if not menu and m.w(SFLAGS) & 0x400:
+                for _ in range(30):
+                    e.run(1)
+                e.run(8, hold=["B"])
+                menu = True
+            t = m.w(GMODE)
+            if t != at:
+                at, tries, done = t, tries + 1, False
+            y, held = s16(m.w(0x0DD3)), s16(m.w(0x0AD9)) >= 0
+            if held and not done and not m.w(SFLAGS) & 1:
+                if abs(y) <= 100:
+                    hold = ["UP" if y >= 0 else "DOWN"] if t == 0 else []
+                elif tries <= 2 or t == 0:
+                    d = 1 if y > 0 else -1
+                    m.setw(0x0AD9, 0xFFFF)
+                    m.setw(0x0AE7, 0xFFFF)
+                    for a, v in ((0x0D71, 0), (0x0DD3, d * 262), (0x0DF9, 0), (0x0E01, 0), (0x0EDF, 0), (0x0EFF, d * 3000)):
+                        m.setw(a, v & 0xFFFF)
+                    for k in range(12):
+                        if g.pos(k) == 0:
+                            m.setw(0x0D55 + 2 * k, 120)
+                    done = True
+        elif g.gsp() == 3 and not ot and g.run_() and 10 < g.clock():
+            m.setw(0x1632, 3)
+            ot = True
+            log.append((f, "overtime", g.score()))
+        if g.score() != prev:
+            log.append((f, "score", g.score(), "attempt" if s else "", tries if s else ""))
+            count["shootout goals"] += s and sum(g.score()) == sum(prev) + 1
+            prev = g.score()
+        c = g.clock()
+        still = 0 if c != last or s or r else still + 1
+        last = c
+        if still > 900:
+            hold, still = ["START"], still if still < 906 else 0
+        e.run(1, hold=hold)
+        f += 1
+        if g.gsp() >= 4 and over is None:
+            over = f
+            log.append((f, "game over", g.score()))
+        if over and f - over in (300, 900):
+            e.screenshot(out / f"season_{f - over}.png")
+        if over and f - over > 1200:
+            break
+    print(Path(rom).name, dict(count), "attempts", tries, "end", g.gsp(), g.score(), flush=True)
+    for x in log:
+        print("  ", x)
+
+
 def games(rom, out, seed, original=False):
     out.mkdir(parents=True, exist_ok=True)
     g = Game(rom, seed)
@@ -809,6 +888,8 @@ def main():
         bot(a[1], Path(a[2]), int(a[3]), int(a[4]))
     elif a[0] == "late":
         late(a[1], Path(a[2]), int(a[3]), int(a[4]) if len(a) > 4 else 12)
+    elif a[0] == "season":
+        season(a[1], Path(a[2]))
     elif a[0] in ("games", "watch"):
         games(a[1], Path(a[2]), int(a[3]), a[0] == "watch")
     elif a[0] == "compare":

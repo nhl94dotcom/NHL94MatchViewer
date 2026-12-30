@@ -9,7 +9,7 @@ item in play: the console's reset, or with --demo a computer game left by a butt
   practice   Practice (NHL '94 builds that have it, NHL '95), goals
 Each: the mark when play starts, every replay (frame, the score, a shootout or Practice on or not), pictures of the first.
 
-python goal_replay_quit_check.py 94|95|snes ROM OUT game|first|shootout|practice [--goals=N goals before quitting] [--demo]"""
+python goal_replay_quit_check.py 94|95|snes ROM OUT game|first|shootout|practice [--goals=N goals before quitting] [--demo] [--up=N: Exit Game is N lines above the list's last]"""
 import sys
 from pathlib import Path
 
@@ -223,6 +223,8 @@ def main():
         p, m1 = q.paused(), q.mark()
         for _ in range(q.DOWNS):
             tap(q, "DOWN", 24)
+        for _ in range(int(next((a.split("=")[1] for a in sys.argv if a.startswith("--up=")), 0))):
+            tap(q, "UP", 24)
         e.screenshot(out / f"{case}_menu.png")
         tap(q, q.BTN, 100)
         if kind == "snes":
