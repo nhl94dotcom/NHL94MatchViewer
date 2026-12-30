@@ -17,6 +17,7 @@ so that whole playoffs go by quickly; "real" leaves the games as the computer pl
 python gen_playoff_totals_check.py ..."""
 import ctypes as C
 import json
+import os
 import random
 import sys
 from pathlib import Path
@@ -127,6 +128,8 @@ def start(e, out, t, mode, seed):
     G.to_setup(e, out)
     e.run(120)
     e.setw(G.PERLEN, 0)
+    if os.environ.get("NHL94_USERREC"):                  # User Records on, one person at home
+        e.setw(0xD04A, 1), e.setw(0xD054, 0)
     if mode != 1:
         e.setw(TEAM1, t)
         e.setw(TEAM2, (t + 1) % 10)
@@ -596,7 +599,6 @@ def rest(on, off, out, seed):
 def postats(rom, out, seed):
     """OUT's parent's save (NHL94_SAVE) continued: the Playoff Stats page from the menu before the game, in the end-of-game menu and by itself
     after the save; every column's picture and the five highest saved."""
-    import os
     rng, fights = random.Random(seed), has_fights(rom)
     e = boot(rom, Path(os.environ["NHL94_SAVE"]).read_bytes())
     start(e, out, 4, 1, seed)

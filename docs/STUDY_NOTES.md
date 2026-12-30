@@ -15872,3 +15872,30 @@ taken until an option changes (`NHL94_PICK=32,33` in gen_ot_check.to_setup; rom_
   the forwards' timer on 8E480C7B from offensive awareness (70 to 4; v1.1 15 to 211), not to be told on the other two (equal ratings).
 - **`fix_check.py`'s tests start from a moment saved on retail; the three builds with the fixes stand still in it, so every count was 0 and each
   test said FAIL.** `NHL94_OWN_STATES=FOLDER` (bot_scenario.live_state) takes the moments from the ROM's own play.
+
+## NOSE4Web's "User Records for every team" (Genesis, 2026-12-29): works
+
+`gen_team_records_check.py`; five builds: 8416DA7B (slapshot67's v1.1, 34 teams), B035C36B (v1.1 with fixes, fighting, bot, extra stats, playoff
+totals), E0435E60 (v1.0), A857C2FA (CDL Season 12, 30 teams), B042F989 (the original). Teams 28-33 get save bytes $E20-$108F (player records) and
+$1090-$10EF (crowd records); nothing else moves. The game's UpdateRecords was worked out again in Python and the whole save compared after every game.
+
+- **Games:** every save byte as worked out after every game, teams 28-33 at home and away and against each other, kept through each reset;
+  nobody else's records change. Player Cards, team cards and the Crowd Meter page read from video memory against the save: no difference.
+- **Saves between ROMs:** original to build and back, on all five pairs: teams 0-27, users, names right each way; teams 28-33's records survive games
+  on the original. Saves of the originals have only zeros in $E20-$10EF. A name replaced on the original keeps its places in 28-33's records (the
+  original doesn't know them): back on the build they show the new name.
+- **Replacing a name:** three on each ROM from a save full of made-up records: the old user gone from all teams, every other byte as before.
+- **Crowd:** arena and league record right with each of 28-33 loudest, with none, and in Ron Barr's line.
+- **B035C36B playoffs with User Records on:** totals right through 4 single games (team 30) and 6 of a best of seven (team 33), a reset after each.
+- **The same game otherwise:** a whole computer game from power-on, with cards, crowd page and a reset: every picture sampled (1 frame in 5) and
+  every save the same as the original's, for B042F989 (against the original with its power-on checksum call off, as in the build), 8416DA7B, E0435E60.
+- **slapshot67's ROMs (v1.0, v1.1) hide the player records themselves:** on Player Cards the two words that load the team number are zeroed ($FA49C,
+  $FA4A8: 0000 for 3238), so every team's cards show team 8's records; on the Game Setup cards the record lines are taken out ($F8A8E 20B9 for
+  4EB9, $F8AB0 nops for 4EB9000F98C6, $F8B0C 20B9 for 4EB9, $F8B2C nops for 4EB9000F9AAC, $F8B42 20B9 for 4EB9). The original's bytes put back in a
+  scratch copy: right with this option (cards read in 57 games), a crash without it (seen with 33 on the setup card and 29 on Player Cards: their records are outside the save memory).
+- **The original CDL Season 12:** Game Setup offers teams 0-23 only (all play modes; a higher number goes back to 0), so 28 and 29 had to be put in
+  after the menu. Then team 28's player records overwrite the crowd records of teams 0-2 and its crowd record user record 0; team 29's crowd record
+  user record 1; team 29's Player Cards stop with ADDRESS ERROR. All gone on A857C2FA.
+- Bytes outside the option: A857C2FA also differs from CDL Season 12 at $1018C, $1494E, $17136, $18706 (4000 to 900 in the star scores), $F6CE8;
+  B035C36B from the earlier BFD7C508 at $F758-$F760 (the goalie pull back to v1.1's) and $130F8 (the QR code after the stars no longer called).
+- Test traps: goals given to roster places with no player crash the end of a game; a blank save memory must be cleared by the game before names are put in.
