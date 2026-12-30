@@ -15981,3 +15981,22 @@ the pause menu; NHL '94's in play has no such item, so by the console's reset, o
 - **Season shootouts after a tie (SNES World Cup and ROM bot builds; `snes_goal_replay_check.py season`):** the last-second tying goal is replayed
   once, then overtime, then the shootout: 3 and 33 goals, no mark and no replay, the winner 3-2 and the game over as usual.
 - Test trap: the ROM bot build's pause list ends with Shot Map, one below Exit Game (`--up=1`).
+
+## NOSE4Web's Practice mode on the SNES (2026-12-30)
+
+`snes_practice_check.py` on five ROMs (retail; a 2 MB build with shootout injuries and Sc1 shooters; SA-1 with three rounds and goal replays; World Cup;
+SNES ROM Bot 4), all by the pads from power-on. OptPlayMode stays 4; $5052 at $7E:EFF8 (SA-1 $40:A008) makes it Practice, the next word keeps Line Changes ($5060 + it).
+Everything asked for works:
+
+- **Menu:** ... Best of 7, Shootout, Practice, Regular Season, both ways and round twice; any step off Practice clears the marker.
+- **Attempts:** always the home team's, rounds 1 to 5 over and over, each shooter the list's. A pad on Home moves the shooter only, a pad on Visitors the goalie only, with
+  Goalies on Automatic; one pad on each side, both. The pause menu's goalie line switches him and it holds from the next attempt on. No pad on a team: it waits at the opening
+  menu, as the original's Shootout does.
+- **Leaving:** Game Setup with Practice still chosen, Line Changes 0, 1 and 2 all kept, On in the next regular game. The original's Shootout, left by Exit Game, always leaves Line Changes
+  Off (PlayShootout puts it back only at its end), and these builds' still does.
+- **After it:** a Shootout alternates and ends after five rounds, in the sixth when level (the SA-1 ROM's and the World Cup's after three, or sooner once decided), the season shootout after a tie (World Cup, ROM bot) as well.
+- **112 goals in a row:** the score counts on, the scoring list stops at 100 goals (600 bytes) as in Shootout mode, nothing past it is written. The score box and
+  the scoreboard show the last two digits only (100 is 0, 112 is 12); the drawing isn't Practice's.
+- **ROM bot:** its goalie against a scripted pad-1 shooter stopped 15 of 15, as in Shootout mode; its shooters scored 6 of 6 on a goalie who stood still and 0 of 15 on one who followed the puck
+  (Shootout mode 1 of 14).
+- **The two words:** set to $A5A5 through a whole game (pad 1 idle) and every pause page: never written. No goal replay in Practice; the season-shootout mark $7E:F0F0 stays 0.
