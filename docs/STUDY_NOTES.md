@@ -16000,3 +16000,16 @@ Everything asked for works:
 - **ROM bot:** its goalie against a scripted pad-1 shooter stopped 15 of 15, as in Shootout mode; its shooters scored 6 of 6 on a goalie who stood still and 0 of 15 on one who followed the puck
   (Shootout mode 1 of 14).
 - **The two words:** set to $A5A5 through a whole game (pad 1 idle) and every pause page: never written. No goal replay in Practice; the season-shootout mark $7E:F0F0 stays 0.
+
+## Line Changes kept when a SNES Shootout is left early (NOSE4Web, 2026-12-30)
+
+`snes_shootout_lines_check.py` on four ROMs (retail; 2 MB with Practice; SA-1; World Cup with Practice and the season shootout). PlayShootout also keeps the setting in Practice's word
+($7E:EFFA, SA-1 $40:A00A, $5060 + it), and the two early ways to Opening2 (PauseExitGame, demoread) put it back while shootoutmode is on. Everything asked for works, with all three settings:
+
+- Left by Exit Game from the opening menu or in the third attempt: kept (the originals, retail and SA-1: always Off). OptLine is 0 on every frame of the attempts. The next Regular Season
+  game changes lines with it on, not with it off.
+- No pad on a team: left by B in an attempt, or by the pause menu: kept. Played to the end: kept. A tied season game's shootout (World Cup): kept, at Game Setup too.
+- Changed at Game Setup after a Shootout (left or played out), then a Regular Season game left early: the new setting stays, though the word still holds the old one on the ROMs without Practice.
+- Practice and Shootout by turns, seven exits a setting: kept.
+- Reset in a Shootout (or a Practice): the power-on setting (Off; World Cup On). The word survives the reset itself, then the game's own start clears it (work RAM by frame 4, SA-1 BW-RAM by
+  frame 17), before Practice's Game Setup code could read it. Power off and on with the save memory kept (SA-1 ROMs): the same.
