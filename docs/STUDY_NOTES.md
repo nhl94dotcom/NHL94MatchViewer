@@ -15905,3 +15905,32 @@ $1090-$10EF (crowd records); nothing else moves. The game's UpdateRecords was wo
   holder, opponent user and team; nothing where there is no record), 24 pairs a ROM, no difference; on 7FE05883 PIM and Checks under them. The same
   with User Records off (4 pairs each). Without save memory the setup cards show names only and the Player Cards line does nothing, as in the
   original's code; play goes on. Bytes: 70A07E67 and 2B6D65A7 differ from the builds before only in the seven places, "CARD" and the checksum.
+
+## NOSE4Web's Replay after a goal on the SNES (2026-12-30)
+
+Five ROMs (retail, the 2 MB 2026 build, the SA-1 2026-12 build, World Cup, the SNES ROM Bot), each an existing ROM with only this option; CRCs as
+given, and only the three hooks, the 337-byte block and the checksum differ. Script: `analysis/scoring_map/snes_goal_replay_check.py`. **No fault
+found.** Goals are forced from saved moments and played on from the same moment on the original and the build.
+
+- **90 goals (18 cases x 5 ROMs):** first seconds of a period, mid-period, two in a row, last seconds of a period, the end of the 3rd, the overtime
+  winner, delayed penalties, power play, short-handed, 4 on 4. One replay each, the goal in it, then the right players, places, score, box and
+  skaters at the drop. It starts about 419 frames after the goal and lasts about 5 s (real), 45 frames of it the fade. A goal early in a period has
+  a shorter replay (71-147 frames).
+- **Skipping:** all eight buttons, new presses only; directions, a held button and a tap just before it don't. A press in the opening fade (about
+  0.75 s real) is ignored. Pads 1-3 pressed on ROMs 1-4, pads 4 and 5 on ROM 4 only: elsewhere our multitap set-up doesn't deliver them (the
+  code reads all five). On ROM 5 the bot on pad 2 never ended one in 28 goals: its
+  presses show in the pad words in play, but all of them stayed 0 through every replay. A person's press on pad 1 there does end it.
+- **START held about half a second (real) or longer** skips and then opens the pause menu, on all five: the game pauses on START held (doinput), not on
+  a new press, and it is still down when the replay's 30-frame fade ends. Held 30 frames or fewer it only skips. A person's play resumes as usual.
+- **Pause menu:** pausing in the celebration, Instant Replay before and after it (ROMs 1-4): all work, one automatic replay.
+- **None** after penalty shots (19 forced, one natural), in Shootout mode (12 goals; ROMs 4 and 5 put into it through memory) or in other games'
+  playoff highlights, which still play.
+- **Fights:** goals 9-24 frames before a fight's call (ROMs 3-5): normal, or the whistle comes first. On ROM 3 one goal on the call's own frame
+  froze the game, and the original freezes from that moment too (the known goal-and-fight freeze). With After Whistle fights (ROMs 2 and 3, 42
+  goals, 37 with a fight) each has one replay and the faceoff follows, but after a fight it shows the fight, not the goal: recording goes on in a
+  fight, so the goal is written over (300 records). No after-whistle fight started on ROMs 4 and 5 (28 goals).
+- **Whole computer games (15, three a ROM):** 33 goals, 32 replays (the other a penalty shot), period goals add up. **Memory:** $A5 put in the
+  option's words of the originals was never overwritten in 7 whole games (one each on ROMs 1-3, two each on 4 and 5).
+- **Line changes on:** the same line comes out with and without the replay from one moment (ROMs 1 and 2); ROMs 3-5 as their originals.
+- Test traps: runs of two ROMs from power-on drift apart before the goal, so compare from one state; a penalty shot is $163A, not $1E9B, at the
+  goal; the SNES's power-on memory is $55 for the first frames.
