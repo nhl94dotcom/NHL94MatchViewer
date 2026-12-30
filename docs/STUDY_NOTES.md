@@ -15897,5 +15897,6 @@ $1090-$10EF (crowd records); nothing else moves. The game's UpdateRecords was wo
   after the menu. Then team 28's player records overwrite the crowd records of teams 0-2 and its crowd record user record 0; team 29's crowd record
   user record 1; team 29's Player Cards stop with ADDRESS ERROR. All gone on A857C2FA.
 - Bytes outside the option: A857C2FA also differs from CDL Season 12 at $1018C, $1494E, $17136, $18706 (4000 to 900 in the star scores), $F6CE8;
-  B035C36B from the earlier BFD7C508 at $F758-$F760 (the goalie pull back to v1.1's) and $130F8 (the QR code after the stars no longer called).
+  B035C36B from the earlier BFD7C508 at $F758-$F760 (the goalie pull back to v1.1's) and $130F8 (the QR code after the stars no longer called). All intended (NOSE4Web): applying a hack
+  updates older hack code in the ROM (assist fix, plus-minus, Three Stars weight), and those two options were left out. The option is live.
 - Test traps: goals given to roster places with no player crash the end of a game; a blank save memory must be cleared by the game before names are put in.
