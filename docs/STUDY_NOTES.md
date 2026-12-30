@@ -15959,3 +15959,19 @@ recording 10 loops later; InProgress's exit ($894E0) plays the last 220 records,
 - **Memory:** $A5 in the words was never overwritten in whole games of the four originals and ROM 5's control; in a replay the stack writes
   nothing from $F824 to $FBFF (ROMs 1, 4, 5).
 - Test traps: no penalty shot is given with a player in the box ($C014); $D282 (play mode) is a byte, the next one is the home team.
+
+## A goal's replay mark left by a quit game (2026-12-30, NOSE4Web's Replay after a goal, trial 2)
+
+`goal_replay_quit_check.py 94|95|snes`: a goal, the game left in its celebration, another started from Game Setup. NHL '95 and the SNES are left by
+the pause menu; NHL '94's in play has no such item, so by the console's reset, or a demo left by a button. The mark survives all of these.
+
+- **NHL '94, live version (mark only $4752):** the next game's first whistle, at 0-0, plays a replay (after a reset and after a demo), and so does
+  the first shootout goal. Trial 2 ($4700 plus the goals; four ROMs): none at the whistle, in Shootout mode or in Practice (ROM 2).
+- **NHL '95, trial 2 (five ROMs):** none at the first whistle, in Shootout mode or in Practice; trial 1 replayed the first goal in both modes.
+- **Real goals after it:** one replay each for a new game's first goal (its score the same as the stale mark's) and its second, all nine ROMs.
+- **NHL '94 trial 2 otherwise as before:** home, away, period-end, game-end, delayed-penalty goals and overtime winners at 2-1 or 3-2 on all four; none
+  after penalty shots; A / B / C / START on pads 1-4 (ROMs 1 and 3). Late-check fights on ROM 3: the logs of two seeds are the same as
+  the first trial's, every goal replayed.
+- **SNES, live version (retail and SA-1 2026-12):** a normal game is safe, but a Shootout whose first attempt scores replays it: the score test passes at
+  one goal. A missed first attempt drops the mark (seen on the SA-1 ROM). Not fixed yet.
+- Test trap: right after a quit, memory still says shootout / in play for a while; wait before looking for an attempt.
