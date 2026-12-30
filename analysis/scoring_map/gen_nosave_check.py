@@ -158,8 +158,9 @@ def clean(e, s, us, rom):
     return s["potree"][:16] == row and s["gamelevel"] == 0 and not any(q[2] or q[3] for q in s["series"]) and us in row
 
 
-def po(rom, out, mode, plan, seed):
-    e, s = begin(rom, out, mode, seed)
+def po(rom, out, mode, plan, seed, team=4):
+    e, s = begin(rom, out, mode, seed, team)
+    say(s["potree"][s["potreeteam"]] == team, "our team is", team)
     us, rng, need = s["potree"][s["potreeteam"]], random.Random(seed), 1 if mode == 2 else 4
     for g in range(1, 30):
         won = plan[min(g, len(plan)) - 1] == "W"
@@ -306,7 +307,7 @@ if __name__ == "__main__":
     out.mkdir(parents=True, exist_ok=True)
     P.STUCK = out
     if what == "po":
-        po(rom, out, int(a[0]), a[1], int(a[2]))
+        po(rom, out, int(a[0]), a[1], int(a[2]), *map(int, a[3:]))
     elif what in ("other", "season"):
         dict(other=other, season=season)[what](rom, out, int(a[0]))
     else:

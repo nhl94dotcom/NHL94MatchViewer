@@ -319,11 +319,20 @@ def find_rom(capture):
 
 
 def team_count(rom):
-    """28 for the original game, 30 for the 30-team hack, 64 for NHL 94: EVO (as the NOSE editor tells them apart)."""
+    """28 for the original game, 30 for the 30-team hack, 34 for slapshot67's, 64 for NHL 94: EVO (as the NOSE editor tells them apart)."""
     if rom[0x120:0x12B] == b"NHL 94: EVO":
         return 64
     code = re.match(r"GM T-50656( -|-F)([03])", rom[0x180:0x18E].decode("latin-1"))
-    return 30 if code and code.group(2) == "3" else 28
+    if not code or code.group(2) != "3":
+        return 28
+    return 34 if all(_is_team(rom, k) for k in range(30, 34)) else 30
+
+
+def _is_team(rom, k):
+    """Whether entry k of the team table is a team, laid out as the first one is: slapshot67's 34-team ROMs have four
+    more than the 30-team hack, under the same serial number once their base weight has been changed."""
+    first, at = (struct.unpack_from(">I", rom, TEAM_TABLE + 4 * i)[0] for i in (0, k))
+    return 0x200 <= at < len(rom) - 0x60 and not at & 1 and rom[at + 2:at + 4] == rom[first + 2:first + 4] and rom[at + 6:at + 12] == rom[first + 6:first + 12]
 
 
 

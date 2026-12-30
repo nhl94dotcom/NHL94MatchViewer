@@ -15842,3 +15842,33 @@ read from video memory and compared with the ROM's roster (the small letters hav
 - NLC edited by the pad for both teams shows on its page, the other seven lines unchanged. Titles fit, 14 characters too.
 - Nothing else changed: 20,000 frames of a computer game the same as on 399230D7 and as on 58DEFE44; the edited lines kept through both
   intermissions' highlights.
+
+## slapshot67's 34-team ROMs in NOSE4Web (Genesis, 2026-12-29)
+
+Four builds against their originals (v1.0 CC0ED570, 2 MB; v1.1 9060BA0E, 3 MB): 8E480C7B (fixes, speed-up, ROM Bot 4.2, team 33 renamed),
+BFD7C508 (the same with fighting, QR code, extra stats, playoff totals), 1D221D9B (score logos, base weight 144), BD33B77C (v1.0, fixes).
+Teams 30 Washington, 31 Winnipeg, 32 Eastern, 33 Western. `gen_34_teams_check.py`; teams must be picked by the pad: set in RAM they aren't
+taken until an option changes (`NHL94_PICK=32,33` in gen_ot_check.to_setup; rom_bot_check does it with NHL94_CVC_MATCHUPS).
+
+- Screens: 30 v 31, 31 v 32, 32 v 33, 33 v 30 on all six ROMs, setup to the three stars, every pause line, 54 player cards a game:
+  only the rename, the options' own pictures and hot / cold values differ from the originals. Score logos right for all four, home and away.
+- Songs: every slot of teams 30-33 as the ROM's table ($5490, 6 bytes a team, 0 = one of the 8 random ones after team 33).
+- Playoffs with each of the four, power off and on between the games, to the Cup: right on all six. The draw is always the same one: 30-33 are
+  in one of the 32 draws only. The ticker can still show the round before just after a round ends, on the original too.
+- Bot on the first two, as and against 32 and 33 at both ends: 103,071 decisions, all as the Python twin's. Speed-up (7 pieces, not
+  showcrowd: the ROM's own is changed): 180 windows of 200 frames, 168 the same to the end, 12 parted at a loop that ran over a blank.
+  Late loops, one game each: computer games 0.8% (without it 2.9%, original 4.3%), with the bot 9.4% (18.1%).
+- BFD7C508: fights in two games with every fighting rating at 14, play went on; QR codes of 32 v 33 and 33 v 30 decode, 14 of 14 sections as RAM;
+  playoff totals right over three playoffs. 1D221D9B: 144 lb in Team Roster where the original has 140.
+- **Save memory is laid out for 28 teams, in the originals too** (PlayerRecordOffsets $F9CA4 has 28 words; the user records and crowd records
+  follow). With User Records on: team 28's player records go over the crowd records of teams 0-6, team 32's over the player records of teams 9 and
+  10; 29, 30, 31 and 33 point outside the save memory; crowd records of 28-33 go over user records 0-5. The checksum stays good, so
+  nothing is cleared. All six ROMs alike. WriteNameRecord ($FBA76) and GetLeagueCrowdRecord ($FEC5E) loop over 28 teams.
+- Other limits: the other-games draw marks used teams in one 32-bit register, so 32 and 33 share a bit with 0 and 1 (never both in the other
+  games at once; it can't hang).
+- Our own reader read 30 teams from these ROMs: `genesis.team_count` now finds 34, so their games convert.
+- Fixes tried in play: the goalie pulled one or two down on the first two (12 of 12 each; the originals and the other two only at one down);
+  penalty shots under their own foul's name on 8E480C7B, BFD7C508 and BD33B77C (15, 2 and 9 of as many; v1.1 none of 13);
+  the forwards' timer on 8E480C7B from offensive awareness (70 to 4; v1.1 15 to 211), not to be told on the other two (equal ratings).
+- **`fix_check.py`'s tests start from a moment saved on retail; the three builds with the fixes stand still in it, so every count was 0 and each
+  test said FAIL.** `NHL94_OWN_STATES=FOLDER` (bot_scenario.live_state) takes the moments from the ROM's own play.

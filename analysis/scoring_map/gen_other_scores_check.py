@@ -15,6 +15,7 @@ Each entry is checked: both teams below TEAMS, not the same, neither of the two 
                                    its control, OUT/sram_N.bin for `sram=`
   play ... sram=FILE               the saved playoffs first continued in the menu, then back to the regular season
 python gen_other_scores_check.py MODE ROM OUT ..."""
+import os
 import struct
 import sys
 from pathlib import Path
@@ -24,7 +25,7 @@ import gen_round2_check as R
 import lowload
 from emu import Emu
 
-HOOK, RING, GS = 0xFFE00, 0xF200, 0xCE66
+HOOK, RING, GS = int(os.environ.get("NHL94_HOOK", "FFE00"), 16), 0xF200, 0xCE66      # NHL94_HOOK=1FF000: free ROM elsewhere
 NAMES = {1: "ticker", 2: "Other Scores", 3: "highlight"}
 
 

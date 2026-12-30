@@ -139,6 +139,12 @@ def begin(rom, game, folder, nop, seed=True, **options):
     want.update({globals()[k]: int(v) for k, v in (x.split("=") for x in os.environ.get("NHL94_CHECK_SET", "").split(",") if x)})
     for addr, v in want.items():
         e.setw(addr, v)
+    if os.environ.get("NHL94_CVC_MATCHUPS"):          # the setup screen reads the teams when an option changes: one step on and back on each
+        for down in (2, 1):
+            for b in ["DOWN"] * down + ["RIGHT", "LEFT"]:
+                e.run(4, hold=[b])
+                e.run(40)
+        assert (e.w(TEAM1), e.w(TEAM2)) == (h, a), (e.w(TEAM1), e.w(TEAM2))
     if LEVEL is not None:
         e.setw(AT["Level"][0], int(LEVEL))
         e.setw(AT["Magic"][0], 0x5242)
@@ -160,6 +166,8 @@ def begin(rom, game, folder, nop, seed=True, **options):
                 e.run(4, hold=["START"])
                 e.run(200)
         e.screenshot(folder / f"start_{nop}.png")
+        if os.environ.get("NHL94_CVC_MATCHUPS"):
+            assert (e.w(0xC330), e.w(0xC332)) == (h, a), ("other teams on the ice", e.w(0xC330), e.w(0xC332))
         e.setl(0xD066, (0x2545F491 * (game + 1)) & 0xFFFFFFFF or 1)
     return e, sym
 

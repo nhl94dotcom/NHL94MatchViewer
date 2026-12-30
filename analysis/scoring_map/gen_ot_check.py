@@ -12,6 +12,7 @@ game ROM OUT: power-on, START into a regular-season game. Then for each case (pl
 
 python gen_ot_check.py menu|game ROM OUT [4way]"""
 import struct
+import os
 import sys
 from pathlib import Path
 
@@ -32,6 +33,11 @@ def to_setup(e, out):
     e.run(120)
     e.run(4, hold=["START"])
     e.run(320)
+    if os.environ.get("NHL94_PICK"):                 # "32,33": home and visitor picked by the pad (some ROMs don't take teams set in RAM)
+        import gen_34_teams_check as T
+        want = [int(x) for x in os.environ["NHL94_PICK"].split(",")]
+        assert all(T.teams_by_pad(e, out, *want)), ("teams not picked", want)
+        press(e, "UP", 3)
     e.screenshot(out / "setup.png")
 
 

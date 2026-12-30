@@ -19,6 +19,7 @@ import random
 import sys
 import time
 from collections import Counter
+from pathlib import Path
 
 from bot import Bot, rec, PUCKC
 from emu import Emu
@@ -41,10 +42,36 @@ SCORE, SHOTS = (0xC6DA, 0xCA3E), (0xC6CE, 0xCA32)
 LIVE_STATES = int(os.environ.get("NHL94_SCEN_STATES") or 4)
 
 
+OWN = []
+
+
+def own_state(e, i):
+    import gen_ot_check as G
+    if not OWN:
+        folder = Path(os.environ["NHL94_OWN_STATES"])
+        folder.mkdir(parents=True, exist_ok=True)
+        G.to_setup(e, folder)
+        e.setw(0xD050, 0)                            # 5-minute periods, penalties on but offsides
+        e.setw(0xD056, 2)
+        assert G.into_play(e)
+        e.setl(0xD066, 0x2545F491)
+        for _ in range(LIVE_STATES):
+            e.run(700)
+            for _ in range(400):
+                c = e.w(0xC468)
+                e.run(30)
+                if e.w(0xC468) != c and not e.b(0xFFF7) and e.w(PUCKC) < 12:
+                    break
+            OWN.append(e.serialize())
+    return OWN[i]
+
+
 def live_state(e, i=0):
     """Saved moments of open play to place situations in: bot_live.state (i 0), bot_live1-3.state, each about 600
     frames of play after the one before (2026-10-31: one saved moment coloured a whole bank, so situation n is placed
     in moment n mod LIVE_STATES)."""
+    if os.environ.get("NHL94_OWN_STATES"):           # moments of the ROM's own play: many patched ROMs stand still in another ROM's state
+        return own_state(e, i)
     p = WORK / ("bot_live.state" if i == 0 else f"bot_live{i}.state")
     if p.exists():
         return p.read_bytes()
