@@ -82,7 +82,7 @@ and saving it there damages it.
 
 HOW TO PLAY
 -----------
-Set Players to "One - Home" or "One - Away" and start. The bot joins by
+Set Players to "One - Home" or "One - Visitor" and start. The bot joins by
 itself, in playoff games too. With two people playing, or a team together,
 it stays out.
 
