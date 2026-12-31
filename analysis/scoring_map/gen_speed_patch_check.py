@@ -10,6 +10,7 @@ compare A.npz B.npz ...     pairs: windows the same to the end; parted at a loop
   (a fault).
 time ROM OUT.jsonl GAME cpu|two|one FRAMES     at the real speed: vertical blanks a game loop took, in play.
 report OUT.jsonl ...     late loops by ROM and kind.
+NHL94_ARENA_ADD=N: the arena animation's list address ($FFD6B6, kept in RAM) counts as N more in the sums, for a ROM whose code lies N bytes lower.
 NHL94_CHECK_SET="d056=1,..." Game Setup words (hex address=value) set at the setup screen."""
 import ctypes as C
 import json
@@ -67,19 +68,21 @@ def still_dice(rom, out):
     sym = symbols(Path(__file__).home() / "NHL94_scoring_map" / "speed_patch_2026-12-25" / "out" / "speed.sym")
     jump = b"\x4e\xf9" + sym["setvideo"].to_bytes(4, "big")
     i = b.index(jump, sym["dogameframe"], sym["periodicevents"])
-    at = (len(b) - 0xA0) & ~1
-    while set(b[at:at + 0xA0]) not in ({255}, {0}):
+    at = (len(b) - 0xC0) & ~1
+    while set(b[at:at + 0xC0]) not in ({255}, {0}):
         at -= 2
     b[i + 2:i + 6] = at.to_bytes(4, "big")
     w = lambda v: v.to_bytes(2, "big")
     add4 = "D098D098D098D098E798"                    # 4 x add.l (a0)+,d0 / rol.l #3,d0
     mark = lambda a: bytes.fromhex("11F8") + w(VCOUNT + 1) + w(a)            # the count of blanks when the loop ended, and when the sum did
-    stub = bytes.fromhex("48E7C0C0") + mark(COUNT - 2) + (bytes.fromhex("4278EA0A4278EA0C") if b"ROMBOT94" in b else b"") \
+    add = int(os.environ.get("NHL94_ARENA_ADD", 0)).to_bytes(4, "big")
+    arena = lambda op: bytes.fromhex("4AB8D6B6 6708") + op + add + bytes.fromhex("D6B6")
+    stub = bytes.fromhex("48E7C0C0") + arena(b"\x06\xb8") + mark(COUNT - 2) + (bytes.fromhex("4278EA0A4278EA0C") if b"ROMBOT94" in b else b"") \
         + bytes.fromhex("7000 41F8B000 323C") + w(0x3000 // 16 - 1) + bytes.fromhex(add4 + "51C9FFF4") \
         + bytes.fromhex("3238") + w(COUNT) + bytes.fromhex("0241001F C2FC07E0 41F9FFFF0000 D1C1 323C") + w(0x7E0 // 16 - 1) + bytes.fromhex(add4 + "51C9FFF4") \
         + mark(COUNT - 1) + bytes.fromhex("3238") + w(COUNT) + bytes.fromhex("0241000F E741 43F8") + w(LOG) + bytes.fromhex("33B8") + w(OLD) + bytes.fromhex("1000 33B8") + w(COUNT - 2) + bytes.fromhex("1002 23801004 5278") + w(COUNT) \
-        + bytes.fromhex("4CDF0303") + jump
-    assert len(stub) <= 0xA0
+        + arena(b"\x04\xb8") + bytes.fromhex("4CDF0303") + jump
+    assert len(stub) <= 0xC0
     b[at:at + len(stub)] = stub                      # (the ROM bot's log of the beam's line, $FFEA0A-0D, cleared first)
     Path(out).write_bytes(b)
     return n, left

@@ -16042,3 +16042,31 @@ names block put back:
 - Only the two pairings with team 5 differ from the control: its banner on every screen (and a skater or the matchup's text a moment apart).
 - New Playoffs, 16 starts: all 26 teams the draw holds came up, both New Yorks in their own colours; 8 brackets differ, only in team 5's banner. The
   All Stars are in no draw.
+
+## ROM Bot 4.2 with fixes, nothing of the original moved (2026-12-31)
+
+NOSE4Web asked for a Genesis bot ROM that can be opened there, edited and saved: it edits fixed addresses, and in 4.2 with fixes (EBC97D84) the code from
+$F74F5 to the end of the first megabyte lay 8 to 50 bytes late. The one cause: the Difficulty line was inline code (the setuplines mod). `rom_bot_layout.py`
+builds the same ROM with the first megabyte at the original's addresses: 0E0A8B1F, 1.5 MB, version byte 5 ($110008).
+
+- **Layout.** $100000-$100353 the Difficulty line and the title credits (`romhacks/rombot94/menu94.asm`), $1022D0-$10C8D3 NOSE4Web's fixes with 34
+  addresses put back, $110000-$11950B the bot, $17C000-$17D477 the speed-up, put in afresh. Free: $100354-$1022CF, $10C8D4-$10FFFF, $11950C-$17BFFF,
+  $17D478 on.
+- **The menu** changes ten places at the length of what was there: $F750E, $F7520, $F75A2, $F7756, $F777A, $F7942, $F7B44, $F7B8E, $F7C08, $F80BE. The
+  other nine lines' names still come from the game's own table.
+- **The starting level** is the byte at $11000A (0 Expert, 1 Original, 2 Easy, 3 Medium, 4 Hard; tested 0-4, and 9 gives Expert); in play the word $FFEAE6.
+- **Left out**: the save memory detours for ROMs over 2 MB ($76B2 and 24 calls), which do nothing at this size. A ROM grown past 2 MB with save memory needs
+  them again.
+- $1914E, which NOSE4Web took for a second shift, is one of its own fixes in place (a list turned round), the same bytes in its own build.
+
+Checked against EBC97D84 (`gen_layout_check.py`, `gen_speed_patch_check.py`, `rom_bot_check.py`):
+
+- The opening, the title, all its credits and the demo's start, 700 pictures: the same. Game Setup in all five play modes, every line up and down, RIGHT and
+  LEFT on each, 413 presses with the same dice: every picture and option the same.
+- 177 stretches of play from the same moments (bot on, computer only, two pads), every game loop's memory summed, 34,447 loops: 175 the same to the end, one
+  parted by timing (a loop over a vertical blank), one by the check itself (its state was kept inside the check's own routine; it matched in the run before).
+  A state from the old ROM holds one address in the moved part, the arena animation's list ($FFD6B6): it must be put back first (`NHL94_ARENA_ADD`).
+- The bot: every decision checked in 5 games at four levels as the Python twin's; penalty shots both ways, ten ways into a game, the pause, after-game and
+  tie screens run through.
+- Not shown: `fix_check.py`'s own tests of the penalty-shot table and the awareness slip see no events on this ROM, nor on EBC97D84: they don't suit a ROM
+  with the bot in.
