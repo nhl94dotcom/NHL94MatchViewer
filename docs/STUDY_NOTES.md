@@ -16070,3 +16070,24 @@ Checked against EBC97D84 (`gen_layout_check.py`, `gen_speed_patch_check.py`, `ro
   tie screens run through.
 - Not shown: `fix_check.py`'s own tests of the penalty-shot table and the awareness slip see no events on this ROM, nor on EBC97D84: they don't suit a ROM
   with the bot in.
+
+## NOSE4Web's two edits of the fixed-layout bot ROM (Genesis, 2026-12-31): the bot is fine, and a menu fault of ours
+
+ED1EC547 (2 MB, CDL 12's teams) and 87CE4823 (1.5 MB, options changed), both saved from 0E0A8B1F. The bot's block is untouched in both; in the second the
+fixes sit at $119510 and the speed-up at $11D9B8.
+
+- **Our fault, in every ROM with the Difficulty line, the released 4.2 with fixes (EBC97D84) too**: in Shootout, UP from Goalies after Difficulty has been shown
+  takes the cursor out of the menu, its boxes drawn over the logos. The game scrolls up only from the first line shown, and Shootout skips Per. Length. The
+  comparison of 0E0A8B1F with 4.2 didn't show it: both do it. In NOSE4Web's Practice (play mode 5) also UP from Difficulty stopped on Line Changes.
+  Fixed in `menu94.asm` / `rom_bot_layout.py` (RomBotMenuStep at the module's end; $100008 long, $1001AC $66 -> $6D, new code $100354-$100381; no other address
+  moves): **E216C975**. Walked in Shootout and, with the same bytes in 87CE4823, in Practice: right; regular season, new playoffs and playoffs best of
+  7 picture for picture as before.
+- **The bot in both**: every decision checked in five games a ROM as the Python twin's (67,650 and 66,691), ten ways into a game, penalty shots, shootouts; in
+  Practice it shoots and keeps goal, and is off at Original. Late loops 5-9%, as 4.2.
+- **CDL 12**: seven matchup pages, cards, stats, a goal each way, bracket and first playoff game shown. Goal sounds by home team right in 12 of 12 (the
+  script prints FAIL: it has no name for sound 1). Game Setup's banners say HOME on both sides; CDL 12's own ROM says VISITORS on the left. The game's credits stop
+  after the first testing page: eight pages are gone.
+- **Options**: goal replay in all six cases it should come (not after a penalty shot), skipped by A, B, C or START; User Records as worked out in 2 games;
+  hold A on pads 1 and 2 in three kinds of two-player game (a tap dumps, 15 frames open the box and keep the puck); NLC after each of 17 boxes run out;
+  Practice, Shootout and playoffs through. The new credits colour is near-white (238,238,238) on the ice (205,238,238): hardly readable. Plus-minus not checked.
+- gen_hold_a_check.py's moments must come from the bot ROM itself (the original's leave the bot's RAM unset), and pad 2 needs a two-player game.

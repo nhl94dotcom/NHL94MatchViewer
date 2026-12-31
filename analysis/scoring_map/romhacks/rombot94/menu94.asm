@@ -14,7 +14,7 @@ RomBotTitleLoop	equ	$FF296						;the title's credits, past its movea.l #CreditsP
 
 RomBotMenuMove							;for bsr.w MoveMenuFrame / bsr.w FixModeOptions, down and up
 	jsr	(SXShootoutMove).l				;Shootout skips the lines it has no use for
-	jsr	(MoveMenuFrame).l
+	jsr	(RomBotMenuStep).l
 	jmp	(FixModeOptions).l
 
 RomBotMenuChange						;for the start of ChangeOption

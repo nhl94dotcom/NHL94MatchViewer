@@ -22,6 +22,28 @@ SHIFTS = [(0, 0), (0xF7535, 8), (0xF75DE, 14), (0xF77B6, 4), (0xF7942, 16), (0xF
 MENU = (0xF7386, 0xF8165)                            # Game Setup's code: only the mod changed it
 NO_ADDRESS = {0x102F08}                              # andi.w #$F,d3 / add.w d3,d3: looks like one
 NOP = b"\x4e\x71"
+# last in the module, so that nothing in it moves: NOSE4Web sets the credits' pointer in it
+STEP = """
+	even
+RomBotMenuStep							;MoveMenuFrame by d0, a line at a time when that goes above the first line shown:
+	tst.w	d0						;it scrolls up only from that line (Shootout and Practice skip Per. Length)
+	bpl.s	.all
+	move.w	d1,-(sp)
+	move.w	d7,d1
+	add.w	d0,d1
+	asr.w	#1,d1
+	cmp.w	(setupfirstline).w,d1
+	movem.w	(sp)+,d1					;(leaves the flags)
+	bge.s	.all
+	move.w	d0,-(sp)
+	moveq	#-2,d0
+	jsr	(MoveMenuFrame).l
+	move.w	(sp)+,d0
+	addq.w	#2,d0
+	bne.s	RomBotMenuStep
+	rts
+.all	jmp	(MoveMenuFrame).l
+"""
 # place, the original's bytes, what goes in (a name: that piece's address), what it is
 HOOKS = [(0xF750E, "4240", "7008", "Shootout, down from Goalies: on to the new line"),
          (0xF7520, "610001b26100037c", "4eb9 RomBotMenuMove 4e71", "the cursor down"),
@@ -59,7 +81,11 @@ def module(disasm):
         a = "LgRosterStrings\n\tENDIF\n"
         assert lines.count(a) == 1
         lines = lines.replace(a, a + "\tIF ROMBOT\n\tdc.l\tRomBotChange,rbLevel,RomBotLevels\n\tENDIF\n")
-    text = defs + (HERE / "menu94.asm").read_text(encoding="utf-8") + "\n" + lines + "\n\teven\n" + (HERE / "credits94.asm").read_text(encoding="utf-8")
+    a = "SXShootoutMove\t"
+    i = lines.index("\tbne.s\t.x", lines.index("cmpi.w\t#4,(OptPlayMode).w", lines.index(a)))
+    assert i - lines.index(a) < 500
+    lines = lines[:i] + "\tblt.s\t.x" + lines[i + 9:]                # play mode 5, NOSE4Web's Practice, skips the lines Shootout does
+    text = defs + (HERE / "menu94.asm").read_text(encoding="utf-8") + "\n" + lines + "\n\teven\n" + (HERE / "credits94.asm").read_text(encoding="utf-8") + STEP
     (src / "rl_block.asm").write_text(text.replace("\r\n", "\n"), encoding="latin-1", newline="\r\n")
     top = (src / "nhl94.asm").read_text(encoding="latin-1")
     (src / "rl_top.asm").write_text(top + f"\n\tdcb.b\t${BASE:X}-*,$FF\nRlStart\n\tinclude\trl_block.asm\n\teven\nRlEnd\n", encoding="latin-1", newline="\r\n")
