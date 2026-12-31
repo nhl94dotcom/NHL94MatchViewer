@@ -16109,3 +16109,10 @@ Hard, last in the menu. Nothing of the game's moves: ten places are changed at t
   (every level, Shootout, a fixed level, the speed-up put on top); ten ways into a game on two ROMs; levels picked by the pad carried into
   play, Original with no bot. Not played: a fight with the bot under this version (its fight rule is unchanged).
 - `rom_bot_check.py report` divided by zero on a Shootout run (no ordinary loops there): fixed.
+- **NOSE4Web's first two builds with it** (2026-12-31: CDL 12 with the original's menu, 8CEC744D; NHL 94 with Fighting, late checks and Practice, D895170B; both with
+  the recommended fixes and the speed-up): all good. Block, goals, hooks and ten places byte for byte as they should be. The menu walked in 5 and 6 play modes:
+  picture for picture as our own builds. Each level picked by the pad, a game played out, back in Game Setup: still shown, and a change there counts in the next
+  game; a console reset keeps it too. Original: no bot. 69,123 decisions, all as the twin's; nine ways into a game; late loops 6-11%.
+- Fights with the bot under $87: 8 fights, each fought again against six kinds of pad 1: it hits back, and play goes on after all 48. In late check fights
+  (its own skater checked late): in three of three it fights, wins, and the checker gets the instigator. Practice: it shoots; it keeps goal only with Goalies on Manual
+  (Auto: the game's goalie, as for a person).

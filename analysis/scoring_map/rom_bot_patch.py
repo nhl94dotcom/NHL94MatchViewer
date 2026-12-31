@@ -274,7 +274,7 @@ def pack(folder, retail, out):
              "  +0 the marker, 8 bytes; +8 the version (top bit set: the patch; clear: one of our own ROMs); +9 the switch, 1 on, 0 off;",
              "  +10 the level: 0 Expert, 2 Easy, 3 Medium, 4 Hard; anything else plays as Expert. Top bit ($80) set: the Difficulty line is in Game Setup;",
              "      the player's choice counts, and the byte's low bits are what the line shows at power on (1 there: Original, no bot).",
-             f"  +{info['line']} (${info['line']:X}) the Difficulty line's place in the menu: $12, or $14 below the Fighting line. Read only with the line in.", "",
+             f"  +{info['line']} (${info['line']:X}) the Difficulty line's place in the menu: $12, or $14 below the Fighting line. One byte (a word there breaks it). Read only with the line in.", "",
              "The seven hooks, retail's addresses (new: an address in it is the block's start plus the offset shown):"]
     for h in info["hooks"]:
         w = h["new"].split()
