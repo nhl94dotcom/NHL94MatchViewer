@@ -16091,3 +16091,5 @@ fixes sit at $119510 and the speed-up at $11D9B8.
   hold A on pads 1 and 2 in three kinds of two-player game (a tap dumps, 15 frames open the box and keep the puck); NLC after each of 17 boxes run out;
   Practice, Shootout and playoffs through. The new credits colour is near-white (238,238,238) on the ice (205,238,238): hardly readable. Plus-minus not checked.
 - gen_hold_a_check.py's moments must come from the bot ROM itself (the original's leave the bot's RAM unset), and pad 2 needs a two-player game.
+- **The 4.2 with fixes release made again from E216C975** (the patch, 78,836 bytes; the README's NOSE4Web warning and the menu fix updated): the ROM made from
+  the zip run through the bot's whole test list, results as 0E0A8B1F's, and Game Setup in five play modes. Waits for the user's trial.
