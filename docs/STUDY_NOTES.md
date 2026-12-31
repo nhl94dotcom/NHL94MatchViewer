@@ -16029,3 +16029,16 @@ the game read on past them. `gen_34_songs_colours_check.py` (all 34 home teams, 
   end after about 14 s (real) and don't repeat.
 - **W18 itself, the original too, breaks with 31, 32 or 33 at home against team 4**: 31's matchup screen turns to garbage and 32's and 33's freeze, about
   12-18 s (real) in; leaving it at once, 31 gets into play and 32 and 33 stay on a black screen.
+
+## The SNES banner names on NOSE4Web's 1987-88 ROM (2026-12-31): right
+
+107723BE, the original 1 MB game with the 1987-88 season: team 5's TeamPlaceNames text is Minnesota (Dallas before), teams 13 and 14 point to one
+"New York" ($9C96F4), teams 6-26's texts moved, team 27's as it was; all inside the original's block (file $E1649-$E1784). The game's three readers
+(PrintTeamSprites, DrawSelectTeam, PlayoffScreen) all go through the pointers. `snes_banner_names_check.py`, against the same ROM with the original's
+names block put back:
+
+- Every team at home and as the visitor, picked by the pad: Game Setup, Player Select, the matchup screen, the side-on screen before the faceoff and
+  in a pause: all 28 names right.
+- Only the two pairings with team 5 differ from the control: its banner on every screen (and a skater or the matchup's text a moment apart).
+- New Playoffs, 16 starts: all 26 teams the draw holds came up, both New Yorks in their own colours; 8 brackets differ, only in team 5's banner. The
+  All Stars are in no draw.
