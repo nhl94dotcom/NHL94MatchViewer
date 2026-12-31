@@ -16013,3 +16013,19 @@ Everything asked for works:
 - Practice and Shootout by turns, seven exits a setting: kept.
 - Reset in a Shootout (or a Practice): the power-on setting (Off; World Cup On). The word survives the reset itself, then the game's own start clears it (work RAM by frame 4, SA-1 BW-RAM by
   frame 17), before Practice's Game Setup code could read it. Power off and on with the save memory kept (SA-1 ROMs): the same.
+
+## NOSE4Web's pre-game songs and rink colours for more than 32 teams (Genesis, 2026-12-31): works
+
+Three ROMs: slapshot67's v1.1 (6712CA8C) and v1.0 (4B6D08E2) with both options, W18 (88CA3E80) with the songs. Against their originals only the hooks,
+the new code, the tables and the checksum change. A table is now a word for the team count ($0022), then an entry a team; the earlier tables held 32 and
+the game read on past them. `gen_34_songs_colours_check.py` (all 34 home teams, build and original), `gen_arena_colours_check.py` (longer play).
+
+- **NHL '94 songs**, every home team picked by the pad, the matchup screen held 1,200 frames: 0 $78, 31 $79, 32 silent (no song, sound at 0), 33 $78,
+  1-30 $7A as the original.
+- **Rink colours 5 / 9** in the video chip: 0 $00E / $0E0, 31 $0E0 / $E00, 32 $E00 / $00E, 33 $0EE / $E0E, 1-30 the rink's own $AAA / $88E. All 34 have
+  the rink's own on the side-on screen and theirs again after it. Teams 0, 1, 30, 31, 32, 33 also after a replay, in the intermission and in period 2.
+- The small referee picture (a delayed call) is drawn in colours 5 and 9 too, so its background takes the team's colours.
+- **W18 songs** (teams set in memory: its Game Setup offers 0-28): 0 $32, 31 $37, 32 silent, 33 $32, the other 30 song 3 as the original. The organ songs
+  end after about 14 s (real) and don't repeat.
+- **W18 itself, the original too, breaks with 31, 32 or 33 at home against team 4**: 31's matchup screen turns to garbage and 32's and 33's freeze, about
+  12-18 s (real) in; leaving it at once, 31 gets into play and 32 and 33 stay on a black screen.
