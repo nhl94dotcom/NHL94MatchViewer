@@ -715,7 +715,7 @@ def report(files):
         L = sorted(r["lines"])
         print(f"{r['rom']} {r['kind']} game {r['game']}: bot on {r['on']}, pads' teams {r['teams']}, a person on pad 2 {r['human']}; "
               f"to period {r['period'] + 1}, {r['frames']} frames; goals {r['goals']}, shots {r['shots']}, checks {r['checks']}")
-        print("   late loops %.2f%% of %d;" % (100 * late / n, n), "a decision's lines: median %d, 99%% within %d, most %d" % (L[len(L) // 2], L[int(len(L) * .99)], L[-1]) if L else "")
+        print("   late loops %.2f%% of %d;" % (100 * late / max(n, 1), n), "a decision's lines: median %d, 99%% within %d, most %d" % (L[len(L) // 2], L[int(len(L) * .99)], L[-1]) if L else "")
         print("  ", r["tot"])
         for w in r["wrong"]:
             print("     differs:", {k: v for k, v in w.items() if k not in ("sk", "puck", "was")})

@@ -6,6 +6,8 @@ python rom_bot_patch.py build STOCK_DISASM_COPY OUT     a scratch copy whose sto
   Writes OUT/rombot.bin (the block), rombot.json (hooks, the level byte, size), rombot.sym.
 python rom_bot_patch.py apply OUT ROM NEW_ROM ADDRESS [LEVEL] [--grow=SIZE]     puts it in at ADDRESS (hex; the room must be all $FF or $00),
   --goals=ADDRESS puts the recorded goals (the block's tail) somewhere else; every hook found by the code round it; LEVEL 0 Expert, 2 Easy, 3 Medium, 4 Hard; off: every hook's original bytes put back, the block blanked.
+  --difficulty: the Difficulty line in Game Setup too (Expert, Original, Easy, Medium, Hard), LEVEL its value at power on; on the original's
+  menu or below NOSE4Web's Fighting line, refused on any other.
   NEW_ROM.sym: retail's names and the block's, for rom_bot_check.py.
 python rom_bot_patch.py probe PATCHED_ROM TEST_ROM     a scratch copy for rom_bot_check.py: each game loop's start and end left in RAM (as the
   disassembly's perfprobe does), by two stubs at the ROM's end; needs PATCHED_ROM.sym.
@@ -21,7 +23,7 @@ from rom_bot_check import symbols
 from snes_rom_bot_plays import genesis_asm
 
 HERE = Path(__file__).parent / "romhacks" / "rombot94"
-VERSION = 0x86                                       # the top bit: the patch, not one of our own ROMs
+VERSION = 0x87                                       # the top bit: the patch, not one of our own ROMs
 LEVELS = {"Expert": 0, "Easy": 2, "Medium": 3, "Hard": 4}
 AT_VERSION, AT_SWITCH, AT_LEVEL = 8, 9, 10           # from the marker
 CONT2 = "c32a"
@@ -34,6 +36,27 @@ HOOKS = [("pad 2 joins", "FigureJoy", "4cdf030f4e75", "4ef9 RomBotJoin"),
          ("goalie pull", "ChkGoalies", "b078" + CONT2, "b078ea02"),
          ("goalie back", "ReturnGoalies", "b078" + CONT2, "b078ea02"),
          ("name entry", "UserNameEntry", "4a78" + CONT2, "4a78ea02")]
+
+
+MENU_ON = 0x80                                       # the level byte's top bit: the Difficulty line is in, its value counts
+# the Difficulty line's places in Game Setup: address, the bytes there (the original's menu; one with NOSE4Web's Fighting line, None: the same), what goes in
+MENU = [(0xF7520, "610001b26100037c", None, "4eb9 RomBotMenuDown 4e71", None, "the cursor down"),
+        (0xF75A2, "61000130610002fa", None, "4eb9 RomBotMenuUp 4e71", None, "the cursor up"),
+        (0xF7758, "0003", "0004", "0004", "0005", "the list scrolls one line further"),
+        (0xF7762, "0003", "0004", "0004", "0005", "the same"),
+        (0xF777A, "0012", "0014", "0014", "0016", "past the last line"),
+        (0xF7942, "4a4766000060", None, "4ef9 RomBotMenuChange", None, "a line's value changed"),
+        (0xF7B44, "0010", "0014", "0012", "0014", "the last line printed"),
+        (0xF7B8E, "31fc0011b028", None, "4eb9 RomBotMenuValue", None, "a line's value printed"),
+        (0xF7C08, "0003", "0004", "0004", "0005", "the arrow for more lines below"),
+        (0xF80BC, "4eb900011a48", None, "4eb9 RomBotMenuName", None, "the lines' names")]
+LINES = {"plain": 0x12, "fighting": 0x14}
+
+
+def menus():
+    """The two lists of places: for the original's menu and for one with the Fighting line."""
+    return {k: [dict(address=a, name=name, old=(o2 or o1) if k == "fighting" else o1, new=(n2 or n1) if k == "fighting" else n1)
+                for a, o1, o2, n1, n2, name in MENU] for k in LINES}
 
 
 def swap(t, a, b):
@@ -56,11 +79,12 @@ def sources():
     rom = swap(rom, "\ttst.b\t(RomBotSwitch).l\n", "\tmove.b\tRomBotSwitch(pc),d1\n")
     i = rom.index("\tbsr.w\tRomBotKey\n")
     j = rom.index("\tmoveq\t#3,d1\n", i)
-    rom = rom[:i] + ("\tmoveq\t#0,d1\t\t\t\t\t;the ROM's level: 0, 2, 3 or 4, any other Expert\n\tmove.b\tRomBotLevel(pc),d1\n"
-                     "\tcmp.b\t#2,d1\n\tbcs.s\t.exp\n\tcmp.b\t#4,d1\n\tbls.s\t.lv\n.exp\tmoveq\t#0,d1\n.lv\tmove.w\td1,(rbLevel).w\n") + rom[j:]
+    rom = rom[:i] + ("\tmoveq\t#0,d1\t\t\t\t\t;the ROM's level: 0, 2, 3 or 4, any other Expert\n\tmove.b\tRomBotLevel(pc),d1\n\tbpl.s\t.fix\n"
+                     "\tbsr.w\tRomBotKey\t\t\t\t;the Difficulty line is in: its level\n\tcmp.w\t#1,(rbLevel).w\n\tbeq.s\t.x\n\tbra.s\t.in\n.fix"
+                     "\tcmp.b\t#2,d1\n\tbcs.s\t.exp\n\tcmp.b\t#4,d1\n\tbls.s\t.lv\n.exp\tmoveq\t#0,d1\n.lv\tmove.w\td1,(rbLevel).w\n.in") + rom[j:]
     i = rom.index("\nRomBotKey\t")
     j = rom.index(";\t---- the reader")
-    rom = rom[:i + 1] + (HERE / "fight94.asm").read_text(encoding="utf-8").replace("\r\n", "\n") + "\n" + rom[j:]
+    rom = rom[:i + 1] + "".join((HERE / f).read_text(encoding="utf-8").replace("\r\n", "\n") + "\n" for f in ("fight94.asm", "menu_patch94.asm")) + rom[j:]
     rom = swap(rom, ".late\tmove.b\td5,(rbPad).w\n", ".late\tbsr.w\tRomBotFight\n\tmove.b\td5,(rbPad).w\n")
     return rom, swap(brain, "\tlea\t(RomBotLags).l,a1\n", "\tlea\tRomBotLags(pc),a1\n")
 
@@ -108,7 +132,7 @@ def build(disasm, out):
         was = retail[i:i + len(old)]
         hooks.append(dict(name=name, address=i, old=was.hex(), new=new, before=retail[i - 12:i].hex(), after=retail[i + len(old):i + len(old) + 12].hex()))
     json.dump(dict(version=VERSION, size=len(b), marker=m, switch=m + AT_SWITCH, level=m + AT_LEVEL, levels=LEVELS, ram=["FFEA00", "FFEAF4"],
-                   hooks=hooks, calls=calls, names=names, goals=names["rombotgoals"], goals_at=names["rombotgoalsat"]), open(out / "rombot.json", "w"), indent=1)
+                   hooks=hooks, calls=calls, names=names, menu=menus(), menu_on=MENU_ON, line=names["rombotline"], lines=LINES, goals=names["rombotgoals"], goals_at=names["rombotgoalsat"]), open(out / "rombot.json", "w"), indent=1)
     (out / "rombot.bin").write_bytes(b)
     (out / "rombot.sym").write_bytes((obj / "nhl94.sym").read_bytes())
     print(f"block {len(b)} bytes, marker at +{m}, level byte at marker +{AT_LEVEL}")
@@ -144,7 +168,23 @@ def new_bytes(h, names, base):
     return bytes.fromhex(w[0]) + (b"" if len(w) == 1 else (base + names[w[1].lower()]).to_bytes(4, "big"))
 
 
-def put(folder, rom, base, level="0", grow=0, goals=None):
+def menu_places(rom, info, names=None, base=0):
+    """Which menu a ROM has (names: with our line in): its list, or None and the first place that is neither."""
+    says = ""
+    for kind, places in info["menu"].items():
+        want = [bytes.fromhex(h["old"]) if names is None else menu_bytes(h, names, base) for h in places]
+        bad = [h for h, w in zip(places, want) if rom[h["address"]:h["address"] + len(w)] != w]
+        if not bad:
+            return kind, places
+        says += f" {kind}: {len(bad)} places differ, first ${bad[0]['address']:X};"
+    return None, says
+
+
+def menu_bytes(h, names, base):
+    return b"".join((base + names[w.lower()]).to_bytes(4, "big") if w.lower() in names else bytes.fromhex(w) for w in h["new"].split())
+
+
+def put(folder, rom, base, level="0", grow=0, goals=None, difficulty=False):
     """goals: where the recorded goals go, None: right behind the code, as they are built."""
     folder = Path(folder)
     b, info = (folder / "rombot.bin").read_bytes(), json.load(open(folder / "rombot.json"))
@@ -161,6 +201,11 @@ def put(folder, rom, base, level="0", grow=0, goals=None):
         for h in info["hooks"]:
             a = find(r, h, "new", info["names"], base)
             r[a:a + len(h["old"]) // 2] = bytes.fromhex(h["old"])
+        if r[base + info["level"]] & info["menu_on"]:
+            kind, places = menu_places(r, info, info["names"], base)
+            assert kind, places
+            for h in places:
+                r[h["address"]:h["address"] + len(h["old"]) // 2] = bytes.fromhex(h["old"])
         for a, x in parts:
             r[a:a + len(x)] = b"\xff" * len(x)
         left = [hex(i) for i in range(0, len(r) - 5, 2) if r[i:i + 2] in (b"\x4e\xb9", b"\x4e\xf9")
@@ -177,6 +222,15 @@ def put(folder, rom, base, level="0", grow=0, goals=None):
         at = base + info["goals_at"]
         r[at:at + 4] = (goals - at & 0xFFFFFFFF).to_bytes(4, "big")
         r[base + info["level"]] = int(level)
+        if difficulty:
+            kind, places = menu_places(r, info)
+            assert kind, f"Game Setup is changed on this ROM, no room for the Difficulty line:{places}"
+            for h in places:
+                n = menu_bytes(h, info["names"], base)
+                assert len(n) == len(h["old"]) // 2
+                r[h["address"]:h["address"] + len(n)] = n
+            r[base + info["line"]] = info["lines"][kind]
+            r[base + info["level"]] |= info["menu_on"]
     if r[0x300:0x306] == bytes.fromhex("4eb9000ffac0") and level != "off":   # the power-on check of the ROM's sum
         r[0x300:0x306] = b"\x4e\x71" * 3
     r[0x18E:0x190] = (sum(int.from_bytes(r[i:i + 2], "big") for i in range(0x200, len(r), 2)) & 0xFFFF).to_bytes(2, "big")
@@ -218,21 +272,35 @@ def pack(folder, retail, out):
              "goals.bin must be readable during play: not where save RAM is switched in over the ROM ($200000 up on bigger ROMs).",
              "RAM: $FFEA00-$FFEAF4.", "", "From the start of rombot.bin (the marker ROMBOT94):",
              "  +0 the marker, 8 bytes; +8 the version (top bit set: the patch; clear: one of our own ROMs); +9 the switch, 1 on, 0 off;",
-             "  +10 the level: 0 Expert, 2 Easy, 3 Medium, 4 Hard; anything else plays as Expert.", "",
+             "  +10 the level: 0 Expert, 2 Easy, 3 Medium, 4 Hard; anything else plays as Expert. Top bit ($80) set: the Difficulty line is in Game Setup;",
+             "      the player's choice counts, and the byte's low bits are what the line shows at power on (1 there: Original, no bot).",
+             f"  +{info['line']} (${info['line']:X}) the Difficulty line's place in the menu: $12, or $14 below the Fighting line. Read only with the line in.", "",
              "The seven hooks, retail's addresses (new: an address in it is the block's start plus the offset shown):"]
     for h in info["hooks"]:
         w = h["new"].split()
         lines.append(f"  ${h['address']:06X}  {h['name']:15s} {h['old']:12s} -> {w[0]}" + (f" + the long of start+${info['names'][w[1].lower()]:X}" if len(w) > 1 else "")
                      + f"   (before it {h['before']}, after it {h['after']})")
+    lines += ["", "THE DIFFICULTY LINE (new in $87, a choice: without it leave these ten places and the level byte's top bit alone).",
+              "The last line of Game Setup: Expert, Original, Easy, Medium, Hard. Its code is in rombot.bin. Set the ten places, the level byte's top bit and the",
+              "line's place. Two lists: for the original's menu, and for one that has NOSE4Web's Fighting line. Put it in only when all ten hold the bytes of one",
+              "list; otherwise refuse it. The Practice play mode is fine with either list. Turning the Fighting line on or off later: take these ten out first,",
+              "then put the other list in."]
+    for kind, places in info["menu"].items():
+        lines.append(f"  {'The original menu' if kind == 'plain' else 'With the Fighting line'} (line's place ${info['lines'][kind]:X}):")
+        for h in places:
+            w = h["new"].split()
+            lines.append(f"    ${h['address']:06X}  {h['old']:16s} -> " + " ".join(f"(start+${info['names'][x.lower()]:X})" if x.lower() in info["names"] else x for x in w) + f"   {h['name']}")
     lines += ["", "Addresses of the game's inside the block (they matter only on a ROM where these routines have moved):"]
     lines += [f"  start+${c['places'][0]:X}: ${c['address']:06X} {c['name']}" for c in info["calls"]]
     lines += ["", f"The retail ROM with only this in: 2 MB filled with $FF, rombot.bin at ${base:X}, goals.bin right behind it at ${base + cut:X}, header end $1FFFFF, the power-on sum check at $300",
               "blanked (3 x 4E71), the header's checksum set. CRC32:"]
     for name, v in LEVELS.items():
         lines.append(f"  {name:7s} {zlib.crc32(put(folder, retail, base, str(v), 0x200000)[0]):08X}")
+    lines.append(f"With the Difficulty line, Expert at power on: {zlib.crc32(put(folder, retail, base, '0', 0x200000, None, True)[0]):08X}")
     lines.append(f"The same at Expert with goals.bin at $180000 instead: {zlib.crc32(put(folder, retail, base, '0', 0x200000, 0x180000)[0]):08X}")
     lines += ["", "Credits: built over abdulahmad's (Abdul Ahmad's) disassembly, https://github.com/abdulahmad/NHL94Genesis, with permission. That project",
               "credits chaos, StaticEck, McMarkis (Mhopkinsinc) and Drezz, with special thanks to smozoma and kingraph.",
+              "The idea of a line after Line Changes is that project's setuplines mod.",
               "Expert moves by angryjay93, used with permission.", ""]
     text = "\r\n".join(lines)
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
@@ -254,7 +322,7 @@ def main():
     elif a[0] == "apply":
         grow = next((int(x[7:], 16) for x in sys.argv if x.startswith("--grow=")), 0)
         base, goals = int(a[4], 16), next((int(x[8:], 16) for x in sys.argv if x.startswith("--goals=")), None)
-        r, info = put(a[1], Path(a[2]).read_bytes(), base, a[5] if len(a) > 5 else "0", grow, goals)
+        r, info = put(a[1], Path(a[2]).read_bytes(), base, a[5] if len(a) > 5 else "0", grow, goals, "--difficulty" in sys.argv)
         Path(a[3]).write_bytes(r)
         s = bytearray((Path(a[1]) / "rombot.sym").read_bytes())
         for n, o in info["names"].items():
@@ -267,6 +335,9 @@ def main():
             print(f"{name:7s} {v}  CRC32 {zlib.crc32(r):08X}")
         r, _ = put(a[1], r, int(a[3], 16), "off")
         o = Path(a[2]).read_bytes()
+        x, _ = put(a[1], Path(a[2]).read_bytes(), int(a[3], 16), "0", 0x200000, None, True)
+        y, _ = put(a[1], x, int(a[3], 16), "off")
+        print(f"the Difficulty line in: CRC32 {zlib.crc32(x):08X}; taken out the same as without it:", y == r)
         print("taken out again: other than the original at", [hex(i) for i in range(0, len(o), 2) if o[i:i + 2] != r[i:i + 2]], "and all $FF after it:", set(r[len(o):]) == {255})
 
 

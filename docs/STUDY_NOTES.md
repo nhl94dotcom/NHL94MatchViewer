@@ -16093,3 +16093,19 @@ fixes sit at $119510 and the speed-up at $11D9B8.
 - gen_hold_a_check.py's moments must come from the bot ROM itself (the original's leave the bot's RAM unset), and pad 2 needs a two-player game.
 - **The 4.2 with fixes release made again from E216C975** (the patch, 78,836 bytes; the README's NOSE4Web warning and the menu fix updated): the ROM made from
   the zip run through the bot's whole test list, results as 0E0A8B1F's, and Game Setup in five play modes. Waits for the user's trial.
+
+### The ROM bot's patch with the Difficulty line, for ROMs people already have (Genesis, 2026-12-31, version byte $87)
+
+`rom_bot_patch.py` now holds the Game Setup line as a choice (`apply ... --difficulty`; `romhacks/rombot94/menu_patch94.asm`): Expert, Original, Easy, Medium,
+Hard, last in the menu. Nothing of the game's moves: ten places are changed at their own length, the code is in the bot's block and runs at any address.
+- Two lists of places: the original's menu (line $12) and one with NOSE4Web's Fighting line (line $14, a byte in the block). Any other menu is refused.
+  The level byte's top bit says the line is in: the player's choice counts, the low bits are its value at power on. Without the bit: a fixed level, as in $86.
+- Of 186 NHL '94 ROMs without a bot at hand, 184 take it (125 with the original's menu, 59 with the Fighting line; 15 of them have Practice). The other two
+  (EVO) don't take the bot itself.
+- Shootout and Practice go from Goalies straight to the line and back. MoveMenuFrame scrolls at most two lines down, and up only from the first line shown,
+  so longer ways go a line at a time.
+- Checked: the menu on the original ROM against E216C975, 413 pictures in five play modes, none differs; the menu walked on six more ROMs (the Fighting
+  line, Practice, CDL 12's, 1-on-1 and 3-on-3); taken out again, the ROM is as without it. The bot: 107,370 decisions on four ROMs, all as the twin's
+  (every level, Shootout, a fixed level, the speed-up put on top); ten ways into a game on two ROMs; levels picked by the pad carried into
+  play, Original with no bot. Not played: a fight with the bot under this version (its fight rule is unchanged).
+- `rom_bot_check.py report` divided by zero on a Shootout run (no ordinary loops there): fixed.
