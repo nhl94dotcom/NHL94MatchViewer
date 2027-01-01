@@ -16153,6 +16153,7 @@ against the unchanged ROM (2A0216D0). Computer games and scripted pads; the ROM 
   the fixes, User Records, speed-up and Fighting): **one fault, on ROMs 5 and 7: Game Setup's two top banners both read LASTPLACE, whatever teams are picked.** The 2025 Edition
   keeps two more banner blocks, $1D230A (HOME) and $1D2BD8 (VISITOR), drawn by $17B78 in each team's colours ($1D1B0A, 64 bytes a team); every team's map row there is the same
   22 tiles. They were written as if they held the teams' names, so the last team's is left. With $1D230A-$1D34A5 put back, Game Setup is pixel-identical again.
+    **Fixed the same day in ROMs 5b (E6378056) and 7b (C0304DE7)**: only the two blocks and the checksum changed; VISITOR and HOME right for all 32 teams in both places. The fault was in the script that built the trials, not in NOSE4Web's page.
   - ROM 5's two team sets ($1DD366, $1F3366): only teams 0, 6, 15, 30, 31 changed, the other 27 pixel for pixel as before, both palettes unchanged, 550 tiles of 704 used. New banners right on the
     pause scoreboard, Game Statistics, the summaries, Player Stats, the crowd meter, the line screens and the tree, blinking too.
   - ROM 6: with the same number of presses the other way round (LEFT for RIGHT) the same teams come up at the same moment; when the two teams' numbers add up to 31 the
