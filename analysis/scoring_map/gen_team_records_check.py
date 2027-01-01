@@ -11,8 +11,8 @@ bytes after the name log (player records $E20-$108F, crowd records $1090-$10EF),
   same ROM OUT H:V [SAVE]   one long run (name entry, a whole game by the computer, cards, crowd page, a reset): sums of work RAM by page, the save
                        and the picture every 5 frames
                        (NHL94_OLD_NAME=1: a name from the log; replacing one takes longer with more teams, and the frames then differ)
-  cards ROM OUT SEED [off] [nosave] H:V ...   a save full of made-up records (some places empty): all twelve Game Setup cards of each pair and
-                       every Player Card, read from video memory against the save, PIM and Checks too where the ROM has them; off: User Records off;
+  cards ROM OUT SEED [off] [nosave] [empty] H:V ...   a save full of made-up records (some places empty): all twelve Game Setup cards of each pair and
+                       every Player Card, read from video memory against the save, PIM and Checks too where the ROM has them; off: User Records off; empty: no records yet;
                        nosave: a copy whose header asks for no save memory (names only on the setup cards; the pause line is tried)
   samecmp OUT_A OUT_B  two of them compared
 python gen_team_records_check.py ..."""
@@ -582,7 +582,15 @@ def cards_mode(rom, out, seed, how, pairs):
     e.run(60)
     for n, (h, v) in enumerate(pairs):
         s = None
-        if "nosave" not in how:
+        if "empty" in how:                                       # a save memory never used: the game sets it up itself
+            for _ in range(40):
+                if P.good(P.save(e)):
+                    break
+                e.run(60)
+            s = P.save(e)
+            if not P.good(s) or any(s[:0xD20:4]) or any(s[0xE20:0x10F0:4]):
+                bad("the new save memory isn't set up, or holds records")
+        elif "nosave" not in how:
             b = bytearray(made_up(rng, lay.n))
             for t in range(34):
                 for i in range(26):
@@ -646,7 +654,7 @@ def main():
         src = next((Path(x[7:]).read_bytes() for x in sys.argv if x.startswith("--from=")), None)
         return games(rom, out, a[2], int(a[3]), [pair(x) for x in a[4:]], src)
     if mode == "cards":
-        how = [x for x in a[3:] if x in ("off", "nosave")]
+        how = [x for x in a[3:] if x in ("off", "nosave", "empty")]
         return cards_mode(rom, out, int(a[2]), how, [pair(x) for x in a[3:] if x not in how])
     if mode == "names":
         return names(rom, out, a[2], int(a[3]))

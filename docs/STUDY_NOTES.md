@@ -16143,3 +16143,9 @@ against the unchanged ROM (2A0216D0). Computer games and scripted pads; the ROM 
 - The sniping option is not in the recommended set, so not in the trials; the computer's goalie pull already works in this ROM (its own code).
 - `genesis.team_count` read 30 teams on this ROM, now 32 (996 ROM files checked: only the 2025 Edition's changed).
 - Tools: `gen_six_button_check.py`, `gen_stats_pages.py`; `NHL94_ONE_START=1` (a second START starts the game here), `NHL94_CARD_LINE=11`. A state saved on the unchanged ROM does not suit ROM 2.
+- **The cards put right** (2027-01-01: ROM 3, 59401FF6, and ROM 4, 835624BA; ROMs 1 and 2 with the original's bytes in the nine places and 4 bytes, "CRD9", after the
+  User Records code): all good. Apart from the nine places, code moved by 4 bytes and its callers, nothing changed. Every line of both card screens right with made-up
+  records (teams 0, 8, 11 and 28-31), with User Records off in Game Setup, and with a save memory never used (no records shown, none made). A ROM 1 save works on ROM 3: its
+  records shown, two games added, every byte as worked out. A whole game on each against ROM 1 / 2 with the same presses: same score, same save, same length; in play memory
+  differs only in return addresses and $C2F8 bit 7 (set by the hidden cards, clear on the 1993 game and now). ROM 4's fight game: as ROM 2's.
+  `gen_team_records_check.py cards ... empty` is new. Not tested: turning the option off again in the editor.
