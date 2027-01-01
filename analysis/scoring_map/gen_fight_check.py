@@ -43,7 +43,8 @@ def main():
     e.setl(SEED, (0x2545F491 * seed) & 0xFFFFFFFF or 1)
     shots = deque(maxlen=12)
     seen, frame, still, last, fights = 0, 0, 0, None, []
-    while e.w(GSP) < 3 and frame < 60 * 60 * 40:
+    ids = [e.b(0xC6F7), e.b(0xCA5B)]                 # an intermission highlight of another game, in its overtime, is not this game's end
+    while (e.w(GSP) < 3 or [e.b(0xC6F7), e.b(0xCA5B)] != ids) and frame < 60 * 60 * 40:
         if frame % 60 == 0:
             e.setw(CONT1, 0)
             e.setw(CONT2, 0)

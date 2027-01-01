@@ -16149,3 +16149,16 @@ against the unchanged ROM (2A0216D0). Computer games and scripted pads; the ROM 
   records shown, two games added, every byte as worked out. A whole game on each against ROM 1 / 2 with the same presses: same score, same save, same length; in play memory
   differs only in return addresses and $C2F8 bit 7 (set by the hidden cards, clear on the 1993 game and now). ROM 4's fight game: as ROM 2's.
   `gen_team_records_check.py cards ... empty` is new. Not tested: turning the option off again in the editor.
+- **New banners and moved teams** (2027-01-01: ROM 5, EF71F142, five teams renamed with new banners; ROM 6, 1E7DC959, teams in reverse order; ROM 7, EE573E60, both plus
+  the fixes, User Records, speed-up and Fighting): **one fault, on ROMs 5 and 7: Game Setup's two top banners both read LASTPLACE, whatever teams are picked.** The 2025 Edition
+  keeps two more banner blocks, $1D230A (HOME) and $1D2BD8 (VISITOR), drawn by $17B78 in each team's colours ($1D1B0A, 64 bytes a team); every team's map row there is the same
+  22 tiles. They were written as if they held the teams' names, so the last team's is left. With $1D230A-$1D34A5 put back, Game Setup is pixel-identical again.
+  - ROM 5's two team sets ($1DD366, $1F3366): only teams 0, 6, 15, 30, 31 changed, the other 27 pixel for pixel as before, both palettes unchanged, 550 tiles of 704 used. New banners right on the
+    pause scoreboard, Game Statistics, the summaries, Player Stats, the crowd meter, the line screens and the tree, blinking too.
+  - ROM 6: with the same number of presses the other way round (LEFT for RIGHT) the same teams come up at the same moment; when the two teams' numbers add up to 31 the
+    "other scores" redraws fall alike too, so with the random seed set each frame both ROMs show the same picture. All 32 teams home and away, 221 pictures each: nothing different but the other
+    games' scores, teams and highlights and the blinking cursor. Organ songs ($5490, six a team, 0 = random), ratings ($1E9300), rink colours, the 32 draws (values turned round) right.
+    New playoffs: four with the same draw on both ROMs, every picture and result the same (one a whole best-of-7 round); the Rangers to the Cup.
+  - ROM 7: a fight (ratings 14), both majors, the game played to its end; a best-of-7 round won by team 31, and team 1 to the Cup.
+  - $F7C8F / $F7C9F's two team numbers (13 and 14, New York in 1993) compare and then do nothing here: turned round too, no effect.
+  - Tool: `gen_moved_teams_check.py`. `gen_fight_check.py` no longer takes another game's highlight in overtime for the end of its own.
