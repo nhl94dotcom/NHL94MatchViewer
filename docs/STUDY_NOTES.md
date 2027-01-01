@@ -16116,3 +16116,30 @@ Hard, last in the menu. Nothing of the game's moves: ten places are changed at t
 - Fights with the bot under $87: 8 fights, each fought again against six kinds of pad 1: it hits back, and play goes on after all 48. In late check fights
   (its own skater checked late): in three of three it fights, wins, and the checker gets the instigator. Practice: it shoots; it keeps goal only with Goalies on Manual
   (Auto: the game's goalie, as for a person).
+
+### NOSE4Web on a 32-team ROM: two trials on Adam Catalyst's 2025 Edition v3.9 (Genesis, 2027-01-01)
+
+ROM 1 (AA3B3C42, 2 MB: the recommended fixes, User Records, the speed-up, the last two teams renamed) and ROM 2 (7DE4305D, 3 MB: the same with Fighting on)
+against the unchanged ROM (2A0216D0). Computer games and scripted pads; the ROM has 32 teams, play and menus 320 wide, its own pause list and Y as a goalie button.
+**No fault found in NOSE4Web's work.** One thing on the cards, from the ROM itself:
+- **Player Cards shows the wrong team's records.** Its four team loads are zeroed ($FA49C, $FA4A8, $FA5F2, $FA5FE), so every card shows Dallas's (8) player records and
+  Florida's (11) team records. Empty until someone sets a record. Game Setup's cards have their record lines taken out ($F8A8E, $F8AB0, $F8B0C,
+  $F8B2C, $F8B42, with 4E71 where the 34-team ROMs have 20B9). With all nine places put back as the original's, 228 lines read, all right; the 34-team
+  ROMs' seven places are not enough here (Player Cards stays wrong). User Records must be in.
+- Teams 30 and 31 home and away: names, logos, photos, centre ice, score box right on 221 pictures each way. The scoreboard banners are pictures and keep WASHINGTON / WINNIPEG.
+  Whole games: 2 with each team on each ROM, nobody wrong on the ice.
+- Extra pages: 26 on both (18 before), all fit. Counts in 2 recorded games against the converter: giveaways / takeaways 91 of 96 the same (the rest mostly which side gets
+  it); blocked shots 6 in 3 games, all real; posts: every scripted hit off the frame counted, none in highlights or a shootout. Goals, shots, checks, faceoffs right.
+- RAM: in a whole game and a tour the unchanged ROM never writes the area NOSE4Web's counters use.
+- Matchup pictures and the face-off fade on the wide display: wrong frames 9 and 10 before, none after (8 kinds of stoppage).
+- Six buttons: from the same 24 moments ROM 1 answers as the unchanged ROM (the same skaters in 19-23 of 24 per press). The Auto / Manual Goalie line switches, holds after the menu
+  and switches back: B then Y takes the goalie in 7 of 8 moments before and after, never more than with no press while it is set the other way; the same counts on the unchanged ROM.
+  **When Timeout is offered the pause list is one line longer**, so the goalie line is the last one, not always item 14.
+- User Records: 11 games with teams 28-31, every save byte right, kept through resets; replaced names right.
+- Playoffs to the Cup, power off between games: team 30 on ROM 1, team 31 on ROM 2, and a new one after.
+- Late loops: 5.9-8.6% unchanged, 0.9-1.2% ROM 1, 1.0-1.6% ROM 2. 180 windows played with and without the speed-up: no difference in play.
+- ROM 2's Fighting line: On, Arcade, Off, the other lines as before; the choice holds into a second game. Off: no fights in 2 games; On: 4 fights in 7 games with every
+  fighting rating at 14, both majors each time, play went on after each; Arcade: 6 and 7 fights a game at rating 14, one in two games with the ROM's own ratings.
+- The sniping option is not in the recommended set, so not in the trials; the computer's goalie pull already works in this ROM (its own code).
+- `genesis.team_count` read 30 teams on this ROM, now 32 (996 ROM files checked: only the 2025 Edition's changed).
+- Tools: `gen_six_button_check.py`, `gen_stats_pages.py`; `NHL94_ONE_START=1` (a second START starts the game here), `NHL94_CARD_LINE=11`. A state saved on the unchanged ROM does not suit ROM 2.

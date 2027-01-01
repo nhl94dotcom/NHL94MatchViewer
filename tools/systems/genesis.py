@@ -319,13 +319,14 @@ def find_rom(capture):
 
 
 def team_count(rom):
-    """28 for the original game, 30 for the 30-team hack, 34 for slapshot67's, 64 for NHL 94: EVO (as the NOSE editor tells them apart)."""
+    """28 for the original game, 30 for the 30-team hack, 32 for the 2025 Edition, 34 for slapshot67's, 64 for NHL 94: EVO (as the NOSE editor tells
+    them apart)."""
     if rom[0x120:0x12B] == b"NHL 94: EVO":
         return 64
     code = re.match(r"GM T-50656( -|-F)([03])", rom[0x180:0x18E].decode("latin-1"))
     if not code or code.group(2) != "3":
         return 28
-    return 34 if all(_is_team(rom, k) for k in range(30, 34)) else 30
+    return next((k for k in range(30, 34) if not _is_team(rom, k)), 34)
 
 
 def _is_team(rom, k):

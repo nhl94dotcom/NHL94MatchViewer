@@ -50,7 +50,8 @@ def boot(e, wait=0):
     e.run(900 + wait)
     e.run(4, hold=["START"])
     e.run(120)
-    e.run(4, hold=["START"])
+    if not G.os.environ.get("NHL94_ONE_START"):
+        e.run(4, hold=["START"])
     e.run(320)
 
 

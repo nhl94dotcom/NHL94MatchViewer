@@ -31,7 +31,8 @@ def to_setup(e, out):
     e.run(900)
     e.run(4, hold=["START"])
     e.run(120)
-    e.run(4, hold=["START"])
+    if not os.environ.get("NHL94_ONE_START"):        # the 2025 Edition: Game Setup after one START; a second starts a game
+        e.run(4, hold=["START"])
     e.run(320)
     if os.environ.get("NHL94_PICK"):                 # "32,33": home and visitor picked by the pad (some ROMs don't take teams set in RAM)
         import gen_34_teams_check as T

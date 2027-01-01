@@ -10,6 +10,7 @@
   tables ROM           the game's tables by team, read as the game reads them: what is there for the teams past 28
 python gen_34_teams_check.py ..."""
 import json
+import os
 import struct
 import sys
 from pathlib import Path
@@ -22,6 +23,7 @@ from emu import Emu
 from gen_team_play_check import genesis, pick
 
 ITEM, MATCHUP, USER, GMODE = 0xCF20, 0xD598, 0xD054, 0xC2EA
+CARDS = int(os.environ.get("NHL94_CARD_LINE", 12))                    # the pause menu's Player Cards line: 11 in the 2025 Edition
 PUCK, SIDE = 0xB04A + 14 * 0x80, (0xC6CE, 0xCA32)
 PLAYER_RECORDS, CROWD, USERS, NAMES, LINES = 0, 0xB60, 0xD20, 0xDA0, 0x1EF6
 RECORD_TABLE = 0xF9CA4                       # PlayerRecordOffsets: a word a team
@@ -114,9 +116,9 @@ def tour(rom, out, home, visitor):
             continue
         press(e, "C", 260)
         e.screenshot(out / f"item_{it:02d}.png")
-        press(e, "A" if it != 12 else "RIGHT", 120)
+        press(e, "A" if it != CARDS else "RIGHT", 120)
         e.screenshot(out / f"item_{it:02d}_a.png")
-        if it == 12:                                             # Player Cards: every card of both teams
+        if it == CARDS:                                             # Player Cards: every card of both teams
             press(e, "LEFT", 90)
             for side in range(2):
                 for i in range(27):
@@ -270,7 +272,7 @@ def save(rom, out, home, visitor):
     G.into_play(e)
     paused(e)
     base = e.serialize()
-    for it, name in ((12, "cards"), (13, "records"), (11, "line11"), (14, "line14")):
+    for it, name in ((CARDS, "cards"), (13, "records"), (11, "line11"), (14, "line14")):
         e.unserialize(base)
         e.run(2)
         if to_item(e, it):

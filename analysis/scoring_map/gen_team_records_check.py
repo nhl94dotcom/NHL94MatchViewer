@@ -197,7 +197,8 @@ def crowd_page(e, out, name):
     return r
 
 
-CROWDITEM = 10
+CROWDITEM = int(os.environ.get("NHL94_CROWD_LINE", 10))
+CARDITEM = int(os.environ.get("NHL94_CARD_LINE", 12))                # the pause menu's Player Cards line: 11 in the 2025 Edition
 CROWD_ROWS = {}
 
 
@@ -225,7 +226,7 @@ def cards(e, out, g, save, lay, teams, tag, pictures, counts=None):
         unit += "s" * (r[0] != 1 and unit[0] != "d") + " by" * (r[1] > 0 and unit[0] != "d")
         return [f"{r[0]} {unit}", f"{who} vs.", f"{vs} {lay.teams[r[2]]['abbr'] if r[2] < lay.n else '???'}"]
 
-    if not T.to_item(e, 12):
+    if not T.to_item(e, CARDITEM):
         return bad("Player Cards line not reached")
     press(e, "C", 260)
     for q in (0, 1):
@@ -505,7 +506,7 @@ def same(rom, out, home, visitor, start=None):
     if not G.into_play(e):
         raise SystemExit("never reached play")
     T.paused(e)
-    T.to_item(e, 12), press(e, "C", 260)
+    T.to_item(e, CARDITEM), press(e, "C", 260)
     for _ in range(6):
         press(e, "RIGHT", 74)
     press(e, "START", 200)
@@ -607,7 +608,7 @@ def cards_mode(rom, out, seed, how, pairs):
         T.paused(e)
         if s is None:
             valid, clock = e.sw(0xD458), e.w(G.CLOCK)
-            T.to_item(e, 12)
+            T.to_item(e, CARDITEM)
             press(e, "C", 260)
             e.screenshot(out / f"nosave_{n}.png")
             press(e, "RIGHT", 74)

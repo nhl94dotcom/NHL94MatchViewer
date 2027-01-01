@@ -24,6 +24,7 @@ and fadehold mods; NOSE4Web's own code): nhl94_matchup_fade (both), nhl94_matchu
   compare OUT_A OUT_B   two matchup runs: wrong and blank frames per change, settled pages identical, first draw"""
 import hashlib
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -32,6 +33,8 @@ sys.path.insert(0, str(HERE.parents[1] / "tools"))
 
 BOXES = ((16, 120, 64, 168), (256, 120, 304, 168))
 STILL = 20
+
+BOOT = "w900 START w120 w60" if os.environ.get("NHL94_ONE_START") else "w900 START w120 START w120 w60"     # the 2025 Edition: a second START starts the game
 
 
 def h(b):
@@ -48,7 +51,7 @@ def matchup(rom, out, frames=3200, base=None):
         e.run(60)
         e.unserialize(Path(base).read_bytes())
     else:
-        M.play(e, "w900 START w120 START w120 w60", out)
+        M.play(e, BOOT, out)
         (out / "title.state").write_bytes(e.serialize())
     e.run(4, hold=["START"])
     crops, full = [], []
@@ -172,7 +175,7 @@ def cycle(rom, out, every=30, presses=30, button="C"):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     e = M.emulator(rom)
-    M.play(e, "w900 START w120 START w120 w60", out)
+    M.play(e, BOOT, out)
     e.run(4, hold=["START"])
     e.run(400)
     crops = []
@@ -198,7 +201,7 @@ def leave(rom, out, at):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     e = M.emulator(rom)
-    M.play(e, "w900 START w120 START w120 w60", out)
+    M.play(e, BOOT, out)
     e.run(4, hold=["START"])
     e.run(at)
     print(json.dumps(dict(rom=Path(rom).name, at=at, to_play=into_play(e))))
@@ -287,7 +290,7 @@ def make_base(rom, out):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     e = M.emulator(rom)
-    M.play(e, "w900 START w120 START w120 w60", out)
+    M.play(e, BOOT, out)
     print("into play after", into_play(e))
     e.run(600)
     (out / "base.state").write_bytes(e.serialize())
@@ -387,7 +390,7 @@ def first(rom, out, frames=110):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     e = M.emulator(rom)
-    M.play(e, "w900 START w120 START w120 w60", out)
+    M.play(e, BOOT, out)
     e.run(4, hold=["START"])
     rows = []
     for f in range(frames):
